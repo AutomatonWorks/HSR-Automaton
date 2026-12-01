@@ -23,6 +23,7 @@ from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import WaitForGameProcess
+from automaton_commons.remote import RemoteCli, RemoteSchema
 from automaton_commons.types import StageDatabaseCore
 from automaton_commons.utils import (
     AppBootstrap as AppBootstrapModule,
@@ -56,7 +57,7 @@ from automaton_commons.utils.IniValidator import IniValidator
 from automaton_commons.utils.LaunchFlow import LaunchFlow
 from automaton_commons.utils.Logger import Logger, LogLevel
 from hsr_automaton import Constants
-from hsr_automaton.gui.ConfigPayload import ConfigBlock
+from hsr_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from hsr_automaton.gui.MacroMenu import MacroMenu
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.i18n.Lang_en import Lang_en
@@ -117,6 +118,7 @@ def AssignHosts() -> None:
     StageSelectCore.StageDatabase = StageDatabase
     StageSelectCore.StageTypeDatabase = StageTypeDatabase
     StageSelectCore.configBlock = ConfigBlock
+    RemoteSchema.AccountGroups = AccountForm
 
 
 def RegisterGameTimers() -> None:
@@ -307,6 +309,9 @@ def Main() -> int:
     from automaton_gui.App import BuildApp, GuiHost
 
     AssignHosts()
+    # the manager's agent changing settings while the app is closed: answer and exit, before anything else starts
+    if RemoteCli.IsRun():
+        return RemoteCli.Run()
     app = BuildApp()
     app.setQuitOnLastWindowClosed(False)
     # a reload's new copy got here while the old one exited; from here on the two would share things
