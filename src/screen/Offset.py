@@ -1,0 +1,30 @@
+from automaton_commons.screen.LibScreen import Resolution
+from automaton_commons.screen.OffsetDef import OffsetDef
+
+
+class Offset:
+    NONE = 0
+    LEFT = OffsetDef({
+        Resolution.FHD: 72,
+        Resolution.QHD: 94
+    })
+    ONE = OffsetDef({
+        Resolution.FHD: 1,
+        Resolution.QHD: 1
+    })
+    GUIDE_TAB = OffsetDef({
+        Resolution.FHD: 119,
+        Resolution.QHD: 159
+    })
+    GUIDE_OPTION = OffsetDef({
+        Resolution.FHD: 132,
+        Resolution.QHD: 176
+    })
+    GUIDE_STAGE_BTN_Y = OffsetDef({
+        Resolution.FHD: 134,
+        Resolution.QHD: 179
+    })
+    GUIDE_STAGE_BTN_Y_ECHO = OffsetDef({
+        Resolution.FHD: 198,
+        Resolution.QHD: 264
+    })

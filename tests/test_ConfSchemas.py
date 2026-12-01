@@ -1,0 +1,171 @@
+from automaton_gui import Game as game_conf
+from automaton_gui.Fakes import (
+    FAKE_LANGUAGE_DEFAULT,
+    FAKE_LANGUAGES,
+    FAKE_LAUNCH_MODES,
+)
+from automaton_gui.Inischema import FindSchema, IniData, LoadSchema, Render, Update
+from automaton_gui.screens.ConfCommon import (
+    GeneralEditor,
+    KeybindsEditor,
+)
+from automaton_gui.screens.IniFile import IniRead
+from automaton_gui.screens.SharedSettings import LOG_LEVELS
+from automaton_gui.SharedKeys import SETUP_DONE_KEY
+from hsr_automaton.gui import GameConf as hsr_game_conf
+from hsr_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
+from hsr_automaton.utils.Key import Key, _KeyProperty
+
+
+def _General(file, **kw):
+    # Runtime carries no fake data; the dev tests inject the dropdown data
+    # the same way config_menu does from the real config payload.
+    kw.setdefault("languages", FAKE_LANGUAGES)
+    kw.setdefault("languageDefault", FAKE_LANGUAGE_DEFAULT)
+    kw.setdefault("launchModes", FAKE_LAUNCH_MODES)
+    return GeneralEditor(file, **kw)
+
+
+# ---- ini schema ----
+def test_GameSchemaLoadsAndFeedsGameConf():
+    files = LoadSchema(FindSchema(hsr_game_conf.__file__)).FILES
+    assert set(files) == {"conf", "accounts", "sav"}
+    assert game_conf.CONF.Checksum() == files["conf"].Checksum()
+    for name, schema in files.items():
+        text = Render(schema, IniData(), "App")
+        assert text.endswith(f"[Meta]\r\nversion={schema.version}\r\nschema={schema.Checksum()}\r\n"), name
+        for section in schema.sections:
+            if (not section.repeated) and (not section.free):
+                assert f"[{section.name}]\r\n" in text, (name, section.name)
+
+
+def test_PasswordIsStoredEncrypted():
+    assert game_conf.ACCOUNTS.IsSecret("Account0", "passwd")
+    assert not game_conf.ACCOUNTS.IsSecret("Account0", "mail")
+
+
+# ---- general schema structure ----
+def test_GeneralHasEverySetting(qapp, tmp_path):
+    editor = _General(tmp_path / "g.conf")
+    for name in (
+        "General.game_exe",
+        "General.xxmi_exe",
+        "General.xxmi_enabled",
+        "General.log_level",
+        "General.language",
+        "General.launchMode",
+        "General.show_report",
+        "General.overlay_enabled",
+        "EventReminders.pre_combat_reminder",
+    ):
+        assert name in editor._controls
+
+
+def test_GeneralDefaults(qapp, tmp_path):
+    editor = _General(tmp_path / "g.conf")
+    assert editor._controls["General.log_level"].currentText() == game_conf.CONF.Default("General", "log_level")
+    assert editor._controls["General.show_report"].isChecked()
+    assert editor._controls["EventReminders.pre_combat_reminder"].isChecked()
+    # the conf starts on "Ask every time"
+    assert editor._controls["General.launchMode"].currentData() == game_conf.CONF.Default("General", "launchMode")
+
+
+def test_GeneralRoundTripsToConf(qapp, tmp_path):
+    conf = tmp_path / "hsr.conf"
+    editor = _General(conf)
+    editor._controls["General.log_level"].setCurrentIndex(LOG_LEVELS.index("DEBUG"))
+    editor._controls["General.show_report"].setChecked(False)
+    editor._controls["EventReminders.pre_combat_reminder"].setChecked(False)
+    editor._controls["General.launchMode"].setCurrentIndex(0)  # value 1
+    editor.Save()
+
+    assert IniRead(conf, "General", "log_level") == "DEBUG"
+    assert IniRead(conf, "General", "show_report") == "0"
+    assert IniRead(conf, "EventReminders", "pre_combat_reminder") == "0"
+    assert IniRead(conf, "General", "launchMode") == "1"
+
+
+# ---- keybinds schema structure ----
+def test_KeybindsTabs(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    labels = [label for label, _ in editor._pages]
+    assert labels == ["Macros", "Automaton controls", "Game", "QoL buttons"]
+
+
+def test_KeybindsOfferHsrMacrosAndNoAccountSwitcher(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    for key in ("DailiesHK", "BattlePassHK", "MailHK", "AssignmentHK", "DivergentUniverseHK",
+                "HandleContextHK", "AutoWalkHK", "BasicAutomatonHK", "InteractiveAutomatonHK"):
+        assert f"HotkeySettings.{key}" in editor._controls
+    for key in ("Account0HK", "ExitGameHK", "RelogHK"):
+        assert f"HotkeySettings.{key}" not in editor._controls
+
+
+def test_EveryGameKeyTheAutomatonReadsHasADefaultAndAKeybindsRow(qapp, tmp_path):
+    declared = [(prop._iniKey, prop._default) for prop in vars(Key).values() if isinstance(prop, _KeyProperty)]
+    assert declared
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    for confKey, default in declared:
+        assert game_conf.CONF.Default("GameKeySettings", confKey) == default
+        assert f"GameKeySettings.{confKey}" in editor._controls
+
+
+def test_SchemaBuildersArePure(qapp):
+    general = GeneralSchema(FAKE_LANGUAGES, "English", [[1, "x"]])
+    keybinds = KeybindsSchema()
+    labels = [tab.label for tab in keybinds]
+    sectionCount = len(keybinds[0].sections)
+
+    assert general[0].sections[0].section == "General"
+    assert KeybindsSchema() == keybinds
+    assert KeybindsSchema() is not keybinds
+
+    keybinds[0].sections.clear()
+    keybinds.pop()
+    fresh = KeybindsSchema()
+    assert [tab.label for tab in fresh] == labels
+    assert len(fresh[0].sections) == sectionCount
+
+
+# ---- migrations ----
+def test_OldConfKeepsItsExePathsUnderTheExeKeys(tmp_path):
+    conf = tmp_path / "old.conf"
+    conf.write_text(
+        "[Meta]\nversion=6\n\n[General]\ngame_path=path\\to\\StarRail.exe\n"
+        "xxmi_path=path\\to\\XXMI Launcher.exe\n",
+        encoding="utf-8",
+    )
+    Update(game_conf.CONF, conf, "HSR-Automaton")
+    assert IniRead(conf, "General", "game_exe") == "path\\to\\StarRail.exe"
+    assert IniRead(conf, "General", "xxmi_exe") == "path\\to\\XXMI Launcher.exe"
+    assert IniRead(conf, "General", "game_path", "") == ""
+    assert IniRead(conf, "General", "xxmi_path", "") == ""
+
+
+def test_OldConfGetsTheCombosRenamedAndTheItemKeyDropped(tmp_path):
+    conf = tmp_path / "old.conf"
+    conf.write_text(
+        "[Meta]\nversion=1\n\n[HotkeySettings]\nBaseAutomationHK=F9\nFullAutomationHK=F10\n"
+        "\n[GameKeySettings]\nuse_item_key=z\nbag_key=i\n",
+        encoding="utf-8",
+    )
+    Update(game_conf.CONF, conf, "HSR-Automaton")
+    assert IniRead(conf, "HotkeySettings", "BasicAutomatonHK") == "F9"
+    assert IniRead(conf, "HotkeySettings", "InteractiveAutomatonHK") == "F10"
+    assert IniRead(conf, "HotkeySettings", "BaseAutomationHK", "") == ""
+    assert IniRead(conf, "GameKeySettings", "use_item_key", "") == ""
+    assert IniRead(conf, "GameKeySettings", "bag_key") == "i"
+
+
+def test_ConfFromBeforeTheWizardCountsAsSetUp(tmp_path):
+    conf = tmp_path / "old.conf"
+    conf.write_text("[Meta]\nversion=10\n\n[General]\nlog_level=DEBUG\n", encoding="utf-8")
+    Update(game_conf.CONF, conf, "HSR-Automaton")
+    assert IniRead(conf, "General", SETUP_DONE_KEY) == "1"
+    assert IniRead(conf, "Backups", "backup_auto") == str(game_conf.CONF.Default("Backups", "backup_auto"))
+
+
+def test_NewConfStartsTheWizard(tmp_path):
+    conf = tmp_path / "new.conf"
+    Update(game_conf.CONF, conf, "HSR-Automaton")
+    assert IniRead(conf, "General", SETUP_DONE_KEY) == "0"

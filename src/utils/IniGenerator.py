@@ -1,0 +1,183 @@
+"""HSR-Automaton's INI files: their layout, defaults and comments, and the only place
+their defaults are defined. automaton_gui/Inischema.py keeps every user's files
+in step with this at startup. A file's version goes up only for a change that
+needs migrations, which are listed under that version."""
+
+from automaton_gui.Inischema import DeleteKey, IniFile, Key, MapValue, MoveKey, RenameKey, Section, SetKey
+from automaton_gui.SharedKeys import (
+    SETUP_DONE_KEY,
+    BackupKeys,
+    ContextActionKeys,
+    DevKeys,
+    HoldClickKeys,
+    LaunchDisplayKeys,
+    ModsToggleKey,
+    OverlayHotkeyKeys,
+    OverlayKeys,
+    QoLKeys,
+    RemoteKeys,
+    SetupKeys,
+    XxmiKeys,
+)
+
+CONF = IniFile(
+    version=11,
+    header="### DO NOT put comments after the value ###",
+    sections=[
+        Section("General", [
+            Key("game_exe", "", r"""
+                Full path to your HSR executable, picked in General settings > Game & launch."""),
+            *XxmiKeys(),
+            *LaunchDisplayKeys(),
+            Key("log_level", "INFO", "Log levels available: VERBOSE, DEBUG, INFO, WARNING, ERROR, FATAL"),
+            Key("language", "en", "Interface and detection language. Available: en"),
+            Key("theme", "Win11Light", "GUI theme. Set from the Theme menu."),
+            Key("launchMode", 0, r"""
+                Choose the way the game is launched
+                      0 - Open the launch menu
+                      1 - Open the game | 2 - Log in
+                      3 - Do dailies    | 4 - Do dailies and Trailblaze Power
+                      5 - Do everything"""),
+            Key("show_report", 1, "Show a report at the end of a macro to see what it has done"),
+            *OverlayKeys(),
+            Key("activeAccount", 0, "Which account the automaton runs as. Value: 0-9"),
+            *RemoteKeys(),
+            Key("localStageChosen", 0, "Set by the launch window for one run, the automaton clears it"),
+            *SetupKeys(),
+        ]),
+        Section("EventReminders", [
+            Key("pre_combat_reminder", 1, r"""
+                A Reminder for various important Events, that will show up before you select a stage in the GUI.
+                Event dates come from the published calendar."""),
+        ]),
+        Section("GameKeySettings", [
+            Key("phone_key", "esc"),
+            Key("events_key", "F1"),
+            Key("battlepass_key", "F2"),
+            Key("interastral_peace_guide_key", "F4"),
+            Key("bag_key", "b"),
+            Key("move_forward_key", "w"),
+            ModsToggleKey(),
+        ]),
+        Section("QoLKeys", QoLKeys()),
+        Section("HotkeySettings", [
+            r"""
+                ### Macro keys ###""",
+            Key("DailiesHK", "~Tab & 1"),
+            Key("BattlePassHK", "~Tab & 2"),
+            Key("MailHK", "~Tab & 3"),
+            Key("AssignmentHK", "~Tab & 4"),
+            Key("HandleContextHK", "~XButton1"),
+            Key("DivergentUniverseHK", "~Alt & X"),
+            Key("AutoWalkHK", ""),
+            r"""
+                ### Combo macros ###
+                BasicAuto = "Battle Pass + Mail + Dailies".
+                InteractiveAuto = "BasicAuto + combat" via a GUI selection.""",
+            Key("BasicAutomatonHK", "F7"),
+            Key("InteractiveAutomatonHK", "F8"),
+            r"""
+                ### Macro menu ###
+                Shows all implemented macros in an menu
+                Read [Help] within the menu for more information""",
+            Key("MacroMenuHK", "Home"),
+            r"""
+                ### AHK Utility keys ###
+                Suspend the script: Pause Key
+                Reset the script to its initial status: Insert Key
+                Kill the script execution: Del Key
+                Show or hide the status overlay: End Key""",
+            Key("PauseHK", "Pause"),
+            Key("ReloadHK", "Insert"),
+            Key("ExitHK", "Delete"),
+            *OverlayHotkeyKeys(),
+            *HoldClickKeys(),
+            *ContextActionKeys(),
+        ]),
+        Section("Backups", BackupKeys()),
+        Section("Dev", DevKeys()),
+    ],
+    migrations={
+        # 420, the old "ask every time", is now 0 like the launch menu dropdown offers
+        1: [MapValue("General", "launchMode", {"420": "0"})],
+        # combo hotkeys renamed to ZZZ's Basic / Interactive names
+        2: [
+            RenameKey("HotkeySettings", "BaseAutomationHK", "BasicAutomatonHK"),
+            RenameKey("HotkeySettings", "FullAutomationHK", "InteractiveAutomatonHK"),
+        ],
+        # end_screen is per account now, in Accounts.ini like ZZZ
+        3: [DeleteKey("General", "end_screen")],
+        # the hold-to-click checkbox became a row with its own key
+        4: [RenameKey("HotkeySettings", "XButton2AutoClick", "HoldClickEnabled")],
+        # dev keys live in [Dev] now, and the Dev switch with them
+        5: [
+            MoveKey("HotkeySettings", "Dev", "Dev"),
+            MoveKey("HotkeySettings", "ShowPixelHK", "Dev", "ShowPixel"),
+            MoveKey("HotkeySettings", "ShowPixel", "Dev", "ShowPixel"),
+            MoveKey("HotkeySettings", "TestFunctionHK", "Dev", "TestFunction"),
+            MoveKey("HotkeySettings", "TestFunction", "Dev", "TestFunction"),
+        ],
+        # the macro menu and suspend hotkeys carry the HK suffix like the rest
+        6: [
+            RenameKey("HotkeySettings", "MacroGUI", "MacroMenuHK"),
+        ],
+        # the launch paths are named after the exe they point to
+        7: [
+            RenameKey("General", "game_path", "game_exe"),
+            RenameKey("General", "xxmi_path", "xxmi_exe"),
+        ],
+        # the contextual hotkey keeps the mouse's native back button, and two game keys nothing read are gone
+        8: [
+            MapValue("HotkeySettings", "HandleContextHK", {"XButton1": "~XButton1"}),
+            DeleteKey("GameKeySettings", "characters_key"),
+            DeleteKey("GameKeySettings", "team_lineup_key"),
+        ],
+        # every hotkey key ends in HK, the dev keys too
+        9: [
+            RenameKey("Dev", "ShowPixel", "ShowPixelHK"),
+            RenameKey("Dev", "TestFunction", "TestFunctionHK"),
+            RenameKey("Dev", "KeyRecorder", "KeyRecorderHK"),
+        ],
+        # AutoItem is gone, HSR has no item to spam
+        10: [DeleteKey("GameKeySettings", "use_item_key")],
+        # a conf from before the setup wizard belongs to an install that is already set up
+        11: [SetKey("General", SETUP_DONE_KEY, 1)],
+    },
+)
+
+
+ACCOUNTS = IniFile(
+    version=1,
+    header=r"""
+        List of accounts that you want to use in the account switcher
+
+        Edit using the editor""",
+    sections=[
+        Section("Account", [
+            Key("AccountName", ""),
+            Key("mail", ""),
+            Key("passwd", "", secret=True),
+            Key("Server", "europe"),
+            Key("use_reserved_power", 0),
+            Key("max_attempts_per_run", 24),
+            Key("end_screen", 0),
+            Key("PresetModeSkipSelect", 0),
+            Key("PresetModeStageTypeID", 0),
+            Key("PresetModeStageID", 0),
+        ], repeated=True),
+        Section("Accounts", [Key("nextId", 0)]),
+    ],
+)
+
+SAV = IniFile(
+    version=1,
+    header="## Saved state for {app}",
+    sections=[
+        Section("State", [
+            Key("StageTypeID", 1),
+            Key("StageID", 1),
+        ]),
+    ],
+)
+
+FILES = {"conf": CONF, "accounts": ACCOUNTS, "sav": SAV}

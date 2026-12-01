@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+from automaton_gui.I18n import T
+from automaton_gui.Inischema import FindSchema, LoadSchema
+from automaton_gui.screens.GeneralTabs import GeneralTabs, LaunchDisplaySettings
+from automaton_gui.screens.QolSettings import QolButtonsTab
+from automaton_gui.screens.SettingsSchema import (
+    BoolSetting,
+    ChoiceSetting,
+    GameKeySetting,
+    GridSection,
+    Group,
+    HotkeySetting,
+    LabeledSection,
+    NumberSetting,
+    PasswordSetting,
+    Setting,
+    SettingGroup,
+    SettingTab,
+    TextSetting,
+)
+from automaton_gui.screens.SharedSettings import (
+    AutomatonControlsTab,
+    GameKeysTab,
+    MacrosTab,
+    ModsToggleKeySetting,
+    XxmiSettings,
+)
+
+# Per-game conf schema: the field lists the GUI's general and keybinds editors wrap into IniEditors, plus
+# AccountSchema (used by the account manager) and the key strings and constants the GUI screens read.
+
+APP_NAME = "HSR-Automaton"
+# the file names the game executable may have; the setup and General settings refuse any other
+GAME_EXE_NAMES = ("StarRail.exe",)
+
+# defaults come from the INI schema, app/utils/IniGenerator.py
+INI_FILES = LoadSchema(FindSchema(__file__)).FILES
+CONF = INI_FILES["conf"]
+ACCOUNTS = INI_FILES["accounts"]
+
+DAILIES_AREA_DEFAULT = 0  # skeleton: no dailies areas
+
+# "" gates the associated UI off.
+ACCOUNT_NAME_KEY = "AccountName"
+PRESET_TYPE_KEY = "PresetModeStageTypeID"
+PRESET_STAGE_KEY = "PresetModeStageID"
+PRESET_SKIP_KEY = "PresetModeSkipSelect"
+OPTIMIZE_RUNS = False
+
+MAIL_FIELD_WIDTH = 210
+
+
+def GeneralSchema(
+    languages: list,
+    languageDefault: object,
+    launchModes: list,
+    # no per-account conf here, the account picker is ZZZ only
+    accountChoices: list | None = None,
+    strings: dict | None = None,
+) -> list[SettingTab]:
+    def Gt(key: str, default: str) -> str:
+        return T(strings, f"general_settings.{key}", default)
+
+    return GeneralTabs(
+        CONF,
+        strings,
+        gameExeHelp="Path to your HSR installation exe.",
+        languages=languages,
+        languageDefault=languageDefault,
+        launchModes=launchModes,
+        accountChoices=accountChoices,
+        activeAccountHelp=(
+            "Which account the automaton runs as. Each account has its own "
+            "server (set it under Account settings).\nThe account switcher "
+            "hotkeys also change this."
+        ),
+        launchExtras=XxmiSettings(strings),
+        automatonSections=[
+            LabeledSection(
+                "EventReminders",
+                Gt("section_event_reminders", "EventReminders"),
+                BoolSetting(
+                    "pre_combat_reminder",
+                    Gt("pre_combat_reminder.label", "Pre-combat event reminder"),
+                    default=CONF.Default("EventReminders", "pre_combat_reminder"),
+                    help=Gt(
+                        "pre_combat_reminder.help",
+                        "A reminder for various important Events, shown before you select a "
+                        "stage in the GUI.\nEvent dates come from the published calendar.",
+                    ),
+                ),
+            ),
+        ],
+    )
+
+
+def LaunchOptions(strings: dict | None = None) -> list[Setting]:
+    """The [General] launch settings the setup wizard's Game step shows under the executables."""
+    return LaunchDisplaySettings(CONF, strings)
+
+
+def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
+    def Kt(key: str, default: str) -> str:
+        return T(strings, f"keybinds.{key}", default)
+
+    def Gk(key: str, labelKey: str, labelDefault: str) -> Setting:
+        return GameKeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("GameKeySettings", key))
+
+    def Hk(key: str, labelKey: str, labelDefault: str) -> Setting:
+        return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
+
+    return [
+        MacrosTab(
+            strings,
+            LabeledSection(
+                "HotkeySettings",
+                Kt("section_macros", "Hotkeys - Macros"),
+                Hk("DailiesHK", "dailies", "Dailies"),
+                Hk("BattlePassHK", "battle_pass", "Battle pass"),
+                Hk("MailHK", "mail", "Mail"),
+                Hk("AssignmentHK", "assignments", "Assignments"),
+                Hk("DivergentUniverseHK", "divergent_universe", "Divergent Universe"),
+                Hk("HandleContextHK", "contextual_macro", "Contextual macro"),
+                Hk("AutoWalkHK", "auto_walk", "Auto walk"),
+            ),
+            LabeledSection(
+                "HotkeySettings",
+                Kt("section_combos", "Hotkeys - Combos and suites"),
+                Hk("BasicAutomatonHK", "basic_automaton", "Basic suite"),
+                Hk("InteractiveAutomatonHK", "interactive_automaton", "Interactive suite"),
+            ),
+        ),
+        AutomatonControlsTab(CONF, strings),
+        GameKeysTab(
+            strings,
+            GridSection(
+                "GameKeySettings",
+                Kt("section_game_keys", "Game keys"),
+                [Gk("phone_key", "phone", "Phone"), Gk("events_key", "events", "Events")],
+                [Gk("battlepass_key", "battle_pass", "Battle pass"),
+                 Gk("interastral_peace_guide_key", "guide", "Interastral Peace Guide")],
+                [Gk("bag_key", "bag", "Bag"), Gk("move_forward_key", "move_forward", "Move forward")],
+                [ModsToggleKeySetting(CONF, strings)],
+            ),
+            columns=1,
+        ),
+        QolButtonsTab(CONF, strings),
+    ]
+
+
+def AccountSchema(
+    dailiesAreas: list, dailiesDefault: object, strings: dict | None = None
+) -> list[SettingGroup]:
+    """The per-account form. The preset stage itself is not a Setting: the account manager
+    opens the launch window's stage picker and writes PRESET_TYPE_KEY/PRESET_STAGE_KEY."""
+    def At(key: str, default: str) -> str:
+        return T(strings, f"account_settings.{key}", default)
+
+    return [
+        _AccountGroup(At),
+        _RunGroup(At),
+        Group(At("group.auto_farm", "Preset stage"), [BoolSetting(
+            PRESET_SKIP_KEY,
+            At("preset_skip.label", "Skip stage picker"),
+            default=ACCOUNTS.Default("Account", "PresetModeSkipSelect"),
+            help=At(
+                "preset_skip.help",
+                "Run the configured stage straight away instead of opening the "
+                "picker when this launch mode starts.",
+            ),
+        )]),
+    ]
+
+
+def _AccountGroup(At) -> SettingGroup:
+    accountName = TextSetting(
+        ACCOUNT_NAME_KEY,
+        At("account_name.label", "Name"),
+        default=ACCOUNTS.Default("Account", "AccountName"),
+        help=At("account_name.help", "Display name for this account. Falls back to the mail if blank."),
+    )
+    mail = TextSetting(
+        "mail", At("mail.label", "Mail"), width=MAIL_FIELD_WIDTH, help=At("mail.help", "Game login mail."),
+    )
+    password = PasswordSetting(
+        "passwd", At("password.label", "Password"), help=At("password.help", "Encrypted for this Windows user."),
+    )
+    server = ChoiceSetting(
+        "Server",
+        At("server.label", "Server"),
+        [
+            ("america", At("server.america", "America (UTC-5)")),
+            ("europe", At("server.europe", "Europe (UTC+1)")),
+            ("asia", At("server.asia", "Asia / TW, HK, MO (UTC+8)")),
+        ],
+        default=ACCOUNTS.Default("Account", "Server"),
+        help=At("server.help", "Server this account plays on. Daily and weekly resets follow its time zone."),
+    )
+    return Group(At("group.account", "Account"), [accountName, mail], [server, password])
+
+
+def _RunGroup(At) -> SettingGroup:
+    maxAttempts = NumberSetting(
+        "max_attempts_per_run",
+        At("max_attempts_per_run.label", "Max attempts per run"),
+        default=ACCOUNTS.Default("Account", "max_attempts_per_run"), min=1, max=24,
+        help=At(
+            "max_attempts_per_run.help",
+            "Max amount of attempts used per run. Stage types with a lower limit keep theirs.",
+        ),
+    )
+    endScreen = ChoiceSetting(
+        "end_screen",
+        At("end_screen.label", "End screen"),
+        [
+            [0, At("end_screen.option_bag", "Bag")],
+            [1, At("end_screen.option_events", "Events")],
+        ],
+        default=ACCOUNTS.Default("Account", "end_screen"),
+        help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
+    )
+    reservedPower = BoolSetting(
+        "use_reserved_power",
+        At("use_reserved_power.label", "Use Reserved Trailblaze Power"),
+        default=ACCOUNTS.Default("Account", "use_reserved_power"),
+        help=At("use_reserved_power.help", "Use Reserved Trailblaze Power if you are short of the amount you wanted."),
+    )
+    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [reservedPower])

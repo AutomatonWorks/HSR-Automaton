@@ -1,0 +1,6 @@
+from __future__ import annotations
+
+from automaton_gui import Game
+from hsr_automaton.gui import GameConf
+
+Game.Register(GameConf)

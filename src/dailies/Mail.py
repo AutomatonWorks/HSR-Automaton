@@ -1,0 +1,50 @@
+from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.i18n.Locale import Locale
+from automaton_commons.LibCommon import Click
+from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.ScreenNav import IsInScreen, OpenByKey
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils.Logger import Logger, LogLevel
+from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.ui_navigation.Navigation import LeaveMenus
+from hsr_automaton.utils.Key import Key
+from hsr_automaton.utils.Report import GlobalReport, Report
+
+
+class Mail:
+
+    CLAIM_ALL = PixelDef("0xFFC759", Position.L, AspectRatio.U, "Mail.CLAIM_ALL", {
+        Resolution.FHD: [387, 986, Offset.NONE],
+        Resolution.QHD: [516, 1314, Offset.NONE],
+    })
+
+    @classmethod
+    def _CheckMail(cls) -> bool:
+        if IsInScreen(Game.UI.CHARA_ICON, 20000) and Game.PhoneEXChecker():
+            OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
+            if Game.MailEXChecker():
+                Click(Game.Phone.MAIL_EX, 300)
+                return True
+            LeaveMenus()
+        return False
+
+    @classmethod
+    def ClaimAllMail(cls):
+        Logger.Log(" ---> ClaimAllMail Start", LogLevel.DEBUG)
+        StatusOverlay.Step(Locale.Get("mail.step_opening"))
+        if cls._CheckMail():
+            Logger.Log("+++ ClaimAllMail Start", LogLevel.DEBUG)
+            StatusOverlay.Step(Locale.Get("mail.step_claiming"))
+
+            # Waits until the "Claim all" button is visible
+            if cls.CLAIM_ALL.Wait(6000):
+                Click(cls.CLAIM_ALL, 300)
+                GlobalReport.Add(Report.MAIL + Report.DONE)
+            else:
+                GlobalReport.Add(Report.MAIL + Report.NOTHING)
+            StatusOverlay.Step(Locale.Get("step.back_to_game"))
+            LeaveMenus()
+        else:
+            GlobalReport.Add(Report.MAIL + Report.NOTHING)
+        Logger.Log(" <--- ClaimAllMail End", LogLevel.DEBUG)

@@ -1,0 +1,74 @@
+# Manual only: Actions > Release > Run workflow, or Automaton: Release... in VS Code.
+# Tests, builds the exe and publishes it as release v<src/VERSION>; a version already released is refused.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # only the org owner releases; a run started or re-run by anyone else is skipped
+    if: github.triggering_actor == 'Gekko-Go'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ${{ github.event.repository.name }}
+    steps:
+      # commons, GUI and Yorha are path dependencies (../commons, ../GUI, ../Yorha), so they are checked out beside the game
+      - uses: actions/checkout@v5
+        with:
+          path: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@v5
+        with:
+          repository: AutomatonWorks/commons
+          path: commons
+
+      - uses: actions/checkout@v5
+        with:
+          repository: AutomatonWorks/GUI
+          path: GUI
+
+      - uses: actions/checkout@v5
+        with:
+          repository: AutomatonWorks/Yorha
+          path: Yorha
+
+      - name: Version
+        id: version
+        run: |
+          $tag = "v" + (Get-Content src/VERSION -Raw).Trim()
+          git ls-remote --exit-code --tags origin "refs/tags/$tag" | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            throw "$tag is already released: bump src/VERSION first"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - uses: astral-sh/setup-uv@v6
+
+      # --frozen, not --locked: the lock records the siblings' versions, and a bump there must not block a release
+      - name: Install
+        run: uv sync --frozen --python 3.14
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Build
+        run: .venv/Scripts/python.exe build.py
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $exe = (Get-ChildItem .compiled/*.exe | Select-Object -First 1).FullName
+          gh release create $env:TAG $exe --title $env:TAG --notes "" --target $env:GITHUB_SHA

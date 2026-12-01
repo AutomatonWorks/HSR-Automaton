@@ -1,0 +1,121 @@
+from automaton_commons.LibCommon import Click, FindExclamation, SendKey
+from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils.AccountSettings import AccountSettings
+from automaton_commons.utils.FileHelper import FileHelper
+from automaton_commons.utils.IniValidator import IniValidator
+from automaton_commons.utils.Logger import Logger, LogLevel
+from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.utils.Key import Key
+
+# ================================================
+# Functions that happen while you are "In Game"
+# or want to return to it.
+#
+# "In Game" means where you can move the character.
+# ================================================
+
+
+class Game:
+    REWARDS_SCREEN = PixelDef("0xCBB584", Position.R, AspectRatio.U, "Game.REWARDS_SCREEN", {
+        Resolution.FHD: [1270, 106, Offset.NONE],
+        Resolution.QHD: [1720, 141, Offset.NONE]
+    })
+
+    class UI:
+        CHARA_ICON = PixelDef("0xE5E5E5", Position.R, AspectRatio.U, "UI.CHARA_ICON", {
+            Resolution.FHD: [2485, 54, Offset.NONE],
+            Resolution.QHD: [3340, 72, Offset.NONE]
+        })
+        EVENTS_ICON = PixelDef("0xF7F7F7", Position.R, AspectRatio.U, "UI.EVENTS_ICON", {
+            Resolution.FHD: [2055, 68, Offset.NONE],
+            Resolution.QHD: [2767, 90, Offset.NONE]
+        })
+
+        PHONE_EX = PixelDef("", Position.L, AspectRatio.U, "UI.PHONE_EX", {
+            Resolution.FHD: [60, 48, Offset.NONE],
+            Resolution.QHD: [80, 64, Offset.NONE]
+        })
+        BP_EX = PixelDef("", Position.R, AspectRatio.U, "UI.BP_EX", {
+            Resolution.FHD: [2096, 23, Offset.NONE],
+            Resolution.QHD: [2821, 31, Offset.NONE]
+        })
+        GUIDE_EX = PixelDef("", Position.R, AspectRatio.U, "UI.Guide_EX", {
+            Resolution.FHD: [2262, 23, Offset.NONE],
+            Resolution.QHD: [3042, 31, Offset.NONE]
+        })
+
+    class Phone:
+        THREE_POINTS_ICON = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Phone.THREE_POINTS_ICON", {
+            Resolution.FHD: [2391, 95, Offset.NONE],
+            Resolution.QHD: [3215, 126, Offset.NONE]
+        })
+        MAIL_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.MAIL_EX", {
+            Resolution.FHD: [2529, 252, Offset.NONE],
+            Resolution.QHD: [3398, 336, Offset.NONE]
+        })
+
+        ASSIGNMENTS_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.ASSIGNMENTS_EX", {
+            Resolution.FHD: [2424, 317, Offset.NONE],
+            Resolution.QHD: [3258, 423, Offset.NONE],
+        })
+
+    @classmethod
+    def EscapeRewardScreen(cls, delay=2000):
+        if cls.REWARDS_SCREEN.Wait(delay):
+            Click(cls.REWARDS_SCREEN)
+            Click(cls.REWARDS_SCREEN, 300)
+
+    # PHONE RELATED STUFF
+
+    @classmethod
+    def PhoneEXChecker(cls):
+        Logger.Log("+=+=+ PhoneEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.UI.PHONE_EX)
+
+    @classmethod
+    def MailEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ MailEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.MAIL_EX, delay)
+
+    @classmethod
+    def AssignmentsEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ AssignmentsEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.ASSIGNMENTS_EX, delay)
+
+    # INGAME RELATED STUFF
+
+    @classmethod
+    def GuideEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ GuideEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.UI.GUIDE_EX, delay)
+
+    @classmethod
+    def BattlePassIconPositionChecker(cls) -> bool:
+        Logger.Log("+=+=+ Checking BattlePassIconPositionChecker +=+=+", LogLevel.DEBUG)
+        return not cls.UI.EVENTS_ICON.Wait(100)
+
+    @classmethod
+    def BattlePassEXChecker(cls):
+        Logger.Log("+=+=+ BattlePassEXChecker +=+=+", LogLevel.DEBUG)
+        if cls.BattlePassIconPositionChecker():
+            Logger.Log("BattlePass in normal Position.", LogLevel.DEBUG)
+            return FindExclamation(cls.UI.BP_EX)
+        Logger.Log("No Battlepass currently available.", LogLevel.WARN)
+        return None
+
+    @classmethod
+    def EndScreen(cls, status="completed"):
+        Logger.Log("+=+=+ EndScreen +=+=+", LogLevel.DEBUG)
+
+        endScreen = IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 0), 1)
+        logMsg = "Ending the Macro in the "
+
+        if endScreen == 1:
+            Logger.Log(logMsg + "Event Screen.", LogLevel.DEBUG)
+            SendKey(Key.Events)
+        else:
+            Logger.Log(logMsg + "Bag.", LogLevel.DEBUG)
+            SendKey(Key.Bag)
+
+        FileHelper.WriteEndStatus(status)
