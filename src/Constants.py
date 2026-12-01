@@ -9,8 +9,7 @@ class App:
     minCommons = "2.36.1"
     ZOOM_AMOUNT = 50
     exclamationColor = "0xD52C2B"
-    # HSR publishes no event calendar yet
-    calendarUrl = ""
+    calendarUrl = "https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json"
 
 
 class Ini:

@@ -1,6 +1,7 @@
 from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
 from automaton_commons.utils.ImageLoader import ImageLoader
 from hsr_automaton.gui import GameConf
+from hsr_automaton.utils.Bounty import Bounty
 
 # ConfigPayload: the shared config block for show_launch/show_macro.
 
@@ -14,10 +15,13 @@ def ConfigBlock() -> dict:
         placeholder = ImageLoader.Get(StageSelectHooks.PlaceholderImage())
     except RuntimeError:
         pass
+    activeBounties = Bounty.ActiveMultipliers()
 
     extras = {
         "types": tables["types"],
         "stages": tables["stages"],
+        "badges": Bounty.BadgesJson(activeBounties),
+        "preset_badge": Bounty.Badge(Bounty.MaxMultiplier(activeBounties)),
         "placeholder": placeholder,
     }
     return ConfigBlockCore("HSR-Automaton", extras)

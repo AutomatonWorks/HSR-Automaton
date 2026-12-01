@@ -31,6 +31,7 @@ from automaton_commons.utils import (
 from automaton_commons.utils import (
     AppVersion,
     BasicAutoCore,
+    CalendarUpdate,
     ImageLoader,
     IniUpdater,
     LauncherCore,
@@ -68,6 +69,7 @@ from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.utils.Bounty import Bounty
 from hsr_automaton.utils.Key import Key
 from hsr_automaton.utils.Lock import Lock
 from hsr_automaton.utils.Report import GlobalReport
@@ -86,8 +88,8 @@ def AssignHosts() -> None:
     confFile = FileHelper.GetConfFileLocation()
     for module in (BasicAutoCore, DevModeModule, ReportCore, Reminder, LaunchFlowModule):
         module.CONF_FILE = confFile
-    # no bounty reminders in HSR
-    Reminder.BOUNTY_IDS = []
+    CalendarUpdate.CALENDAR_URL = Constants.App.calendarUrl
+    Reminder.BOUNTY_IDS = list(Bounty.RULES)
     LocaleModule.Lang_en = Lang_en
     MacroStack.GlobalReport = GlobalReport
     LibCommon.ResetRules = ResetRules
@@ -268,6 +270,7 @@ def RegisterHotkeys() -> None:
 # Script initialization (the AHK auto-execute section)
 # =======================================
 def Startup() -> None:
+    CalendarUpdate.Start()
     try:
         AppBootstrap.Run({
             "modsId": "SRMI",

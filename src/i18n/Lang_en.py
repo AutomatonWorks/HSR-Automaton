@@ -27,6 +27,10 @@ class Lang_en:
         "stage_select.orchestrator_end": "End of current Orchestrator",
         "stage_select.weekly_limit": "Weekly Limit Reached",
 
+        "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
+        "reminder.bounty.PlanarFissure": "Planar Fissure: Planar Ornament drops boosted",
+        "reminder.bounty.RealmOfTheStrange": "Realm of the Strange: Cavern Relic drops boosted",
+
         "macro.section.unique": "Unique",
         "macro.section.combo": "Combo",
         "macro.label.dailies": "Dailies",
