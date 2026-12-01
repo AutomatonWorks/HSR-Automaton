@@ -6,7 +6,7 @@ class App:
     name = "HSR-Automaton"
     gameExecutable = "StarRail.exe"
     WAIT_CLOSE = 20000  # 20 seconds
-    minCommons = "2.36.0"
+    minCommons = "2.36.1"
     ZOOM_AMOUNT = 50
     exclamationColor = "0xD52C2B"
     # HSR publishes no event calendar yet
