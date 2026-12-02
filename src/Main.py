@@ -160,13 +160,8 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         LaunchFlow.ShowMenu()
     elif launchMode == LaunchOption.LAUNCH:
         Logger.Log("Launch Mode selected: Launch", LogLevel.INFO)
-        # the game process may not exist yet (XXMI, slow start), so the exit timer stays off until it does
-        AppBootstrap.PauseExitTimer()
-        try:
-            LauncherSuites.LaunchGame()
-            WaitForGameProcess()
-        finally:
-            AppBootstrap.ResumeExitTimer()
+        LauncherSuites.LaunchGame()
+        WaitForGameProcess()
     elif launchMode == LaunchOption.LAUNCH_LOGIN:
         Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
         StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
@@ -175,7 +170,7 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         StatusOverlay.RunMacro(buttons[LaunchOption.BASIC_AUTO]["label"], lambda: LauncherSuites.PlayGame_BASIC())
     elif launchMode == LaunchOption.PRESET_AUTO:
         Logger.Log("Launch Mode selected: Launch + Enter + PresetAutomaton", LogLevel.INFO)
-        if not PickPresetStage(stageChosen):
+        if not PresetStageChosen(stageChosen):
             # Cancelling the picker must not leave the user with no window
             # at all - fall back to the launch menu rather than a dead end.
             LaunchFlow.ShowMenu()
@@ -183,23 +178,13 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         StatusOverlay.RunMacro(buttons[LaunchOption.PRESET_AUTO]["label"], lambda: LauncherSuites.PlayGame_PRESET())
     elif launchMode == LaunchOption.EVERYTHING:
         Logger.Log("Launch Mode selected: Launch + Enter + Everything", LogLevel.INFO)
-        if not PickPresetStage(stageChosen):
+        if not PresetStageChosen(stageChosen):
             LaunchFlow.ShowMenu()
             return
         StatusOverlay.RunMacro(buttons[LaunchOption.EVERYTHING]["label"], lambda: LauncherSuites.PlayGame_Everything())
     else:
         Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
         LaunchFlow.ShowMenu()
-
-
-# The picker can stay open longer than WAIT_CLOSE before the game exists
-def PickPresetStage(alreadyChosen) -> bool:
-    AppBootstrap.PauseExitTimer()
-    try:
-        chosen = PresetStageChosen(alreadyChosen)
-    finally:
-        AppBootstrap.ResumeExitTimer()
-    return chosen
 
 
 def _Run(label: str, fn):
