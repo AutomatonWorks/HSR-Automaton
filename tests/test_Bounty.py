@@ -27,7 +27,7 @@ def WriteCalendar(bounties):
     now = int(time.time())
     root = {"schema": 2, "game": "hsr", "version": "4.7", "revision": 1,
             "patch": {"start": now - (10 * DAY), "end": now + (30 * DAY)}, "upcoming": None,
-            "events": [], "banners": [], "store": [], "bounties": bounties, "battlepasses": []}
+            "events": [], "banners": [], "store": [], "bounties": bounties, "battlepass": []}
     with open(FileHelper.GetCalendarFileLocation(), "w", encoding="utf-8") as file:
         json.dump(root, file)
 
