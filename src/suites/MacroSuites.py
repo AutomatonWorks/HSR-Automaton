@@ -69,16 +69,17 @@ class MacroSuites:
     def HandleCurrentContext(cls):
         Logger.Log("Handle Current Context", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("step.handle_context"))
-        cls.BasicAutomaton()
+        cls.DoDailies()
 
+    # Chains assignments, mail, Battle Pass and the daily missions, then returns to the game screen.
     @classmethod
-    def BasicAutomaton(cls):
+    def DoDailies(cls):
         from hsr_automaton.dailies.Assignments import Assignments
         from hsr_automaton.dailies.BattlePass import BattlePass
         from hsr_automaton.dailies.Dailies import Dailies
         from hsr_automaton.dailies.Mail import Mail
 
-        Logger.Log("--------------------------Launching the basic suite-------------------------", LogLevel.DEBUG)
+        Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
 
         try:
             StatusOverlay.Step(Locale.Get("step.assignments"))
@@ -96,13 +97,14 @@ class MacroSuites:
         finally:
             _BackToGame()
 
-        Logger.Log("----------------------------Finished Basic suite!---------------------------", LogLevel.DEBUG)
+        Logger.Log("----------------------------Finished DoDailies!-----------------------------", LogLevel.DEBUG)
 
-    # Dailies, then all Trailblaze Power on the account's preset stage (set by the
+    # DoDailies, then the saved stage; its combat is still a placeholder alert.
+    # Runs all Trailblaze Power on the account's preset stage (set by the
     # stage picker the preset launch modes open, read via PresetStageIDs).
     @classmethod
-    def PresetAutomaton(cls) -> bool:
-        Logger.Log("--------------------------Launching the Preset suite--------------------------", LogLevel.DEBUG)
+    def DoDailiesEnergyPreset(cls) -> bool:
+        Logger.Log("--------------------------Launching DoDailiesEnergyPreset---------------------", LogLevel.DEBUG)
         gameState = State.GetInstance()
 
         ids = PresetStageIDs()
@@ -114,7 +116,7 @@ class MacroSuites:
         gameState.SetStageID(ids[1])
 
         # Pre Combat
-        cls.BasicAutomaton()
+        cls.DoDailies()
 
         # Combat
         StatusOverlay.Step(Locale.Get("step.combat"))
@@ -124,21 +126,23 @@ class MacroSuites:
         GuiBridge.Alert(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
                         .replace("{type}", stageTypeName))
 
-        Logger.Log("----------------------------Finished Preset suite!---------------------------", LogLevel.DEBUG)
+        Logger.Log("----------------------------Finished DoDailiesEnergyPreset!-----------------", LogLevel.DEBUG)
         return True
 
     # ==========================
     # Macros that utilize a GUI
     # ==========================
 
+    # Reads the energy from the guide, picks any stage type in the picker (RunStageSelect), then dailies,
+    # the combat (StageSelect.Orchestrator) and the Battle Pass.
     @classmethod
-    def InteractiveAutomaton(cls):
+    def DoDailiesEnergy(cls):
         from hsr_automaton.ui_navigation.Game import Game
         from hsr_automaton.ui_navigation.Guide import Guide
 
         gameState = State.GetInstance()
 
-        Logger.Log("--------------------------Launching the interactive suite--------------------------", LogLevel.DEBUG)
+        Logger.Log("--------------------------Launching DoDailiesEnergy--------------------------", LogLevel.DEBUG)
         gameState.SetInteractiveAuto(True)
 
         startTime = TickCount()
@@ -151,9 +155,9 @@ class MacroSuites:
             Logger.Log(f"- Time taken to pick stage: {TickCount() - startTime}ms", LogLevel.DEBUG)
             BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
             if confirmed:
-                cls._RunInteractive()
+                cls._RunDailiesEnergy()
             gameState.SetInteractiveAuto(False)
-            Logger.Log("--------------------------Finished interactive suite!--------------------------",
+            Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------",
                        LogLevel.DEBUG)
         except Exception as e:
             gameState.SetInteractiveAuto(False)
@@ -165,7 +169,7 @@ class MacroSuites:
             GlobalReport.EndReport()
 
     @classmethod
-    def _RunInteractive(cls):
+    def _RunDailiesEnergy(cls):
         from hsr_automaton.dailies.Assignments import Assignments
         from hsr_automaton.dailies.BattlePass import BattlePass
         from hsr_automaton.dailies.Dailies import Dailies
@@ -200,5 +204,5 @@ class MacroSuites:
         Game.EndScreen()
 
         # Report
-        GlobalReport.Add(Report.FULL_AUTO)
+        GlobalReport.Add(Report.DAILIES_ENERGY)
         GlobalReport.EndReport()

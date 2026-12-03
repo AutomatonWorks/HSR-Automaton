@@ -13,8 +13,8 @@ class LaunchOption(LaunchOptionCore):
     LAUNCH_GUI = 0
     LAUNCH = 1
     LAUNCH_LOGIN = 2
-    BASIC_AUTO = 3
-    PRESET_AUTO = 4
+    DAILIES = 3
+    DAILIES_ENERGY = 4
     EVERYTHING = 5
 
     # id -> {key, label, tip, ...}, fields described in LaunchOptionCore. Order here is the launch menu order.
@@ -23,9 +23,9 @@ class LaunchOption(LaunchOptionCore):
             "tip": "Just starts HSR and stops at the login screen so you can log in yourself."},
         LAUNCH_LOGIN: {"key": "log_in", "endsInGame": True, "label": "Log in",
             "tip": "Starts HSR, logs in and leaves you in the open world."},
-        BASIC_AUTO: {"key": "dailies", "label": "Do dailies",
+        DAILIES: {"key": "dailies", "label": "Do dailies",
             "tip": "Starts HSR, logs in and claims your Battle Pass, mail, and daily missions."},
-        PRESET_AUTO: {"key": "dailies_power", "needsStage": True, "label": "Do dailies and Trailblaze Power",
+        DAILIES_ENERGY: {"key": "dailies_power", "needsStage": True, "label": "Do dailies and Trailblaze Power",
             "tip": lambda *_: ("Starts HSR, logs in, does your dailies, then uses all Trailblaze Power.\n"
                 "Currently configured auto-farm stage: " + LaunchOption.SelectedPresetStage())},
         EVERYTHING: {"key": "everything", "needsStage": True, "label": "Do everything",

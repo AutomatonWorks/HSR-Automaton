@@ -5,7 +5,7 @@
 class App:
     name = "HSR-Automaton"
     gameExecutable = "StarRail.exe"
-    minCommons = "2.38.0"
+    minCommons = "2.40.7"
     ZOOM_AMOUNT = 50
     exclamationColor = "0xD52C2B"
     calendarUrl = "https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json"

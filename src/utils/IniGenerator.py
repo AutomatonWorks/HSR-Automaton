@@ -21,7 +21,7 @@ from automaton_gui.SharedKeys import (
 )
 
 CONF = IniFile(
-    version=11,
+    version=12,
     header="### DO NOT put comments after the value ###",
     sections=[
         Section("General", [
@@ -63,7 +63,7 @@ CONF = IniFile(
         Section("HotkeySettings", [
             r"""
                 ### Macro keys ###""",
-            Key("DailiesHK", "~Tab & 1"),
+            Key("DoTrainingHK", "~Tab & 1"),
             Key("BattlePassHK", "~Tab & 2"),
             Key("MailHK", "~Tab & 3"),
             Key("AssignmentHK", "~Tab & 4"),
@@ -72,10 +72,10 @@ CONF = IniFile(
             Key("AutoWalkHK", ""),
             r"""
                 ### Combo macros ###
-                BasicAuto = "Battle Pass + Mail + Dailies".
-                InteractiveAuto = "BasicAuto + combat" via a GUI selection.""",
-            Key("BasicAutomatonHK", "F7"),
-            Key("InteractiveAutomatonHK", "F8"),
+                DoDailies = "Assignments + Mail + Battle Pass + Dailies".
+                DoDailiesEnergy = "DoDailies + combat" via a GUI selection.""",
+            Key("DoDailiesHK", "F7"),
+            Key("DoDailiesEnergyHK", "F8"),
             r"""
                 ### Macro menu ###
                 Shows all implemented macros in an menu
@@ -142,6 +142,12 @@ CONF = IniFile(
         10: [DeleteKey("GameKeySettings", "use_item_key")],
         # a conf from before the setup wizard belongs to an install that is already set up
         11: [SetKey("General", SETUP_DONE_KEY, 1)],
+        # the dailies hotkeys are named after the macros they run
+        12: [
+            RenameKey("HotkeySettings", "BasicAutomatonHK", "DoDailiesHK"),
+            RenameKey("HotkeySettings", "InteractiveAutomatonHK", "DoDailiesEnergyHK"),
+            RenameKey("HotkeySettings", "DailiesHK", "DoTrainingHK"),
+        ],
     },
 )
 

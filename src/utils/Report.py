@@ -4,8 +4,8 @@ from automaton_commons.utils.ReportCore import ReportCore
 class Report(ReportCore):
     MAIL = ReportCore.listPrefix + "Mail"
     ASSIGNMENTS = ReportCore.listPrefix + "Assignments"
-    FULL_AUTO = "\n" + ReportCore.comboMacroPrefix + "Interactive Auto"
-    PRESET_AUTO = "\n" + ReportCore.comboMacroPrefix + "Preset Auto"
+    DAILIES_ENERGY = "\n" + ReportCore.comboMacroPrefix + "Do dailies and Trailblaze Power"
+    DAILIES_ENERGY_PRESET = "\n" + ReportCore.comboMacroPrefix + "Do dailies and Trailblaze Power (saved stage)"
 
     # Report about what type of Combat will be done
     @staticmethod

@@ -33,15 +33,15 @@ class MacroMenu(MacroMenuCore):
     def Sections(cls) -> list[dict]:
         return [
             {"title": Locale.Get("macro.section.unique"), "cols": 4, "items": [
-                {"id": "dailies", "label": Locale.Get("macro.label.dailies"), "run": _Dailies},
+                {"id": "do_training", "label": Locale.Get("macro.label.do_training"), "run": _Dailies},
                 {"id": "mail", "label": Locale.Get("macro.label.mail"), "run": _Mail},
                 {"id": "battle_pass", "label": Locale.Get("macro.label.battle_pass"), "run": _BattlePass},
                 {"id": "assignments", "label": Locale.Get("macro.label.assignments"), "run": _Assignments},
             ]},
             {"title": Locale.Get("macro.section.combo"), "cols": 2, "items": [
-                {"id": "basic_automaton", "label": Locale.Get("macro.label.basic_automaton"),
-                 "run": lambda: _Suites().BasicAutomaton()},
-                {"id": "interactive_automaton", "label": Locale.Get("macro.label.interactive_automaton"),
-                 "run": lambda: _Suites().InteractiveAutomaton(), "gui": True},
+                {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"),
+                 "run": lambda: _Suites().DoDailies()},
+                {"id": "do_dailies_energy", "label": Locale.Get("macro.label.do_dailies_energy"),
+                 "run": lambda: _Suites().DoDailiesEnergy(), "gui": True},
             ]},
         ]

@@ -94,8 +94,8 @@ def test_KeybindsTabs(qapp, tmp_path):
 
 def test_KeybindsOfferHsrMacrosAndNoAccountSwitcher(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
-    for key in ("DailiesHK", "BattlePassHK", "MailHK", "AssignmentHK", "DivergentUniverseHK",
-                "HandleContextHK", "AutoWalkHK", "BasicAutomatonHK", "InteractiveAutomatonHK"):
+    for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "AssignmentHK", "DivergentUniverseHK",
+                "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK"):
         assert f"HotkeySettings.{key}" in editor._controls
     for key in ("Account0HK", "ExitGameHK", "RelogHK"):
         assert f"HotkeySettings.{key}" not in editor._controls
@@ -150,11 +150,25 @@ def test_OldConfGetsTheCombosRenamedAndTheItemKeyDropped(tmp_path):
         encoding="utf-8",
     )
     Update(game_conf.CONF, conf, "HSR-Automaton")
-    assert IniRead(conf, "HotkeySettings", "BasicAutomatonHK") == "F9"
-    assert IniRead(conf, "HotkeySettings", "InteractiveAutomatonHK") == "F10"
+    assert IniRead(conf, "HotkeySettings", "DoDailiesHK") == "F9"
+    assert IniRead(conf, "HotkeySettings", "DoDailiesEnergyHK") == "F10"
     assert IniRead(conf, "HotkeySettings", "BaseAutomationHK", "") == ""
     assert IniRead(conf, "GameKeySettings", "use_item_key", "") == ""
     assert IniRead(conf, "GameKeySettings", "bag_key") == "i"
+
+
+def test_OldConfGetsTheDailiesHotkeysRenamedAfterTheirMacros(tmp_path):
+    conf = tmp_path / "old.conf"
+    conf.write_text(
+        "[Meta]\nversion=11\n\n[HotkeySettings]\nBasicAutomatonHK=F9\nInteractiveAutomatonHK=F10\n"
+        "DailiesHK=F11\n",
+        encoding="utf-8",
+    )
+    Update(game_conf.CONF, conf, "HSR-Automaton")
+    assert IniRead(conf, "HotkeySettings", "DoDailiesHK") == "F9"
+    assert IniRead(conf, "HotkeySettings", "DoDailiesEnergyHK") == "F10"
+    assert IniRead(conf, "HotkeySettings", "DoTrainingHK") == "F11"
+    assert IniRead(conf, "HotkeySettings", "DailiesHK", "") == ""
 
 
 def test_ConfFromBeforeTheWizardCountsAsSetUp(tmp_path):

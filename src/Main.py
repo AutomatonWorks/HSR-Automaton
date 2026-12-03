@@ -166,23 +166,24 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         case LaunchOption.LAUNCH_LOGIN:
             Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
             StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
-        case LaunchOption.BASIC_AUTO:
-            Logger.Log("Launch Mode selected: Launch + Enter + BasicAutomaton", LogLevel.INFO)
-            StatusOverlay.RunMacro(buttons[LaunchOption.BASIC_AUTO]["label"], lambda: LauncherSuites.PlayGame_BASIC())
-        case LaunchOption.PRESET_AUTO:
-            Logger.Log("Launch Mode selected: Launch + Enter + PresetAutomaton", LogLevel.INFO)
+        case LaunchOption.DAILIES:
+            Logger.Log("Launch Mode selected: Launch + Enter + DoDailies", LogLevel.INFO)
+            StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES]["label"], lambda: LauncherSuites.PlayGameDailies())
+        case LaunchOption.DAILIES_ENERGY:
+            Logger.Log("Launch Mode selected: Launch + Enter + DoDailiesEnergyPreset", LogLevel.INFO)
             if not PresetStageChosen(stageChosen):
                 # Cancelling the picker must not leave the user with no window
                 # at all - fall back to the launch menu rather than a dead end.
                 LaunchFlow.ShowMenu()
                 return
-            StatusOverlay.RunMacro(buttons[LaunchOption.PRESET_AUTO]["label"], lambda: LauncherSuites.PlayGame_PRESET())
+            StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES_ENERGY]["label"],
+                                   lambda: LauncherSuites.PlayGameDailiesEnergyPreset())
         case LaunchOption.EVERYTHING:
             Logger.Log("Launch Mode selected: Launch + Enter + Everything", LogLevel.INFO)
             if not PresetStageChosen(stageChosen):
                 LaunchFlow.ShowMenu()
                 return
-            StatusOverlay.RunMacro(buttons[LaunchOption.EVERYTHING]["label"], lambda: LauncherSuites.PlayGame_Everything())
+            StatusOverlay.RunMacro(buttons[LaunchOption.EVERYTHING]["label"], lambda: LauncherSuites.PlayGameEverything())
         case _:
             Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
             LaunchFlow.ShowMenu()
@@ -212,18 +213,19 @@ def _DivergentUniverse(*_) -> None:
 
 def HotkeyDefs() -> list[dict]:
     return [
-        {"name": "DailiesHK", "default": "~Tab & 1", "opt": "P0 T1",
-         "func": _Run("Dailies", _Macro("dailies.Dailies", "Dailies", "DoDailies"))},
+        {"name": "DoTrainingHK", "default": "~Tab & 1", "opt": "P0 T1",
+         "func": _Run("Do daily training", _Macro("dailies.Dailies", "Dailies", "DoDailies"))},
         {"name": "BattlePassHK", "default": "~Tab & 2", "opt": "P0 T1",
          "func": _Run("BattlePass", _Macro("dailies.BattlePass", "BattlePass", "Claim"))},
         {"name": "MailHK", "default": "~Tab & 3", "opt": "P0 T1",
          "func": _Run("Mail", _Macro("dailies.Mail", "Mail", "ClaimAllMail"))},
         {"name": "AssignmentHK", "default": "~Tab & 4", "opt": "P0 T1",
          "func": _Run("Assignments", _Macro("dailies.Assignments", "Assignments", "ClaimAssignments"))},
-        {"name": "BasicAutomatonHK", "default": "~F7", "opt": "P0 T1",
-         "func": _Run("BasicAutomaton", _Macro("suites.MacroSuites", "MacroSuites", "BasicAutomaton"))},
-        {"name": "InteractiveAutomatonHK", "default": "~F8", "opt": "P0 T1",
-         "func": _Run("InteractiveAutomaton", _Macro("suites.MacroSuites", "MacroSuites", "InteractiveAutomaton"))},
+        {"name": "DoDailiesHK", "default": "~F7", "opt": "P0 T1",
+         "func": _Run("Do dailies", _Macro("suites.MacroSuites", "MacroSuites", "DoDailies"))},
+        {"name": "DoDailiesEnergyHK", "default": "~F8", "opt": "P0 T1",
+         "func": _Run("Do dailies and Trailblaze Power",
+                      _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesEnergy"))},
         {"name": "AutoWalkHK", "default": "unassigned", "opt": "P0 T2",
          "func": _Run("Auto walk", _Macro("lazy_macros.BasicAuto", "BasicAuto", "AutoWalk"))},
         {"name": "HandleContextHK", "default": "unassigned", "opt": "P0 T2",

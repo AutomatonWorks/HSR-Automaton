@@ -116,7 +116,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             LabeledSection(
                 "HotkeySettings",
                 Kt("section_macros", "Hotkeys - Macros"),
-                Hk("DailiesHK", "dailies", "Dailies"),
+                Hk("DoTrainingHK", "do_training", "Do daily training"),
                 Hk("BattlePassHK", "battle_pass", "Battle pass"),
                 Hk("MailHK", "mail", "Mail"),
                 Hk("AssignmentHK", "assignments", "Assignments"),
@@ -127,8 +127,8 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             LabeledSection(
                 "HotkeySettings",
                 Kt("section_combos", "Hotkeys - Combos and suites"),
-                Hk("BasicAutomatonHK", "basic_automaton", "Basic suite"),
-                Hk("InteractiveAutomatonHK", "interactive_automaton", "Interactive suite"),
+                Hk("DoDailiesHK", "do_dailies", "Do dailies"),
+                Hk("DoDailiesEnergyHK", "do_dailies_energy", "Do dailies and Trailblaze Power"),
             ),
         ),
         AutomatonControlsTab(CONF, strings),
