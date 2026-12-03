@@ -38,7 +38,7 @@ CONF = IniFile(
                       open_game - Open the game
                       log_in - Log in
                       dailies - Do dailies
-                      dailies_power - Do dailies and Trailblaze Power
+                      dailies_energy - Do dailies and Trailblaze Power
                       everything - Do everything"""),
             Key("show_report", 1, "Show a report at the end of a macro to see what it has done"),
             *OverlayKeys(),
@@ -154,7 +154,7 @@ CONF = IniFile(
         # numbering as it was, unknown values stay and open the launch menu
         13: [MapValue("General", "launchMode", {
             "0": "launch_menu", "1": "open_game", "2": "log_in", "3": "dailies",
-            "4": "dailies_power", "5": "everything",
+            "4": "dailies_energy", "5": "everything",
         })],
     },
 )

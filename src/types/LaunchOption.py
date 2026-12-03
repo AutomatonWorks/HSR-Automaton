@@ -13,7 +13,7 @@ class LaunchOption(LaunchOptionCore):
     LAUNCH = "open_game"
     LAUNCH_LOGIN = "log_in"
     DAILIES = "dailies"
-    DAILIES_ENERGY = "dailies_power"
+    DAILIES_ENERGY = "dailies_energy"
     EVERYTHING = "everything"
 
     # key -> {label, tip, ...}, fields described in LaunchOptionCore. Order here is the launch menu order.
