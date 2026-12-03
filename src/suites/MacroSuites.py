@@ -137,6 +137,11 @@ class MacroSuites:
     # the combat (StageSelect.Orchestrator) and the Battle Pass.
     @classmethod
     def DoDailiesEnergy(cls):
+        from hsr_automaton.dailies.Assignments import Assignments
+        from hsr_automaton.dailies.BattlePass import BattlePass
+        from hsr_automaton.dailies.Dailies import Dailies
+        from hsr_automaton.dailies.Mail import Mail
+        from hsr_automaton.stage_select.StageSelect import StageSelect
         from hsr_automaton.ui_navigation.Game import Game
         from hsr_automaton.ui_navigation.Guide import Guide
 
@@ -155,7 +160,34 @@ class MacroSuites:
             Logger.Log(f"- Time taken to pick stage: {TickCount() - startTime}ms", LogLevel.DEBUG)
             BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
             if confirmed:
-                cls._RunDailiesEnergy()
+                # Always start on an empty Report
+                GlobalReport.Clear()
+                GlobalReport.ChangeStart(Report.SelectedCombat())
+
+                # Pre Combat
+                StatusOverlay.Step(Locale.Get("step.assignments"))
+                Assignments.ClaimAssignments()
+                StatusOverlay.Step(Locale.Get("step.dailies"))
+                Dailies.DoDailies()
+                StatusOverlay.Step(Locale.Get("step.mail"))
+                Mail.ClaimAllMail()
+
+                # Combat
+                StatusOverlay.Step(Locale.Get("step.combat"))
+                Guide.DeselectBuildingTarget()
+                StageSelect.Orchestrator()
+                BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+
+                # Post Combat
+                StatusOverlay.Step(Locale.Get("step.battle_pass"))
+                BattlePass.Claim()
+
+                # End
+                Game.EndScreen()
+
+                # Report
+                GlobalReport.Add(Report.DAILIES_ENERGY)
+                GlobalReport.EndReport()
             gameState.SetInteractiveAuto(False)
             Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------",
                        LogLevel.DEBUG)
@@ -167,42 +199,3 @@ class MacroSuites:
             Game.EndScreen("error")
             GlobalReport.AddError(e)
             GlobalReport.EndReport()
-
-    @classmethod
-    def _RunDailiesEnergy(cls):
-        from hsr_automaton.dailies.Assignments import Assignments
-        from hsr_automaton.dailies.BattlePass import BattlePass
-        from hsr_automaton.dailies.Dailies import Dailies
-        from hsr_automaton.dailies.Mail import Mail
-        from hsr_automaton.stage_select.StageSelect import StageSelect
-        from hsr_automaton.ui_navigation.Game import Game
-        from hsr_automaton.ui_navigation.Guide import Guide
-
-        # Always start on an empty Report
-        GlobalReport.Clear()
-        GlobalReport.ChangeStart(Report.SelectedCombat())
-
-        # Pre Combat
-        StatusOverlay.Step(Locale.Get("step.assignments"))
-        Assignments.ClaimAssignments()
-        StatusOverlay.Step(Locale.Get("step.dailies"))
-        Dailies.DoDailies()
-        StatusOverlay.Step(Locale.Get("step.mail"))
-        Mail.ClaimAllMail()
-
-        # Combat
-        StatusOverlay.Step(Locale.Get("step.combat"))
-        Guide.DeselectBuildingTarget()
-        StageSelect.Orchestrator()
-        BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-
-        # Post Combat
-        StatusOverlay.Step(Locale.Get("step.battle_pass"))
-        BattlePass.Claim()
-
-        # End
-        Game.EndScreen()
-
-        # Report
-        GlobalReport.Add(Report.DAILIES_ENERGY)
-        GlobalReport.EndReport()
