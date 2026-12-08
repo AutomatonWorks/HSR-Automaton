@@ -1,9 +1,10 @@
-from automaton_commons.LibCommon import SendKey
+from automaton_commons.LibCommon import SendKey  # noqa: N999
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
+
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 
@@ -11,7 +12,7 @@ from hsr_automaton.ui_navigation.Game import Game
 # Quick Esc spam inside the menus: running out of loops here is expected, the call after it is the real back-out
 def LeaveMenus():
     try:
-        BackToScreen(Game.UI.CHARA_ICON, 3, 200, 400)
+        BackToScreen(Game.UI.CHARA_ICON, 2, 200, 400)
     except ScreenNavError:
         pass
     BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)

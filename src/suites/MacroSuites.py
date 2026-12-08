@@ -6,16 +6,23 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.ScreenKeys import ScreenKeys
 from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.Logger import Logger, LogLevel
+from hsr_automaton.dailies.Assignments import Assignments
+from hsr_automaton.dailies.BattlePass import BattlePass
+from hsr_automaton.dailies.Dailies import Dailies
+from hsr_automaton.dailies.Mail import Mail
+from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
+from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.ui_navigation.Guide import Guide
+from hsr_automaton.ui_navigation.Navigation import Back
 from hsr_automaton.utils.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
 
 def _BackToGame() -> None:
-    from hsr_automaton.ui_navigation.Game import Game
-
     try:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
     except ScreenNavError as navErr:
@@ -23,7 +30,6 @@ def _BackToGame() -> None:
 
 
 class MacroSuites:
-
     lastBindingState = ""
     lastBindingError = ""
 
@@ -33,10 +39,6 @@ class MacroSuites:
     @classmethod
     def ConfigureContextualBindings(cls):
         try:
-            from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
-            from hsr_automaton.ui_navigation.Game import Game
-            from hsr_automaton.ui_navigation.Navigation import Back
-
             inGame = 1 if Game.UI.CHARA_ICON.Wait(cls.PIXEL_CHECK_MS, 0, False) else 0
             if inGame:
                 ScreenKeys.Disable()
@@ -71,13 +73,8 @@ class MacroSuites:
         cls.DoDailies()
 
     # Chains assignments, mail, Battle Pass and the daily missions, then returns to the game screen.
-    @classmethod
-    def DoDailies(cls):
-        from hsr_automaton.dailies.Assignments import Assignments
-        from hsr_automaton.dailies.BattlePass import BattlePass
-        from hsr_automaton.dailies.Dailies import Dailies
-        from hsr_automaton.dailies.Mail import Mail
-
+    @staticmethod
+    def DoDailies() -> None:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
 
         try:
@@ -136,13 +133,6 @@ class MacroSuites:
     # the combat (StageSelect.Orchestrator) and the Battle Pass.
     @classmethod
     def DoDailiesEnergy(cls):
-        from hsr_automaton.dailies.Assignments import Assignments
-        from hsr_automaton.dailies.BattlePass import BattlePass
-        from hsr_automaton.dailies.Dailies import Dailies
-        from hsr_automaton.dailies.Mail import Mail
-        from hsr_automaton.stage_select.StageSelect import StageSelect
-        from hsr_automaton.ui_navigation.Game import Game
-        from hsr_automaton.ui_navigation.Guide import Guide
 
         gameState = State.GetInstance()
 
@@ -188,8 +178,7 @@ class MacroSuites:
                 GlobalReport.Add(Report.DAILIES_ENERGY)
                 GlobalReport.EndReport()
             gameState.SetInteractiveAuto(False)
-            Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------",
-                       LogLevel.DEBUG)
+            Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------", LogLevel.DEBUG)
         except Exception as e:
             gameState.SetInteractiveAuto(False)
             Logger.Log(str(e), LogLevel.ERROR)
