@@ -7,6 +7,7 @@ from automaton_commons.utils.IniValidator import IniValidator
 from automaton_commons.utils.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.utils.Key import Key
+from hsr_automaton.utils.Report import GlobalReport
 
 # ================================================
 # Functions that happen while you are "In Game"
@@ -118,4 +119,4 @@ class Game:
             Logger.Log(logMsg + "Bag.", LogLevel.DEBUG)
             SendKey(Key.Bag)
 
-        FileHelper.WriteEndStatus(status)
+        FileHelper.WriteEndStatus(GlobalReport.EndStatus(status))

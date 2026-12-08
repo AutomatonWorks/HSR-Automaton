@@ -1,6 +1,5 @@
 import traceback
 
-from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.StageSelectCore import PresetStageIDs, RunStageSelect
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
@@ -110,7 +109,7 @@ class MacroSuites:
         ids = PresetStageIDs()
         if (ids[0] == 0) or (ids[1] == 0):
             Logger.Log("Preset stage not configured, aborting.", LogLevel.ERROR)
-            GuiBridge.Alert(Locale.Get("preset.not_configured"))
+            GlobalReport.AlertOrError(Locale.Get("preset.not_configured"))
             return False
         gameState.SetStageTypeID(ids[0])
         gameState.SetStageID(ids[1])
@@ -123,8 +122,8 @@ class MacroSuites:
         stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(ids[0])
         stageName = StageDatabase.GetInstance().GetNameByID(ids[0], ids[1])
         # TODO
-        GuiBridge.Alert(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
-                        .replace("{type}", stageTypeName))
+        GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
+                                  .replace("{type}", stageTypeName))
 
         Logger.Log("----------------------------Finished DoDailiesEnergyPreset!-----------------", LogLevel.DEBUG)
         return True

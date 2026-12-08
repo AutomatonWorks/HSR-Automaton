@@ -30,14 +30,7 @@ class LauncherSuites(LauncherCore):
     @classmethod
     def _Enter(cls) -> bool:
         StatusOverlay.Step(Locale.Get("step.entering_game"))
-        try:
-            return bool(cls.EnterGame())
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-            GlobalReport.EndReport()
-            return False
+        return cls.EnterGameOrEnd()
 
     @staticmethod
     def _BackToGame() -> None:
