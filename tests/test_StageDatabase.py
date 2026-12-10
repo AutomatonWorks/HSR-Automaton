@@ -10,7 +10,7 @@ from automaton_commons.utils.SettingsCache import SettingsCache
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.utils.Lock import Lock
 
-IMAGES = Path(__file__).resolve().parents[1] / "src" / ".img"
+IMAGES = Path(__file__).resolve().parents[1] / "hsr_automaton" / ".img"
 ALL_TYPES = [StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD, StageType.CALYX_CRIMSON, StageType.STAGNANT_SHADOW,
              StageType.CAVERN_OF_CORROSION, StageType.ECHO_OF_WAR]
 
