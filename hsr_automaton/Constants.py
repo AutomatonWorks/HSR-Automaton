@@ -5,7 +5,7 @@
 class App:
     name = "HSR-Automaton"
     gameExecutable = "StarRail.exe"
-    minCommons = "2.65.0"
+    minCommons = "2.77.0"
     # GitHub repo whose releases carry the exe (updates.AppUpdater)
     releaseRepo = "AutomatonWorks/HSR-Automaton"
     ZOOM_AMOUNT = 50
