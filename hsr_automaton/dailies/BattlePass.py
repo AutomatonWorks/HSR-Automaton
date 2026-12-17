@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, FindExclamation, SendKey
+from automaton_commons.LibCommon import Click, FindExclamation, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
@@ -53,8 +53,7 @@ class BattlePass:
 
         if IsInScreen(Game.UI.CHARA_ICON, 20000):
             if Game.BattlePassEXChecker():  # red dot on the BP icon?
-                SendKey(Key.BattlePass)  # open the battle pass
-                cls.WaitForBPScreen()  # wait until opened
+                SendKeyUntil(Key.BattlePass, cls.NAMELESS_HONOR_ICON, 3000, 3, 10)
 
                 claimed = cls._ClaimTabs()
 
