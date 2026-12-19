@@ -1,9 +1,10 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
+from automaton_commons.screen.GameInput import SendInput
 from automaton_commons.utils.BasicAutoCore import BasicAutoCore
 from automaton_commons.utils.Logger import Logger, LogLevel
 from hsr_automaton.utils.Key import Key
-from yorha import GetKeyState, SendInput, Sleep
+from yorha import GetKeyState, Sleep
 
 
 class BasicAuto(BasicAutoCore):

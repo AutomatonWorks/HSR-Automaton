@@ -1,7 +1,8 @@
+from automaton_commons.screen.GameInput import MouseClick, MouseMove
 from automaton_commons.utils.Logger import Logger, LogLevel
 from automaton_commons.utils.QoLKey import QoLKey
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from yorha import MouseClick, MouseGetPos, MouseMove
+from yorha import MouseGetPos
 
 
 # The vertical menu on the left of Relic Details and Character Details: W and S move to the previous

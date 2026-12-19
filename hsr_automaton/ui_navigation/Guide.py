@@ -2,6 +2,7 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, GridCell, MouseWheel
 from automaton_commons.libs.Ocr import OCR
+from automaton_commons.screen.GameInput import MouseMove
 from automaton_commons.screen.LibOCR import DEFAULT_SCALES, LibOCR
 from automaton_commons.screen.LibScreen import AspectRatio, GetGameCenter, GetGameClientOrigin, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, OpenByKey, ScreenNavError
@@ -16,7 +17,7 @@ from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.Key import Key
 from hsr_automaton.utils.Report import GlobalReport
-from yorha import MouseMove, Sleep, TickCount
+from yorha import Sleep, TickCount
 
 
 class Guide:

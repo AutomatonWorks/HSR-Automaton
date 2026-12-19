@@ -1,3 +1,4 @@
+from automaton_commons.screen.GameInput import MouseClick, MouseMove
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -5,7 +6,7 @@ from automaton_commons.utils.QoLKey import QoLKey
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.keyhints.DetailsMenus import DetailsMenus
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from yorha import MouseClick, MouseGetPos, MouseMove
+from yorha import MouseGetPos
 from yorha import Win32Api as api
 
 
