@@ -1,7 +1,7 @@
 from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
-from automaton_commons.utils.ImageLoader import ImageLoader
+from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.gui import GameConf
-from hsr_automaton.utils.Bounty import Bounty
+from hsr_automaton.utils.calendar.Bounty import Bounty
 
 # ConfigPayload: the shared config block for show_launch/show_macro.
 

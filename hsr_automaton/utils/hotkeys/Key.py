@@ -1,4 +1,4 @@
-from automaton_commons.utils.KeyCore import KeyCore
+from automaton_commons.utils.hotkeys.KeyCore import KeyCore
 
 # Example
 # GET -> Key.Bag -> returns "b"

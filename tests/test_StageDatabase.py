@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.IniFile import IniApply
-from automaton_commons.utils.SettingsCache import SettingsCache
+from automaton_commons.utils.config.IniFile import IniApply
+from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.types.StageTypeDatabase import StageType
-from hsr_automaton.utils.Lock import Lock
+from hsr_automaton.utils.locks.Lock import Lock
 
 IMAGES = Path(__file__).resolve().parents[1] / "hsr_automaton" / ".img"
 ALL_TYPES = [StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD, StageType.CALYX_CRIMSON, StageType.STAGNANT_SHADOW,

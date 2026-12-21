@@ -1,4 +1,4 @@
-from automaton_commons.utils.ReportCore import ReportCore
+from automaton_commons.utils.reporting.ReportCore import ReportCore
 
 
 class Report(ReportCore):

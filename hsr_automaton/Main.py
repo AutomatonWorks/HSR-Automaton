@@ -16,46 +16,33 @@ import threading
 import hsr_automaton
 import yorha
 from automaton_commons import LibCommon
-from automaton_commons.gui import ConfigPayloadCore, MacroMenuCore, StageSelectCore
+from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StageSelectCore import PrepareStageSelect, PresetStageChosen
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.menus import MacroMenuCore, StageSelectCore
+from automaton_commons.gui.menus.StageSelectCore import PrepareStageSelect, PresetStageChosen
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.remote import RemoteCli, RemoteSchema
 from automaton_commons.types import StageDatabaseCore
-from automaton_commons.utils import (
-    AppBootstrap as AppBootstrapModule,
-)
-from automaton_commons.utils import (
-    AppVersion,
-    BasicAutoCore,
-    CalendarUpdate,
-    ImageLoader,
-    IniUpdater,
-    LauncherCore,
-    MacroStack,
-    Reminder,
-    ReportCore,
-)
-from automaton_commons.utils import (
-    DevMode as DevModeModule,
-)
-from automaton_commons.utils import (
-    FileHelper as FileHelperModule,
-)
-from automaton_commons.utils import (
-    IniValidator as IniValidatorModule,
-)
-from automaton_commons.utils import (
-    LaunchFlow as LaunchFlowModule,
-)
-from automaton_commons.utils.AppBootstrap import AppBootstrap
-from automaton_commons.utils.DevMode import DevMode
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.IniValidator import IniValidator
-from automaton_commons.utils.LaunchFlow import LaunchFlow
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.calendar import CalendarUpdate, Reminder
+from automaton_commons.utils.config import IniUpdater
+from automaton_commons.utils.config import IniValidator as IniValidatorModule
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.diagnostics import DevMode as DevModeModule
+from automaton_commons.utils.diagnostics.DevMode import DevMode
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch import LauncherCore
+from automaton_commons.utils.launch import LaunchFlow as LaunchFlowModule
+from automaton_commons.utils.launch.LaunchFlow import LaunchFlow
+from automaton_commons.utils.lifecycle import AppBootstrap as AppBootstrapModule
+from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
+from automaton_commons.utils.macros import BasicAutoCore, MacroStack
+from automaton_commons.utils.reporting import ReportCore
+from automaton_commons.utils.screen import ImageLoader
+from automaton_commons.utils.storage import FileHelper as FileHelperModule
+from automaton_commons.utils.storage.FileHelper import FileHelper
+from automaton_commons.utils.updates import AppVersion
 from hsr_automaton import Constants
 from hsr_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from hsr_automaton.gui.MacroMenu import MacroMenu
@@ -68,11 +55,11 @@ from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
-from hsr_automaton.utils.Bounty import Bounty
-from hsr_automaton.utils.Key import Key
-from hsr_automaton.utils.Lock import Lock
-from hsr_automaton.utils.Report import GlobalReport
-from hsr_automaton.utils.ResetRules import ResetRules
+from hsr_automaton.utils.calendar.Bounty import Bounty
+from hsr_automaton.utils.calendar.ResetRules import ResetRules
+from hsr_automaton.utils.hotkeys.Key import Key
+from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.reporting.Report import GlobalReport
 from yorha import SetTimerOnOwnThread
 
 PACKAGE_DIR = os.path.dirname(os.path.abspath(hsr_automaton.__file__))
@@ -98,7 +85,7 @@ def AssignHosts() -> None:
     StageDatabaseCore.StageTypeDatabase = StageTypeDatabase
     AppVersion.VERSION_FILE = os.path.join(PACKAGE_DIR, "VERSION")
     ImageLoader.IMAGE_DIR = os.path.join(PACKAGE_DIR, ".img")
-    IniUpdater.SCHEMA_FILE = os.path.join(PACKAGE_DIR, "utils", "IniGenerator.py")
+    IniUpdater.SCHEMA_FILE = os.path.join(PACKAGE_DIR, "utils", "config", "IniGenerator.py")
     AppBootstrapModule.LaunchOption = LaunchOption
     AppBootstrapModule.MacroMenu = MacroMenu
     AppBootstrapModule.Lock = Lock
@@ -131,13 +118,13 @@ def RegisterGameTimers() -> None:
 
 # The key sets read the QoL keys, so a settings save builds and registers them again.
 def RegisterScreenKeys() -> None:
-    from automaton_commons.screen.ScreenKeys import ScreenKeys
-    from hsr_automaton.ui_navigation.keyhints.CharacterSwitch import CharacterBubbles
-    from hsr_automaton.ui_navigation.keyhints.DetailsMenus import DetailsMenus
-    from hsr_automaton.ui_navigation.keyhints.EnhanceScreen import EnhanceScreen
-    from hsr_automaton.ui_navigation.keyhints.LevelUpScreen import LevelUpScreen
-    from hsr_automaton.ui_navigation.keyhints.RelicScreen import RelicScreen
-    from hsr_automaton.ui_navigation.keyhints.SalvageScreen import SalvageScreen
+    from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
+    from hsr_automaton.ui_navigation.keyhints.character.CharacterSwitch import CharacterBubbles
+    from hsr_automaton.ui_navigation.keyhints.character.DetailsMenus import DetailsMenus
+    from hsr_automaton.ui_navigation.keyhints.equipment.EnhanceScreen import EnhanceScreen
+    from hsr_automaton.ui_navigation.keyhints.equipment.LevelUpScreen import LevelUpScreen
+    from hsr_automaton.ui_navigation.keyhints.equipment.RelicScreen import RelicScreen
+    from hsr_automaton.ui_navigation.keyhints.equipment.SalvageScreen import SalvageScreen
 
     # a new list, so a refresh running on the timer thread keeps iterating the old one
     ScreenKeys.sets = []
@@ -240,7 +227,7 @@ def HotkeyDefs() -> list[dict]:
 
 # Registers the game's hotkeys from the conf. A settings save clears every hotkey and runs this again.
 def RegisterHotkeys() -> None:
-    from automaton_commons.screen.ScreenKeys import ScreenKeys
+    from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
     from hsr_automaton.suites.MacroSuites import MacroSuites
     from hsr_automaton.testing.Tests import TestFunction
 

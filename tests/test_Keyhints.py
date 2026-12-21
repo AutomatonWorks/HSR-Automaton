@@ -1,18 +1,18 @@
 import pytest
 
-from automaton_commons.screen import ItemGrid as ItemGridModule
-from automaton_commons.screen.OcrMarker import OcrMarker
-from automaton_commons.utils.QoLKey import QoLKey
-from hsr_automaton.ui_navigation.keyhints import CharacterSwitch as CharacterSwitchModule
-from hsr_automaton.ui_navigation.keyhints import SalvageGrid as SalvageGridModule
-from hsr_automaton.ui_navigation.keyhints import SideMenu as SideMenuModule
-from hsr_automaton.ui_navigation.keyhints.CharacterSwitch import CharacterBubbles
-from hsr_automaton.ui_navigation.keyhints.DetailsMenus import DetailsMenus
-from hsr_automaton.ui_navigation.keyhints.EnhanceScreen import EnhanceScreen
+from automaton_commons.screen.markers.OcrMarker import OcrMarker
+from automaton_commons.screen.navigation import ItemGrid as ItemGridModule
+from automaton_commons.utils.hotkeys.QoLKey import QoLKey
+from hsr_automaton.ui_navigation.keyhints.character import CharacterSwitch as CharacterSwitchModule
+from hsr_automaton.ui_navigation.keyhints.character import SideMenu as SideMenuModule
+from hsr_automaton.ui_navigation.keyhints.character.CharacterSwitch import CharacterBubbles
+from hsr_automaton.ui_navigation.keyhints.character.DetailsMenus import DetailsMenus
+from hsr_automaton.ui_navigation.keyhints.equipment import SalvageGrid as SalvageGridModule
+from hsr_automaton.ui_navigation.keyhints.equipment.EnhanceScreen import EnhanceScreen
+from hsr_automaton.ui_navigation.keyhints.equipment.LevelUpScreen import LevelUpScreen
+from hsr_automaton.ui_navigation.keyhints.equipment.RelicScreen import RelicScreen
+from hsr_automaton.ui_navigation.keyhints.equipment.SalvageScreen import SalvageCardMarker, SalvageScreen
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from hsr_automaton.ui_navigation.keyhints.LevelUpScreen import LevelUpScreen
-from hsr_automaton.ui_navigation.keyhints.RelicScreen import RelicScreen
-from hsr_automaton.ui_navigation.keyhints.SalvageScreen import SalvageCardMarker, SalvageScreen
 
 SET_CLASSES = [CharacterBubbles, DetailsMenus, EnhanceScreen, LevelUpScreen, RelicScreen, SalvageScreen]
 

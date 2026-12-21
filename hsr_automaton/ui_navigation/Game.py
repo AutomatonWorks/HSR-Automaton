@@ -1,14 +1,14 @@
 from automaton_commons.LibCommon import Click, FindExclamation, SendKey
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen, OpenByKey
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen, OpenByKey
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.AccountSettings import AccountSettings
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.IniValidator import IniValidator
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.AccountSettings import AccountSettings
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.screen.Offset import Offset
-from hsr_automaton.utils.Key import Key
-from hsr_automaton.utils.Report import GlobalReport
+from hsr_automaton.utils.hotkeys.Key import Key
+from hsr_automaton.utils.reporting.Report import GlobalReport
 
 # ================================================
 # Functions that happen while you are "In Game"

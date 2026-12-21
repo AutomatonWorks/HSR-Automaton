@@ -1,5 +1,5 @@
-from automaton_gui.screens.AccountManager import AccountManagerEditor
-from automaton_gui.screens.IniFile import IniApply
+from automaton_gui.screens.accounts.AccountManager import AccountManagerEditor
+from automaton_gui.screens.settings.schema.IniFile import IniApply
 
 
 def test_AccountFieldsAreLoginServerAndRunOptions(qapp, tmp_path):

@@ -1,4 +1,4 @@
-from automaton_commons.utils.LockCore import LockCore, LockDef
+from automaton_commons.utils.locks.LockCore import LockCore, LockDef
 
 
 # ==============================================

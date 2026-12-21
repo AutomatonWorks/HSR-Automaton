@@ -1,8 +1,8 @@
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.OcrMarker import OcrMarker
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.markers.OcrMarker import OcrMarker
 from automaton_commons.types.PixelDef import PixelDef
 from hsr_automaton.screen.Offset import Offset
-from hsr_automaton.ui_navigation.keyhints.SideMenu import SideMenu
+from hsr_automaton.ui_navigation.keyhints.character.SideMenu import SideMenu
 
 
 # The left menus of Relic Details (Details / Enhance / Reroll) and Character Details

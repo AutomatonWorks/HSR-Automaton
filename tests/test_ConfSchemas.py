@@ -1,23 +1,16 @@
 import pytest
 
-from automaton_gui import Game as game_conf
-from automaton_gui.Fakes import (
-    FAKE_LANGUAGE_DEFAULT,
-    FAKE_LANGUAGES,
-    FAKE_LAUNCH_MODES,
-)
-from automaton_gui.Inischema import FindSchema, IniData, LoadSchema, Render, Update
-from automaton_gui.screens.ConfCommon import (
-    GeneralEditor,
-    KeybindsEditor,
-)
-from automaton_gui.screens.IniFile import IniRead
-from automaton_gui.screens.SharedSettings import LOG_LEVELS
-from automaton_gui.SharedKeys import SETUP_DONE_KEY
+from automaton_gui.config.Inischema import FindSchema, IniData, LoadSchema, Render, Update
+from automaton_gui.config.SharedKeys import SETUP_DONE_KEY
+from automaton_gui.preview.Fakes import FAKE_LANGUAGE_DEFAULT, FAKE_LANGUAGES, FAKE_LAUNCH_MODES
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.screens.settings.schema.ConfCommon import GeneralEditor, KeybindsEditor
+from automaton_gui.screens.settings.schema.IniFile import IniRead
+from automaton_gui.screens.settings.schema.SharedSettings import LOG_LEVELS
 from hsr_automaton.gui import GameConf as hsr_game_conf
 from hsr_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
 from hsr_automaton.types.LaunchOption import LaunchOption
-from hsr_automaton.utils.Key import Key, _KeyProperty
+from hsr_automaton.utils.hotkeys.Key import Key, _KeyProperty
 
 
 def _General(file, **kw):

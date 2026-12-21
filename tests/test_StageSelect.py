@@ -2,13 +2,13 @@
 
 import pytest
 
-from automaton_commons.gui import StageSelectCore
+from automaton_commons.gui.menus import StageSelectCore
 from hsr_automaton.gui import StageSelectLogic
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Guide import Guide
-from hsr_automaton.utils.Report import Report
+from hsr_automaton.utils.reporting.Report import Report
 
 ROW_PX = 134  # one stage row at 1080p
 

@@ -1,4 +1,4 @@
-from automaton_commons.utils.EventCalendar import EventCalendar
+from automaton_commons.utils.calendar.EventCalendar import EventCalendar
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 

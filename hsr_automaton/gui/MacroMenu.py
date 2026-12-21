@@ -1,4 +1,4 @@
-from automaton_commons.gui.MacroMenuCore import MacroMenuCore
+from automaton_commons.gui.menus.MacroMenuCore import MacroMenuCore
 from automaton_commons.i18n.Locale import Locale
 
 

@@ -1,12 +1,12 @@
-from automaton_commons.screen.ButtonKeys import ButtonKeys
-from automaton_commons.screen.ItemGrid import ItemGrid
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.OcrMarker import OcrMarker
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.markers.OcrMarker import OcrMarker
+from automaton_commons.screen.navigation.ButtonKeys import ButtonKeys
+from automaton_commons.screen.navigation.ItemGrid import ItemGrid
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.QoLKey import QoLKey
+from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.ui_navigation.keyhints.equipment.SalvageGrid import SalvageGrid
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from hsr_automaton.ui_navigation.keyhints.SalvageGrid import SalvageGrid
 
 
 # The title shows and the relic card on the left holds a relic: only then do its icons exist.

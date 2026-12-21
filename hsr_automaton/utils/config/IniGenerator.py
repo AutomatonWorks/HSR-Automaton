@@ -1,10 +1,10 @@
 """HSR-Automaton's INI files: their layout, defaults and comments, and the only place
-their defaults are defined. automaton_gui/Inischema.py keeps every user's files
+their defaults are defined. automaton_gui/config/Inischema.py keeps every user's files
 in step with this at startup. A file's version goes up only for a change that
 needs migrations, which are listed under that version."""
 
-from automaton_gui.Inischema import DeleteKey, IniFile, Key, MapValue, MoveKey, RenameKey, Section, SetKey
-from automaton_gui.SharedKeys import (
+from automaton_gui.config.Inischema import DeleteKey, IniFile, Key, MapValue, MoveKey, RenameKey, Section, SetKey
+from automaton_gui.config.SharedKeys import (
     SETUP_DONE_KEY,
     BackupKeys,
     ContextActionKeys,

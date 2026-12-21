@@ -2,21 +2,27 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, GridCell, MouseWheel
 from automaton_commons.libs.Ocr import OCR
-from automaton_commons.screen.GameInput import MouseMove
-from automaton_commons.screen.LibOCR import DEFAULT_SCALES, LibOCR
-from automaton_commons.screen.LibScreen import AspectRatio, GetGameCenter, GetGameClientOrigin, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, OpenByKey, ScreenNavError
+from automaton_commons.screen.capture.LibOCR import DEFAULT_SCALES, LibOCR
+from automaton_commons.screen.capture.LibScreen import (
+    AspectRatio,
+    GetGameCenter,
+    GetGameClientOrigin,
+    Position,
+    Resolution,
+)
+from automaton_commons.screen.input.GameInput import MouseMove
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, OpenByKey, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.i18n.Lang_en import Lang_en
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
-from hsr_automaton.utils.Key import Key
-from hsr_automaton.utils.Report import GlobalReport
+from hsr_automaton.utils.hotkeys.Key import Key
+from hsr_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep, TickCount
 
 

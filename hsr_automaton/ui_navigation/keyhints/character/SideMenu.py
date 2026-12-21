@@ -1,6 +1,6 @@
-from automaton_commons.screen.GameInput import MouseClick, MouseMove
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.QoLKey import QoLKey
+from automaton_commons.screen.input.GameInput import MouseClick, MouseMove
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 from yorha import MouseGetPos
 

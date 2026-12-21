@@ -1,18 +1,18 @@
 import traceback
 
-from automaton_commons.gui.OverlayNotice import OverlayNotice
-from automaton_commons.gui.StageSelectCore import PresetStageIDs
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
+from automaton_commons.gui.overlay.OverlayNotice import OverlayNotice
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
-from automaton_commons.utils.LauncherCore import LauncherCore
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.Reminder import Reminder
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.utils.calendar.Reminder import Reminder
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch.LauncherCore import LauncherCore
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
-from hsr_automaton.utils.Report import GlobalReport, Report
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
 # =======================================
 # Launcher core functions

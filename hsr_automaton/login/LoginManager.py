@@ -1,8 +1,8 @@
 from automaton_commons.LibCommon import Click
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.LoginCore import LoginCore
+from automaton_commons.utils.login.LoginCore import LoginCore
 from hsr_automaton.screen.Offset import Offset
 from yorha import Sleep
 
@@ -11,7 +11,7 @@ from yorha import Sleep
 # -
 # The flow lives in commons LoginCore; this class answers its hooks. Fill in the
 # per-resolution PixelDef coordinates for the target game's launcher + login screens
-# and the hooks that are still placeholders (credentials, captcha, maintenance,
+# and the hooks that are still placeholders (credentials, puzzle, maintenance,
 # logout). Mirrors the ZZZ LoginManager structure.
 # =======================================
 

@@ -2,10 +2,10 @@ import re
 
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.types.StageDatabaseCore import StageDatabaseCore
-from automaton_commons.utils.AccountSettings import AccountSettings
-from automaton_commons.utils.IniValidator import IniValidator
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from hsr_automaton.types.StageTypeDatabase import StageEntry, StageType, StageTypeDatabase
-from hsr_automaton.utils.Lock import Lock
+from hsr_automaton.utils.locks.Lock import Lock
 
 
 class StageDatabase(StageDatabaseCore):

@@ -1,19 +1,19 @@
 import traceback
 
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickWhile, FindExclamation
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.Constants import GuideTab
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
-from hsr_automaton.utils.Lock import Lock
-from hsr_automaton.utils.Report import GlobalReport, Report
+from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
 
 class Dailies:

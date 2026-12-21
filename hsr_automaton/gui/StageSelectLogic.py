@@ -1,7 +1,7 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StageSelectCore import SaveState, StageSelectHooksCore
-from automaton_commons.utils.ImageLoader import ImageLoader
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.gui.menus.StageSelectCore import SaveState, StageSelectHooksCore
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State

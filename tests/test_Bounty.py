@@ -6,12 +6,12 @@ import time
 import pytest
 
 from automaton_commons.i18n import Locale as LocaleModule
-from automaton_commons.utils import Reminder as ReminderModule
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.Reminder import Reminder
+from automaton_commons.utils.calendar import Reminder as ReminderModule
+from automaton_commons.utils.calendar.Reminder import Reminder
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.i18n.Lang_en import Lang_en
 from hsr_automaton.types.StageTypeDatabase import StageType
-from hsr_automaton.utils.Bounty import Bounty
+from hsr_automaton.utils.calendar.Bounty import Bounty
 
 HOUR = 3600
 DAY = 86400

@@ -1,15 +1,15 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.LibCommon import MouseWheel
-from automaton_commons.screen.GameInput import MouseMove
-from automaton_commons.screen.LibScreen import GetGameCenter
-from automaton_commons.screen.ScreenNav import BackToScreen, OpenByKey
+from automaton_commons.screen.capture.LibScreen import GetGameCenter
+from automaton_commons.screen.input.GameInput import MouseMove
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, OpenByKey
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
-from hsr_automaton.utils.Key import Key
+from hsr_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
 
 # =======================================

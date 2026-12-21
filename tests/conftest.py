@@ -8,12 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 
 import hsr_automaton  # noqa: E402,F401
-from automaton_gui.Testing import (  # noqa: E402,F401
-    destroyLeftoverWindows,
-    fakeDpapiOffWindows,
-    pytest_sessionfinish,
-    qapp,
-)
+from automaton_gui.preview.Testing import destroyLeftoverWindows, fakeDpapiOffWindows, pytest_sessionfinish, qapp
 
 
 @pytest.fixture
@@ -21,15 +16,15 @@ def host(tmp_path, monkeypatch):
     """The HSR constants assigned like Main.AssignHosts does, the data folder in tmp_path and the log silenced."""
     from automaton_commons import LibCommon
     from automaton_commons.i18n import Locale as LocaleModule
-    from automaton_commons.utils import DevMode
-    from automaton_commons.utils import FileHelper as FileHelperModule
-    from automaton_commons.utils import IniValidator as IniValidatorModule
-    from automaton_commons.utils.FileHelper import FileHelper
-    from automaton_commons.utils.Logger import Logger
-    from automaton_commons.utils.SettingsCache import SettingsCache
+    from automaton_commons.utils.config import IniValidator as IniValidatorModule
+    from automaton_commons.utils.config.SettingsCache import SettingsCache
+    from automaton_commons.utils.diagnostics import DevMode
+    from automaton_commons.utils.diagnostics.Logger import Logger
+    from automaton_commons.utils.storage import FileHelper as FileHelperModule
+    from automaton_commons.utils.storage.FileHelper import FileHelper
     from hsr_automaton import Constants
     from hsr_automaton.i18n.Lang_en import Lang_en
-    from hsr_automaton.utils.ResetRules import ResetRules
+    from hsr_automaton.utils.calendar.ResetRules import ResetRules
 
     monkeypatch.setattr(LocaleModule, "Lang_en", Lang_en)
     monkeypatch.setattr(FileHelperModule, "App", Constants.App)

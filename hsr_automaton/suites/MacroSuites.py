@@ -1,11 +1,11 @@
 import traceback
 
-from automaton_commons.gui.StageSelectCore import PresetStageIDs, RunStageSelect
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs, RunStageSelect
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenKeys import ScreenKeys
-from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
@@ -19,7 +19,7 @@ from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
-from hsr_automaton.utils.Report import GlobalReport, Report
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
 

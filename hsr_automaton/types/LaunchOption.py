@@ -1,4 +1,4 @@
-from automaton_commons.gui.StageSelectCore import PresetStageIDs
+from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
 from automaton_commons.types.LaunchOptionCore import LaunchOptionCore
 from hsr_automaton.types.StageDatabase import StageDatabase
 

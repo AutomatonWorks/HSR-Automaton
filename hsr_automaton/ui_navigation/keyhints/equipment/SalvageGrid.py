@@ -1,5 +1,5 @@
-from automaton_commons.screen.ItemGrid import ItemGrid
-from automaton_commons.screen.LibScreen import GetGameClientSize, Resolution
+from automaton_commons.screen.capture.LibScreen import GetGameClientSize, Resolution
+from automaton_commons.screen.navigation.ItemGrid import ItemGrid
 
 
 # The relic list of Inventory > Salvage Relic. The same layout at every resolution, but
