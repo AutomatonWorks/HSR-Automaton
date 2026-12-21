@@ -2,13 +2,12 @@ from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen, OpenByKey
+from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
-from hsr_automaton.utils.Key import Key
 from hsr_automaton.utils.Report import GlobalReport, Report
 
 
@@ -20,17 +19,21 @@ class Mail:
     })
 
     @classmethod
-    def _CheckMail(cls) -> bool:
-        if IsInScreen(Game.UI.CHARA_ICON, 20000) and Game.PhoneEXChecker():
-            OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
-            if Game.MailEXChecker():
-                Click(Game.Phone.MAIL_EX, 300)
-                return True
-            LeaveMenus()
+    def _CheckMail(cls):
+        if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
+            # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
+            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+                return False
+            Game.OpenPhone()
+    
+        # in the phone now, either it was open already or it was just opened
+        if Game.MailEXChecker():
+            Click(Game.Phone.MAIL_EX, 300)
+            return True
         return False
 
     @classmethod
-    def ClaimAllMail(cls):
+    def ClaimAllMail(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimAllMail Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("mail.step_opening"))
         if cls._CheckMail():
@@ -44,7 +47,12 @@ class Mail:
             else:
                 GlobalReport.Add(Report.MAIL + Report.NOTHING)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
-            LeaveMenus()
         else:
             GlobalReport.Add(Report.MAIL + Report.NOTHING)
+
+        # Go back to InGame or Phone
+        if leaveMenus:
+            LeaveMenus()
+        else: 
+            BackToScreen(Game.Phone.THREE_POINTS_ICON, 2, 1500, 250)
         Logger.Log(" <--- ClaimAllMail End", LogLevel.DEBUG)

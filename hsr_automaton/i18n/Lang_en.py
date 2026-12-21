@@ -43,6 +43,7 @@ class Lang_en:
         "step.entering_game": "Entering the game",
         "step.assignments": "Assignments",
         "step.mail": "Mail",
+        "step.notices": "Notices",
         "step.battle_pass": "Battle Pass",
         "step.dailies": "Dailies",
         "step.picking_stage": "Picking stage",
@@ -52,6 +53,8 @@ class Lang_en:
 
         "mail.step_opening": "Opening mail",
         "mail.step_claiming": "Claiming all mail",
+        "notice.step_opening": "Opening notices",
+        "notice.step_claiming": "Resolving all notices",
         "assignments.step_opening": "Opening assignments",
         "assignments.step_claiming": "Claiming all assignments",
         "battlepass.step_checking": "Checking the Battle Pass",

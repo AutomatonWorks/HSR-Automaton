@@ -1,11 +1,11 @@
-from automaton_commons.LibCommon import Click, FindExclamation, SendKey  # noqa: N999
+from automaton_commons.LibCommon import Click, FindExclamation, SendKey
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.ScreenNav import IsInScreen, OpenByKey
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.AccountSettings import AccountSettings
 from automaton_commons.utils.FileHelper import FileHelper
 from automaton_commons.utils.IniValidator import IniValidator
 from automaton_commons.utils.Logger import Logger, LogLevel
-
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.utils.Key import Key
 from hsr_automaton.utils.Report import GlobalReport
@@ -56,6 +56,10 @@ class Game:
             Resolution.FHD: [2529, 252, Offset.NONE],
             Resolution.QHD: [3398, 336, Offset.NONE]
         })
+        NOTICE_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.NOTICE_EX", {
+            Resolution.FHD: [2529, 318, Offset.NONE],
+            Resolution.QHD: [3398, 473, Offset.NONE]
+        })
 
         ASSIGNMENTS_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.ASSIGNMENTS_EX", {
             Resolution.FHD: [2424, 317, Offset.NONE],
@@ -71,6 +75,11 @@ class Game:
     # PHONE RELATED STUFF
 
     @classmethod
+    def OpenPhone(cls): 
+        if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 500):
+            OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
+
+    @classmethod
     def PhoneEXChecker(cls):
         Logger.Log("+=+=+ PhoneEXChecker +=+=+", LogLevel.DEBUG)
         return FindExclamation(cls.UI.PHONE_EX)
@@ -79,6 +88,11 @@ class Game:
     def MailEXChecker(cls, delay=200):
         Logger.Log("+=+=+ MailEXChecker +=+=+", LogLevel.DEBUG)
         return FindExclamation(cls.Phone.MAIL_EX, delay)
+
+    @classmethod
+    def NoticeEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ NoticeEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.NOTICE_EX, delay)
 
     @classmethod
     def AssignmentsEXChecker(cls, delay=200):

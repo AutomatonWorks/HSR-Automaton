@@ -10,6 +10,7 @@ from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
 from hsr_automaton.dailies.Mail import Mail
+from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -78,10 +79,15 @@ class MacroSuites:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
 
         try:
+            # Phone related stuff
             StatusOverlay.Step(Locale.Get("step.assignments"))
-            Assignments.ClaimAssignments()
+            Assignments.ClaimAssignments(False)
             StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail()
+            Mail.ClaimAllMail(False)
+            StatusOverlay.Step(Locale.Get("step.notices"))
+            Notice.ResolveNotices()
+
+            # Ingame Stuff
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             BattlePass.Claim()
             StatusOverlay.Step(Locale.Get("step.dailies"))

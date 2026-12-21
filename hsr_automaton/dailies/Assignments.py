@@ -1,15 +1,13 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay  # noqa: N999
+from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import OpenByKey
+from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
-
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
-from hsr_automaton.utils.Key import Key
 from hsr_automaton.utils.Lock import Lock
 from hsr_automaton.utils.Report import GlobalReport, Report
 
@@ -22,16 +20,21 @@ class Assignments:
     })
 
     @classmethod
-    def _CheckAssignments(cls) -> bool:
-        OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
+    def _CheckAssignments(cls):
+        if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
+            # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
+            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+                return False
+            Game.OpenPhone()
+
+        # in the phone now, either it was open already or it was just opened
         if Game.AssignmentsEXChecker():
             Click(Game.Phone.ASSIGNMENTS_EX, 300)
             return True
-        LeaveMenus()
         return False
 
     @classmethod
-    def ClaimAssignments(cls):
+    def ClaimAssignments(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimAssignments Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("assignments.step_opening"))
         if not Lock.IsUnlocked(Lock.ASSIGNMENTS):
@@ -49,7 +52,12 @@ class Assignments:
             else:
                 GlobalReport.Add(Report.ASSIGNMENTS + Report.NOTHING)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
-            LeaveMenus()
         else:
             GlobalReport.Add(Report.ASSIGNMENTS + Report.NOTHING)
+
+        # Go back to InGame or Phone
+        if leaveMenus:
+            LeaveMenus()
+        else: 
+            BackToScreen(Game.Phone.THREE_POINTS_ICON, 2, 1500, 250)
         Logger.Log(" <--- ClaimAssignments End", LogLevel.DEBUG)
