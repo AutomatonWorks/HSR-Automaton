@@ -127,6 +127,8 @@ class StageDatabase(StageDatabaseCore):
                              ocrName="Gilded Recollection", image="Ornament-013"))
         self._Add(StageEntry(id=14, type=sType, name="Bugs Incoming", shortName="Bugs Incoming",
                              ocrName="Bugs Incoming", image="Ornament-014"))
+        self._Add(StageEntry(id=15, type=sType, name="Dramatis Personae", shortName="Dramatis Personae",
+                             ocrName="Dramatis Personae", image="Ornament-015"))
 
     def _LoadCalyxGold(self, stageTypeDB) -> None:
         sType = stageTypeDB.GetById(StageType.CALYX_GOLD)
@@ -357,3 +359,5 @@ class StageDatabase(StageDatabaseCore):
                              ocrName="Rusted Crypt of the Iron Carcass", image="Echo-008"))
         self._Add(StageEntry(id=9, type=sType, name="The Comedy of Doom", shortName="", ocrName="The Comedy of Doom",
                              image="Echo-009"))
+        self._Add(StageEntry(id=10, type=sType, name="Moon of Indulgence", shortName="", ocrName="Moon of Indulgence",
+                             image="Echo-010"))
