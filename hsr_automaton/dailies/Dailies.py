@@ -44,6 +44,7 @@ class Dailies:
         if IsInScreen(Game.UI.CHARA_ICON, 25):
             guideCheck = Game.GuideEXChecker(25)
             if not guideCheck:
+                cls._ReportNothingClaimed()
                 Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
                 return
 
@@ -60,7 +61,7 @@ class Dailies:
                 except ScreenNavError as navErr:
                     GlobalReport.AddError(navErr)
         else:
-            GlobalReport.Add(Report.DAILIES + Report.CLAIMED)
+            cls._ReportNothingClaimed()
         Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
 
     @classmethod
@@ -70,10 +71,24 @@ class Dailies:
         Guide.ClickOnTab(GuideTab.DAILY_TRAINING)
         if cls.COMPLETED.Wait(50, 10, LoggerModule.LOG_WAIT):
             Lock.UpdateLock(Lock.DAILIES)
-        ClickWhile(cls.CLAIM, cls.CLAIM, 300, 32, settleMs=500)
+        claimed = IsInScreen(cls.CLAIM, 300, 32)
+        if claimed:
+            ClickWhile(cls.CLAIM, cls.CLAIM, 300, 32, settleMs=500)
         if FindExclamation(cls.COMPLETED_EX, 500):
             Click(cls.COMPLETED_EX, 300)
             Game.EscapeRewardScreen()
             Lock.UpdateLock(Lock.DAILIES)
+            claimed = True
+        if claimed:
+            GlobalReport.AddItem("done", Report.DAILIES)
+        else:
+            cls._ReportNothingClaimed()
         StatusOverlay.Step(Locale.Get("step.back_to_game"))
         BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
+
+    @staticmethod
+    def _ReportNothingClaimed() -> None:
+        if Lock.IsUnlocked(Lock.DAILIES):
+            GlobalReport.AddItem("nothing", Report.DAILIES, Report.NOTHING_TO_CLAIM)
+        else:
+            GlobalReport.AddItem("locked", Report.DAILIES, Report.ALREADY_CLAIMED)

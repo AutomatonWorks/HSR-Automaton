@@ -59,9 +59,12 @@ class BattlePass:
 
                 StatusOverlay.Step(Locale.Get("step.back_to_game"))
                 BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
-                GlobalReport.Add(Report.BATTLEPASS + (Report.DONE if claimed else Report.NOTHING))
+                if claimed:
+                    GlobalReport.AddItem("done", Report.BATTLEPASS)
+                else:
+                    GlobalReport.AddItem("nothing", Report.BATTLEPASS, Report.NOTHING_TO_CLAIM)
             else:
-                GlobalReport.Add(Report.BATTLEPASS + Report.NOTHING)
+                GlobalReport.AddItem("nothing", Report.BATTLEPASS, Report.NOTHING_TO_CLAIM)
 
         Logger.Log(" +++ Claim BattlePass End", LogLevel.DEBUG)
 

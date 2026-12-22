@@ -63,9 +63,12 @@ class Notice:
                 Click(cls.NOTICES_EX, 300)
                 Click(cls.NEWS_EX, 300)
                 Sleep(300)
+                GlobalReport.AddItem("done", Report.NOTICES)
+            else:
+                GlobalReport.AddItem("nothing", Report.NOTICES, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
         else:
-            GlobalReport.Add(Report.MAIL + Report.NOTHING)
+            GlobalReport.AddItem("nothing", Report.NOTICES, Report.NOTHING_TO_CLAIM)
 
         # Go back to InGame or Phone
         if leaveMenus:

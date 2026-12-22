@@ -51,7 +51,8 @@ def test_ScrollCentresTheRowAndStopsAtTheListEnds(listArea):
 
 
 def test_ButtonIndexIsTheListPositionForNewestFirstTypes(stageDB):
-    assert Guide.GetButtonIndex(StageType.ORNAMENT_EXTRACTION, 14) == 1
+    newest = stageDB.CountByTypeID(StageType.ORNAMENT_EXTRACTION)
+    assert Guide.GetButtonIndex(StageType.ORNAMENT_EXTRACTION, newest) == 1
     assert Guide.GetButtonIndex(StageType.STAGNANT_SHADOW, 7) == 7
 
 

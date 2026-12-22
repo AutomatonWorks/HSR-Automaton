@@ -1,0 +1,63 @@
+name: New stages
+
+on:
+  schedule:
+    # After the API's daily publish at 23:05 UTC
+    - cron: "40 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Propose the stages the current patch adds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # A game version ahead of the automaton's starts its x.y.0 (4.7.15 -> 4.8.0), otherwise the last number goes up
+          bump_version() {
+            old=$(tr -d '\r\n' < hsr_automaton/VERSION)
+            current="${old%.*}"
+            newest=$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -n 1)
+            if [ "$current" != "$version" ] && [ "$newest" = "$version" ]; then
+              new="$version.0"
+            else
+              new="$current.$(( ${old##*.} + 1 ))"
+            fi
+            printf '%s\n' "$new" > hsr_automaton/VERSION
+          }
+
+          curl -sfL https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json -o "$RUNNER_TEMP/calendar.json"
+          version=$(python -c "import json, sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['version'])" "$RUNNER_TEMP/calendar.json")
+          branch="new-stages-$version"
+
+          # One stage PR per version: once proposed (open, merged or closed), a version is never proposed again
+          state=$(gh pr list --state all --head "$branch" --json state --jq '.[0].state // ""')
+          if [ -n "$state" ]; then
+            echo "$branch was already proposed"
+            exit 0
+          fi
+          python .github/scripts/new_stages.py "$RUNNER_TEMP/calendar.json" hsr_automaton/types/StageDatabase.py > "$RUNNER_TEMP/body.md"
+          if git diff --quiet; then
+            echo "No new stages in $version"
+            exit 0
+          fi
+          bump_version
+          git switch -c "$branch"
+          git add -A hsr_automaton
+          git commit -qm "$new: Stages added in $version"
+          git push -q origin "$branch"
+          gh pr create --base main --head "$branch" --title "Stages added in $version" --body-file "$RUNNER_TEMP/body.md"

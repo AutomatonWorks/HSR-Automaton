@@ -38,7 +38,7 @@ class Assignments:
         Logger.Log(" ---> ClaimAssignments Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("assignments.step_opening"))
         if not Lock.IsUnlocked(Lock.ASSIGNMENTS):
-            GlobalReport.Add(Report.ASSIGNMENTS + Report.CLAIMED)
+            GlobalReport.AddItem("locked", Report.ASSIGNMENTS, Report.ALREADY_CLAIMED)
         elif cls._CheckAssignments():
             Logger.Log("+++ ClaimAssignments Start", LogLevel.DEBUG)
             StatusOverlay.Step(Locale.Get("assignments.step_claiming"))
@@ -48,12 +48,12 @@ class Assignments:
                 Click(cls.CLAIM_ALL, 300)
                 Game.EscapeRewardScreen()
                 Lock.UpdateLock(Lock.ASSIGNMENTS)
-                GlobalReport.Add(Report.ASSIGNMENTS + Report.DONE)
+                GlobalReport.AddItem("done", Report.ASSIGNMENTS)
             else:
-                GlobalReport.Add(Report.ASSIGNMENTS + Report.NOTHING)
+                GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
         else:
-            GlobalReport.Add(Report.ASSIGNMENTS + Report.NOTHING)
+            GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
 
         # Go back to InGame or Phone
         if leaveMenus:

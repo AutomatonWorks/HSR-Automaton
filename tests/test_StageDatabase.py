@@ -88,8 +88,8 @@ def test_CrimsonCalyxNamesComeFromThePathAndTheLocation(stageDB):
 
 
 def test_NewestFirstTypesListTheirLastStageOnTop(stageDB):
-    assert stageDB.GetOrderedIndexByID(StageType.ORNAMENT_EXTRACTION, 14) == 1
-    assert stageDB.GetOrderedIndexByID(StageType.ECHO_OF_WAR, 9) == 1
+    for typeID in (StageType.ORNAMENT_EXTRACTION, StageType.ECHO_OF_WAR):
+        assert stageDB.GetOrderedIndexByID(typeID, stageDB.CountByTypeID(typeID)) == 1
     assert stageDB.GetOrderedIndexByID(StageType.STAGNANT_SHADOW, 1) == 1
     assert stageDB.GetOrderedIndexByID(StageType.CALYX_CRIMSON, 1) == 1
 

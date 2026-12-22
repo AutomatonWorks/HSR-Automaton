@@ -1,0 +1,135 @@
+"""The manager's stage pick runs "Do dailies and Trailblaze Power" without asking anyone at the PC."""
+
+import pytest
+
+from automaton_commons.gui.GuiBridge import GuiBridge
+from automaton_commons.gui.menus import StageSelectCore
+from automaton_commons.remote.RemoteRuns import RemoteRuns, RunStart
+from automaton_commons.utils.config import IniValidator as IniValidatorModule
+from hsr_automaton.gui import StageSelectLogic
+from hsr_automaton.gui.MacroMenu import MacroMenu
+from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
+from hsr_automaton.stage_select import StageSelect as StageSelectModule
+from hsr_automaton.suites import MacroSuites as MacroSuitesModule
+from hsr_automaton.suites.MacroSuites import MacroSuites
+from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
+from hsr_automaton.types.State import State
+from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.reporting.Report import GlobalReport
+
+MACRO = "do_dailies_energy"
+PICK = {"typeId": StageType.CALYX_GOLD, "stageId": 3, "amount": 255}
+
+
+@pytest.fixture
+def dialogs(stageDB, monkeypatch):
+    """Every window that would wait for a person; empty after a clean remote run."""
+    shown = []
+    monkeypatch.setattr(GuiBridge, "IsConnected", classmethod(lambda cls: True))
+    monkeypatch.setattr(GuiBridge, "RequestWhileShown", classmethod(lambda cls, kind, payload: shown.append(kind) or ""))
+    monkeypatch.setattr(StageSelectLogic.Reminder, "ShowReminders", lambda: shown.append("reminders"))
+    monkeypatch.setattr(StageSelectHooks, "remotePick", None)
+    monkeypatch.setattr(StageSelectLogic, "ActivateGame", lambda: None)
+    monkeypatch.setattr(StageSelectLogic, "SaveState", lambda: None)
+    monkeypatch.setattr(StageSelectCore, "LoadState", lambda: None)
+    monkeypatch.setattr(StageSelectCore, "StageSelectPayload", dict)
+    monkeypatch.setattr(StageSelectCore, "StageSelectHooks", StageSelectHooks)
+    monkeypatch.setattr(State, "_instance", None)
+    monkeypatch.setattr(IniValidatorModule, "StageTypeDatabase", StageTypeDatabase)
+    monkeypatch.setattr(IniValidatorModule, "StageDatabase", StageDatabase)
+    monkeypatch.setattr(RemoteRuns, "_userMacro", staticmethod(lambda: False))
+    RemoteRuns.Reset()
+    GlobalReport.Clear()
+    yield shown
+    RemoteRuns.Reset()
+    GlobalReport.Clear()
+
+
+@pytest.fixture
+def macroRun(dialogs, monkeypatch):
+    """What the whole macro did, with the game navigation replaced."""
+    done = []
+    for owner, name in ((MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Dailies, "DoDailies"),
+                        (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.BattlePass, "Claim"),
+                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget")):
+        monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
+    monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
+                        classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
+    monkeypatch.setattr(MacroSuitesModule.Game, "EndScreen",
+                        lambda status="completed": done.append(GlobalReport.EndStatus(status)))
+    monkeypatch.setattr(GlobalReport, "EndReport", lambda: done.append(GlobalReport.Dump()))
+    return done
+
+
+def _RunAs(pick, fn) -> list:
+    results = []
+    RemoteRuns.RunFromCommandLine(RunStart("macro", MACRO, "run-1", pick), lambda: results.append(fn()))
+    return results
+
+
+def test_TheManifestOffersTheMacroWithAStagePicker(host):
+    macro = next(entry for entry in MacroMenu.ManifestJson() if entry["id"] == MACRO)
+    assert macro["needs_gui"] is True
+    assert macro["stage_picker"] == "interactive"
+
+
+def test_ARemotePickIsRoundedAndSplitLikeAHandPickWithoutAnyDialog(dialogs):
+    assert _RunAs(PICK, StageSelectCore.RunStageSelect) == [True]
+    gameState = State.GetInstance()
+    assert (gameState.GetStageTypeID(), gameState.GetStageID()) == (StageType.CALYX_GOLD, 3)
+    assert gameState.GetTrailblazePower() == 250
+    assert gameState.GetAttempts() == 25
+    assert gameState.GetRuns() == [240, 10]
+    assert dialogs == []
+
+
+def test_ThePickIsGoneOnceTheRunUsedIt(dialogs):
+    _RunAs(PICK, StageSelectCore.RunStageSelect)
+    assert StageSelectHooks.HasRemotePick() is False
+
+
+def test_ALocalPickStillShowsTheRemindersAndThePicker(dialogs):
+    assert StageSelectCore.RunStageSelect() is False
+    assert dialogs == ["reminders", "show_stage_select"]
+
+
+@pytest.mark.parametrize(("pick", "expected"), [
+    ({"typeId": 999, "stageId": 999, "amount": 80}, (1, 1, 80)),
+    ({"typeId": StageType.CALYX_GOLD, "stageId": -1, "amount": 20}, (StageType.CALYX_GOLD, 1, 20)),
+    ({"typeId": StageType.STAGNANT_SHADOW, "stageId": 2, "amount": -5}, (StageType.STAGNANT_SHADOW, 2, 30)),
+    ({"typeId": StageType.STAGNANT_SHADOW, "stageId": 2, "amount": 1_000_000}, (StageType.STAGNANT_SHADOW, 2, 30)),
+    ({"typeId": StageType.ECHO_OF_WAR, "stageId": 2, "amount": 9999}, (StageType.ECHO_OF_WAR, 2, 90)),
+    ({"typeId": StageType.CALYX_GOLD}, (StageType.CALYX_GOLD, 1, 10)),
+])
+def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
+    assert _RunAs(pick, StageSelectCore.RunStageSelect) == [True]
+    gameState = State.GetInstance()
+    assert (gameState.GetStageTypeID(), gameState.GetStageID(), gameState.GetTrailblazePower()) == expected
+    assert dialogs == []
+
+
+def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
+    _RunAs(PICK, MacroSuites.DoDailiesEnergy)
+    assert macroRun[:-1] == ["Open", "ClaimAssignments", "DoDailies", "ClaimAllMail", "DeselectBuildingTarget",
+                             (StageType.CALYX_GOLD, 3), "Claim", "error"]
+    assert "combat is not automated yet" in macroRun[-1]
+    assert dialogs == []
+
+
+def test_ARunByHandStillAlertsAndEndsCompleted(dialogs, macroRun, monkeypatch):
+    monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", lambda: True)
+    State.GetInstance().SetStageTypeID(StageType.CALYX_GOLD)
+    State.GetInstance().SetStageID(3)
+    MacroSuites.DoDailiesEnergy()
+    assert dialogs == ["show_alert"]
+    assert macroRun[-2] == "completed"
+
+
+def test_EchoOfWarOnItsWeeklyLimitEndsAsAnErrorBeforeAnyStep(dialogs, macroRun, monkeypatch):
+    monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ == Lock.ECHO_OF_WAR))
+    _RunAs({"typeId": StageType.ECHO_OF_WAR, "stageId": 1, "amount": 90}, MacroSuites.DoDailiesEnergy)
+    assert macroRun[:-1] == ["Open", "error"]
+    assert "Echo of War: Weekly Limit Reached" in macroRun[-1]
+    assert dialogs == []

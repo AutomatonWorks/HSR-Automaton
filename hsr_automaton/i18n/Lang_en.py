@@ -24,7 +24,7 @@ class Lang_en:
 
         # placeholders until the combat lands
         "preset.combat_placeholder": "Combat for: {stage} in {type} is being done.",
-        "stage_select.orchestrator_end": "End of current Orchestrator",
+        "stage_select.orchestrator_end": "The stage was opened, but combat is not automated yet: no Trailblaze Power was spent.",
         "stage_select.weekly_limit": "Weekly Limit Reached",
 
         "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
@@ -39,6 +39,7 @@ class Lang_en:
         "macro.label.assignments": "Assignments",
         "macro.label.do_dailies": "Do dailies",
         "macro.label.do_dailies_energy": "Do dailies and Trailblaze Power",
+        "macro.label.do_everything": "Do everything",
 
         "step.entering_game": "Entering the game",
         "step.assignments": "Assignments",
@@ -236,6 +237,21 @@ class Lang_en:
         "gui.keybinds.divergent_universe": "Divergent Universe",
         "gui.keybinds.contextual_macro": "Contextual macro",
         "gui.keybinds.auto_walk": "Auto walk",
+        "gui.keybinds.exit_game": "Log out",
+        "gui.keybinds.relog": "Relog",
+        "gui.keybinds.section_account_switcher": "Hotkeys - Account switcher",
+        "gui.keybinds.account_selector": "Account switcher",
+        "gui.keybinds.account_0": "Account 0",
+        "gui.keybinds.account_1": "Account 1",
+        "gui.keybinds.account_2": "Account 2",
+        "gui.keybinds.account_3": "Account 3",
+        "gui.keybinds.account_4": "Account 4",
+        "gui.keybinds.account_5": "Account 5",
+        "gui.keybinds.account_6": "Account 6",
+        "gui.keybinds.account_7": "Account 7",
+        "gui.keybinds.account_8": "Account 8",
+        "gui.keybinds.account_9": "Account 9",
         "gui.keybinds.do_dailies": "Do dailies",
         "gui.keybinds.do_dailies_energy": "Do dailies and Trailblaze Power",
+        "gui.keybinds.do_dailies_energy_preset": "Do preset stage",
     }

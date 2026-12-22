@@ -1,0 +1,196 @@
+"""The end-of-run report: one structured item per daily, and the stage header."""
+
+from pathlib import Path
+
+import pytest
+
+import hsr_automaton
+from automaton_commons.utils.screen import ImageLoader as ImageLoaderModule
+from hsr_automaton.dailies import Assignments as AssignmentsModule
+from hsr_automaton.dailies import BattlePass as BattlePassModule
+from hsr_automaton.dailies import Dailies as DailiesModule
+from hsr_automaton.dailies import Mail as MailModule
+from hsr_automaton.dailies import Notices as NoticesModule
+from hsr_automaton.suites import LauncherSuites as LauncherSuitesModule
+from hsr_automaton.suites import MacroSuites as MacroSuitesModule
+from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+
+IMAGES = Path(hsr_automaton.__file__).parent / ".img"
+
+
+class _Screen:
+    """The game screen: what is visible and which places have a red dot."""
+
+    def __init__(self):
+        self.visible = set()
+        self.dots = set()
+
+    def Shows(self, pixel, *_args, **_kwargs):
+        return pixel in self.visible
+
+    def HasDot(self, pixel, *_args, **_kwargs):
+        return pixel in self.dots
+
+
+@pytest.fixture
+def screen(host, monkeypatch):
+    fake = _Screen()
+    GlobalReport.Clear()
+    for module in (AssignmentsModule, BattlePassModule, DailiesModule, MailModule, NoticesModule):
+        for name in ("Click", "ClickWhile", "SendKeyUntil", "BackToScreen", "LeaveMenus", "Sleep"):
+            monkeypatch.setattr(module, name, lambda *args, **kwargs: None, raising=False)
+        monkeypatch.setattr(module, "IsInScreen", fake.Shows)
+        monkeypatch.setattr(module, "FindExclamation", fake.HasDot, raising=False)
+    monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait", lambda *args, **kwargs: fake.Shows(*args))
+    monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Click", lambda *args, **kwargs: None)
+    monkeypatch.setattr(Game, "EscapeRewardScreen", classmethod(lambda cls: None))
+    monkeypatch.setattr(DailiesModule.Guide, "Open", classmethod(lambda cls: None))
+    monkeypatch.setattr(DailiesModule.Guide, "ClickOnTab", classmethod(lambda cls, tab: None))
+    for checker in ("PhoneEXChecker", "AssignmentsEXChecker", "MailEXChecker", "NoticeEXChecker",
+                    "BattlePassEXChecker", "GuideEXChecker"):
+        monkeypatch.setattr(Game, checker, classmethod(lambda cls, *args, checker=checker: checker in fake.dots))
+    yield fake
+    GlobalReport.Clear()
+
+
+DONE = "done"
+NOTHING = "nothing"
+LOCKED = "locked"
+DETAILS = {DONE: "", NOTHING: "nothing to claim", LOCKED: "already claimed"}
+
+
+def _Items(name, status):
+    return [{"status": status, "name": name, "detail": DETAILS[status]}]
+
+
+PHONE = Game.Phone.THREE_POINTS_ICON
+IN_GAME = Game.UI.CHARA_ICON
+
+
+@pytest.mark.parametrize(("run", "name", "dot", "button"), [
+    (AssignmentsModule.Assignments.ClaimAssignments, "Assignments", "AssignmentsEXChecker",
+     AssignmentsModule.Assignments.CLAIM_ALL),
+    (MailModule.Mail.ClaimAllMail, "Mail", "MailEXChecker", MailModule.Mail.CLAIM_ALL),
+    (NoticesModule.Notice.ResolveNotices, "Notices", "NoticeEXChecker", NoticesModule.Notice.BACKGROUND),
+])
+@pytest.mark.parametrize(("hasDot", "opens", "status"), [
+    (True, True, DONE), (True, False, NOTHING), (False, False, NOTHING),
+])
+def test_APhoneDailyReportsOnceUnderItsOwnName(screen, run, name, dot, button, hasDot, opens, status):
+    screen.visible = {PHONE} | ({button} if opens else set())
+    screen.dots = {dot} if hasDot else set()
+    run()
+    assert GlobalReport.message == _Items(name, status)
+
+
+def test_LockedAssignmentsAreReportedAsAlreadyClaimed(screen):
+    Lock.UpdateLock(Lock.ASSIGNMENTS)
+    AssignmentsModule.Assignments.ClaimAssignments()
+    assert GlobalReport.message == _Items("Assignments", LOCKED)
+
+
+@pytest.mark.parametrize(("dots", "status"), [
+    ({"BattlePassEXChecker", BattlePassModule.BattlePass.REWARDS_EX}, DONE),
+    ({"BattlePassEXChecker"}, NOTHING),
+    (set(), NOTHING),
+])
+def test_TheBattlePassReportsWhetherATabHadRewards(screen, dots, status):
+    screen.visible = {IN_GAME}
+    screen.dots = dots
+    BattlePassModule.BattlePass.Claim()
+    assert GlobalReport.message == _Items("BattlePass", status)
+
+
+COMPLETED = DailiesModule.Dailies.COMPLETED
+COMPLETED_EX = DailiesModule.Dailies.COMPLETED_EX
+CLAIM = DailiesModule.Dailies.CLAIM
+GUIDE_DOT = "GuideEXChecker"
+
+
+@pytest.mark.parametrize(("visible", "dots", "startsLocked", "status"), [
+    ({IN_GAME}, set(), False, NOTHING),
+    ({IN_GAME}, set(), True, LOCKED),
+    (set(), set(), True, LOCKED),
+    ({IN_GAME, CLAIM}, {GUIDE_DOT}, False, DONE),
+    ({IN_GAME, COMPLETED}, {GUIDE_DOT, COMPLETED_EX}, False, DONE),
+    ({IN_GAME, COMPLETED}, {GUIDE_DOT}, False, LOCKED),
+    ({IN_GAME}, {GUIDE_DOT}, False, NOTHING),
+])
+def test_TheDailiesReportOnceOnEveryPath(screen, visible, dots, startsLocked, status):
+    if startsLocked:
+        Lock.UpdateLock(Lock.DAILIES)
+    screen.visible = visible
+    screen.dots = dots
+    DailiesModule.Dailies.DoDailies()
+    assert GlobalReport.message == _Items("Dailies", status)
+
+
+@pytest.fixture
+def pickedStage(stageDB, monkeypatch):
+    monkeypatch.setattr(State, "_instance", None)
+    monkeypatch.setattr(ImageLoaderModule, "IMAGE_DIR", str(IMAGES))
+    gameState = State.GetInstance()
+    gameState.SetStageTypeID(StageType.CALYX_GOLD)
+    gameState.SetStageID(3)
+    gameState.SetTrailblazePower(250)
+    gameState.SetAttempts(25)
+    gameState.SetRuns([240, 10])
+
+
+def test_TheHeaderShowsTheStageAndItsAmounts(pickedStage):
+    header = Report.CombatHeader()
+    assert Path(header["image"]) == (IMAGES / "CalyxGold-003.png")
+    assert header["heading"] == "Bud of Memories (Outlying Snow Plains)"
+    assert header["subheading"] == "Calyx (Golden)"
+    assert header["rows"] == [
+        {"label": "Trailblaze Power", "value": "250"},
+        {"label": "Attempts", "value": "25"},
+        {"label": "Runs", "value": "2 (240, 10)"},
+    ]
+
+
+def test_TheAmountsCanBeLeftOut(pickedStage):
+    assert Report.CombatHeader(1)["rows"] == []
+    assert "Trailblaze Power" not in Report.SelectedCombat(1)
+    assert "Bud of Memories" in Report.SelectedCombat(1)
+
+
+@pytest.fixture
+def endReports(monkeypatch):
+    """The report as each EndReport found it."""
+    shown = []
+    monkeypatch.setattr(GlobalReport, "EndReport", lambda: shown.append(GlobalReport.Payload()))
+    monkeypatch.setattr(Game, "EndScreen", lambda *args: None)
+    yield shown
+    GlobalReport.Clear()
+
+
+def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkeypatch):
+    monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", lambda: True)
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
+    for owner, name in ((MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
+                        (MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Mail, "ClaimAllMail"),
+                        (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
+                        (MacroSuitesModule.StageSelect, "Orchestrator")):
+        monkeypatch.setattr(owner, name, lambda *args: None)
+
+    MacroSuitesModule.MacroSuites.DoDailiesEnergy()
+    assert len(endReports) == 1
+    assert endReports[0]["header"] == Report.CombatHeader()
+    assert endReports[0]["items"] == [
+        {"status": "info", "name": "Macro", "detail": "Do dailies and Trailblaze Power"}]
+
+
+def test_TheLaunchedDailiesNameTheirMacro(host, endReports, monkeypatch):
+    suites = LauncherSuitesModule.LauncherSuites
+    monkeypatch.setattr(suites, "EnterGameOrEnd", lambda: True)
+    monkeypatch.setattr(suites, "_BackToGame", lambda: None)
+    monkeypatch.setattr(LauncherSuitesModule.MacroSuites, "DoDailies", lambda: None)
+
+    suites.PlayGameDailies()
+    assert [report["items"] for report in endReports] == [
+        [{"status": "info", "name": "Macro", "detail": "Do dailies (+ EnterGame)"}]]

@@ -59,11 +59,11 @@ class LauncherSuites(LauncherCore):
         finally:
             cls._BackToGame()
             Game.EndScreen()
-            GlobalReport.Add(Report.DAILIES_ONLY + Report.ENTER_GAME)
+            GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ONLY + Report.ENTER_GAME)
             GlobalReport.EndReport()
         Logger.Log("----------------------Finished PlayGameDailies (via EnterGame)------------------", LogLevel.DEBUG)
 
-    # Enters the game with the saved stage, then chains MacroSuites.DoDailiesEnergyPreset and reports it.
+    # Enters the game with the saved stage, then chains MacroSuites.DoDailiesEnergyPreset, which reports it.
     @classmethod
     def PlayGameDailiesEnergyPreset(cls, withEndScreen: bool = True) -> bool:
         Logger.Log("-------------------Launching PlayGameDailiesEnergyPreset (via EnterGame)----------------",
@@ -87,20 +87,7 @@ class LauncherSuites(LauncherCore):
         if not cls._Enter():
             return False
 
-        try:
-            GlobalReport.Clear()
-            GlobalReport.Add(Report.SelectedCombat())
-            MacroSuites.DoDailiesEnergyPreset()
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-        finally:
-            cls._BackToGame()
-            GlobalReport.Add(Report.DAILIES_ENERGY_PRESET + Report.ENTER_GAME)
-            if withEndScreen:
-                Game.EndScreen()
-                GlobalReport.EndReport()
+        MacroSuites.DoDailiesEnergyPreset(withEndScreen, Report.DAILIES_ENERGY_PRESET + Report.ENTER_GAME)
         Logger.Log("----------------------Finished PlayGameDailiesEnergyPreset (via EnterGame)------------------", LogLevel.DEBUG)
         return True
 

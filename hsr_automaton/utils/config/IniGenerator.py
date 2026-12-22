@@ -72,12 +72,28 @@ CONF = IniFile(
             Key("HandleContextHK", "~XButton1"),
             Key("DivergentUniverseHK", "~Alt & X"),
             Key("AutoWalkHK", ""),
+            Key("ExitGameHK", "~Tab & 5"),
+            Key("RelogHK", "~Tab & 6"),
+            "### Account login keys ###",
+            Key("Account0HK", "~NumpadIns"),
+            Key("Account1HK", "~NumpadEnd"),
+            Key("Account2HK", "~NumpadDown"),
+            Key("Account3HK", "~NumpadPgDn"),
+            Key("Account4HK", "~NumpadLeft"),
+            Key("Account5HK", "~NumpadClear"),
+            Key("Account6HK", "~NumpadRight"),
+            Key("Account7HK", "~NumpadHome"),
+            Key("Account8HK", "~NumpadUp"),
+            Key("Account9HK", "~NumpadPgUp"),
+            Key("AccountSelectorHK", "+Home"),
             r"""
                 ### Combo macros ###
                 DoDailies = "Assignments + Mail + Battle Pass + Dailies".
-                DoDailiesEnergy = "DoDailies + combat" via a GUI selection.""",
+                DoDailiesEnergy = "DoDailies + combat" via a GUI selection.
+                DoDailiesEnergyPreset = "DoDailies + combat" on the saved stage, without the picker.""",
             Key("DoDailiesHK", "F7"),
             Key("DoDailiesEnergyHK", "F8"),
+            Key("DoDailiesEnergyPresetHK", "~Alt & F8"),
             r"""
                 ### Macro menu ###
                 Shows all implemented macros in an menu

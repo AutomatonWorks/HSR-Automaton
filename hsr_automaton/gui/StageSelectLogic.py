@@ -1,19 +1,41 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus.StageSelectCore import SaveState, StageSelectHooksCore
+from automaton_commons.LibCommon import ActivateGame
+from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.utils.calendar.Reminder import Reminder
+from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
+from yorha import TargetError
+
+# highest amount the manager's picker sends
+AMOUNT_MAX = 9999
 
 # StageSelect: Trailblaze Power math and the HSR hooks of the shared picker flow in StageSelectCore.
 
 
 class StageSelectHooks(StageSelectHooksCore):
+    # The pick the manager sent with this run, taken from RemoteRuns once and kept until RunRemotePick uses it.
+    remotePick: dict | None = None
+
     @staticmethod
     def EnergyLabel() -> str:
         return "Trailblaze Power"
+
+    @classmethod
+    def HasRemotePick(cls) -> bool:
+        if cls.remotePick is None:
+            cls.remotePick = RemoteRuns.TakePick()
+        return cls.remotePick is not None
+
+    @classmethod
+    def RunRemotePick(cls) -> bool:
+        pick = cls.remotePick
+        cls.remotePick = None
+        return RunRemoteStageSelect(pick)
 
     @staticmethod
     def BeforePick(preset: bool) -> None:
@@ -24,9 +46,9 @@ class StageSelectHooks(StageSelectHooksCore):
         return State.GetInstance().GetTrailblazePower()
 
     # Apply the picked selection: set state, round the Trailblaze Power to whole attempts and split them into runs,
-    # then show the confirm box. Returns true on OK, false on Cancel.
+    # then show the confirm box (the remote pick, preview off, skips it). Returns true on OK, false on Cancel.
     @staticmethod
-    def ProcessSelection(typeID, stageID, amount) -> bool:
+    def ProcessSelection(typeID, stageID, amount, preview: bool = True) -> bool:
         gameState = State.GetInstance()
 
         Logger.Log("----> ProcessStageSelection Start", LogLevel.DEBUG)
@@ -40,7 +62,7 @@ class StageSelectHooks(StageSelectHooksCore):
         gameState.SetMaxAttempts(stageDB.UnitsPerRun(typeID, stageID))
         gameState.SetRuns(stageDB.SplitEnergy(power, typeID, stageID))
 
-        if not ShowConfirmMsgBox():
+        if preview and (not ShowConfirmMsgBox()):
             SaveState()
             Logger.Log("<---- ProcessStageSelection End (cancelled)", LogLevel.DEBUG)
             return False
@@ -48,6 +70,27 @@ class StageSelectHooks(StageSelectHooksCore):
         SaveState()
         Logger.Log("<---- ProcessStageSelection End (confirmed)", LogLevel.DEBUG)
         return True
+
+
+# Nobody is at the PC to pick something else: a type that cannot run now raises, and the macro reports it as an error.
+def RunRemoteStageSelect(pick: dict) -> bool:
+    typeID = IniValidator.ValidateSavedStageType(pick.get("typeId", 1))
+    stageID = IniValidator.ValidateSavedStage(pick.get("stageId", 1), typeID)
+    # an invalid amount reads as 0, which rounds up to one attempt
+    amount = IniValidator.ValidateNumberOption(pick.get("amount", 0), AMOUNT_MAX)
+    Logger.Log(f"----> RunRemoteStageSelect Start (typeId={typeID}, stageId={stageID}, amount={amount})", LogLevel.INFO)
+
+    unavailable = StageDatabase.GetInstance().EnergyUnavailableReason(typeID)
+    if unavailable != "":
+        raise RuntimeError(f"{StageTypeDatabase.GetInstance().GetNameByID(typeID)}: {unavailable}")
+
+    StageSelectHooks.ProcessSelection(typeID, stageID, amount, preview=False)
+    try:
+        ActivateGame()
+    except TargetError:
+        pass
+    Logger.Log("<---- RunRemoteStageSelect End", LogLevel.DEBUG)
+    return True
 
 
 # Build the summary rows and show the OK/Cancel confirmation (GuiBridge.Confirm).

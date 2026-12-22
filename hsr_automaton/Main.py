@@ -18,7 +18,7 @@ import yorha
 from automaton_commons import LibCommon
 from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.menus import MacroMenuCore, StageSelectCore
+from automaton_commons.gui.menus import AccountSelectorCore, MacroMenuCore, StageSelectCore
 from automaton_commons.gui.menus.StageSelectCore import PrepareStageSelect, PresetStageChosen
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
@@ -37,6 +37,7 @@ from automaton_commons.utils.launch import LaunchFlow as LaunchFlowModule
 from automaton_commons.utils.launch.LaunchFlow import LaunchFlow
 from automaton_commons.utils.lifecycle import AppBootstrap as AppBootstrapModule
 from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
+from automaton_commons.utils.login.AccountHotkeys import AccountHotkeys
 from automaton_commons.utils.macros import BasicAutoCore, MacroStack
 from automaton_commons.utils.reporting import ReportCore
 from automaton_commons.utils.screen import ImageLoader
@@ -44,6 +45,7 @@ from automaton_commons.utils.storage import FileHelper as FileHelperModule
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from automaton_commons.utils.updates import AppVersion
 from hsr_automaton import Constants
+from hsr_automaton.gui.AccountDetails import AccountDetails
 from hsr_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from hsr_automaton.gui.MacroMenu import MacroMenu
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
@@ -100,6 +102,7 @@ def AssignHosts() -> None:
     ConfigPayloadCore.StageDatabase = StageDatabase
     ConfigPayloadCore.StageTypeDatabase = StageTypeDatabase
     ConfigPayloadCore.Lock = Lock
+    AccountSelectorCore.AccountDetails = AccountDetails
     MacroMenuCore.configBlock = ConfigBlock
     StageSelectCore.State = State
     StageSelectCore.StageSelectHooks = StageSelectHooks
@@ -113,6 +116,7 @@ def RegisterGameTimers() -> None:
     from hsr_automaton.suites.MacroSuites import MacroSuites
 
     AppBootstrap.ApplyOnSave(RegisterScreenKeys)
+    # Not ZZZ's 200 ms: these key screens have no pixel pre-check, so every menu tick captures each one for OCR
     SetTimerOnOwnThread(MacroSuites.ConfigureContextualBindings, 500, "screen-keys")
 
 
@@ -197,7 +201,7 @@ def _DivergentUniverse(*_) -> None:
 
 
 def HotkeyDefs() -> list[dict]:
-    return [
+    defs = [
         {"name": "DoTrainingHK", "default": "~Tab & 1", "opt": "P0 T1",
          "func": _Run("Do daily training", _Macro("dailies.Dailies", "Dailies", "DoDailies"))},
         {"name": "BattlePassHK", "default": "~Tab & 2", "opt": "P0 T1",
@@ -211,6 +215,8 @@ def HotkeyDefs() -> list[dict]:
         {"name": "DoDailiesEnergyHK", "default": "~F8", "opt": "P0 T1",
          "func": _Run("Do dailies and Trailblaze Power",
                       _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesEnergy"))},
+        {"name": "DoDailiesEnergyPresetHK", "default": "~Alt & F8", "opt": "P0 T1",
+         "func": _Run("Do preset stage", _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesEnergyPreset"))},
         {"name": "AutoWalkHK", "default": "unassigned", "opt": "P0 T2",
          "func": _Run("Auto walk", _Macro("lazy_macros.BasicAuto", "BasicAuto", "AutoWalk"))},
         {"name": "HandleContextHK", "default": "unassigned", "opt": "P0 T2",
@@ -223,6 +229,13 @@ def HotkeyDefs() -> list[dict]:
         {"name": "ReloadHK", "default": "Insert", "opt": "P10 T1 Panic", "func": lambda *_: AppBootstrap.Reload()},
         {"name": "ExitHK", "default": "Delete", "opt": "P10 T1", "func": lambda *_: AppBootstrap.ExitApp()},
     ]
+    if Constants.App.accountSwitching:
+        defs.append({"name": "ExitGameHK", "default": "~Tab & 5", "opt": "P10 T1",
+                     "func": _Run("Log out", lambda: LoginManager.ExitGame())})
+        defs.append({"name": "RelogHK", "default": "~Tab & 6", "opt": "P10 T1",
+                     "func": _Run("Relog", lambda: LoginManager.Relog())})
+        defs.extend(AccountHotkeys.Build(LoginManager))
+    return defs
 
 
 # Registers the game's hotkeys from the conf. A settings save clears every hotkey and runs this again.

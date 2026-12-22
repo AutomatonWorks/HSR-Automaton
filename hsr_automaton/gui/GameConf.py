@@ -20,12 +20,14 @@ from automaton_gui.screens.settings.schema.SettingsSchema import (
     TextSetting,
 )
 from automaton_gui.screens.settings.schema.SharedSettings import (
+    AccountSwitcherSection,
     AutomatonControlsTab,
     GameKeysTab,
     MacrosTab,
     ModsToggleKeySetting,
     XxmiSettings,
 )
+from hsr_automaton.Constants import App
 
 # Per-game conf schema: the field lists the GUI's general and keybinds editors wrap into IniEditors, plus
 # AccountSchema (used by the account manager) and the key strings and constants the GUI screens read.
@@ -110,6 +112,12 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     def Hk(key: str, labelKey: str, labelDefault: str) -> Setting:
         return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
 
+    loginHotkeys = []
+    accountSections = []
+    if App.accountSwitching:
+        loginHotkeys = [Hk("ExitGameHK", "exit_game", "Log out"), Hk("RelogHK", "relog", "Relog")]
+        accountSections = [AccountSwitcherSection(CONF, strings)]
+
     return [
         MacrosTab(
             strings,
@@ -123,13 +131,16 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 Hk("DivergentUniverseHK", "divergent_universe", "Divergent Universe"),
                 Hk("HandleContextHK", "contextual_macro", "Contextual macro"),
                 Hk("AutoWalkHK", "auto_walk", "Auto walk"),
+                *loginHotkeys,
             ),
             LabeledSection(
                 "HotkeySettings",
                 Kt("section_combos", "Hotkeys - Combos and suites"),
                 Hk("DoDailiesHK", "do_dailies", "Do dailies"),
                 Hk("DoDailiesEnergyHK", "do_dailies_energy", "Do dailies and Trailblaze Power"),
+                Hk("DoDailiesEnergyPresetHK", "do_dailies_energy_preset", "Do preset stage"),
             ),
+            *accountSections,
         ),
         AutomatonControlsTab(CONF, strings),
         GameKeysTab(

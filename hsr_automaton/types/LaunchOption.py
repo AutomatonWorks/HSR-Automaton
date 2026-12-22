@@ -1,6 +1,7 @@
 from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
 from automaton_commons.types.LaunchOptionCore import LaunchOptionCore
 from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.utils.locks.Lock import Lock
 
 
 # ==============================================
@@ -22,7 +23,7 @@ class LaunchOption(LaunchOptionCore):
             "tip": "Just starts HSR and stops at the login screen so you can log in yourself."},
         LAUNCH_LOGIN: {"endsInGame": True, "label": "Log in",
             "tip": "Starts HSR, logs in and leaves you in the open world."},
-        DAILIES: {"label": "Do dailies",
+        DAILIES: {"label": "Do dailies", "lock": Lock.DAILIES,
             "tip": "Starts HSR, logs in and claims your Battle Pass, mail, and daily missions."},
         DAILIES_ENERGY: {"needsStage": True, "label": "Do dailies and Trailblaze Power",
             "tip": lambda *_: ("Starts HSR, logs in, does your dailies, then uses all Trailblaze Power.\n"

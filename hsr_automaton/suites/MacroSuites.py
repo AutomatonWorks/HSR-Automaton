@@ -6,6 +6,7 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.macros.MacroStack import MacroStack
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
@@ -40,21 +41,28 @@ class MacroSuites:
     @classmethod
     def ConfigureContextualBindings(cls):
         try:
-            inGame = 1 if Game.UI.CHARA_ICON.Wait(cls.PIXEL_CHECK_MS, 0, False) else 0
-            if inGame:
+            # Paused while a macro runs: the screen reads take CPU from its pixel waits and OCR
+            if MacroStack.Running():
                 ScreenKeys.Disable()
+                # its own cache entry, so the first tick after the macro registers the key again
+                bindingState = "macro"
+                contextState = "Off"
             else:
-                ScreenKeys.Refresh()
+                inGame = 1 if Game.UI.CHARA_ICON.Wait(cls.PIXEL_CHECK_MS, 0, False) else 0
+                if inGame:
+                    ScreenKeys.Disable()
+                else:
+                    ScreenKeys.Refresh()
+                bindingState = f"{inGame}-{BasicAuto.ContextActionOn}"
+                # Back in menus only, the key is left alone while in the game world
+                contextState = "On" if ((not inGame) and BasicAuto.ContextActionOn) else "Off"
             cls.lastBindingError = ""
-            bindingState = f"{inGame}-{BasicAuto.ContextActionOn}"
             if bindingState == cls.lastBindingState:
                 return
             cls.lastBindingState = bindingState
             contextHotkey = BasicAuto.ContextActionHotkey()
             if contextHotkey == "":
                 return
-            # Back in menus only, the key is left alone while in the game world
-            contextState = "On" if ((not inGame) and BasicAuto.ContextActionOn) else "Off"
             Hotkey(contextHotkey, lambda *_: Back.Once(), contextState)
         except Exception as bindError:
             # Catching all to prevent raising exceptions when locking the screen; each new error is logged once.
@@ -105,7 +113,7 @@ class MacroSuites:
     # Runs all Trailblaze Power on the account's preset stage (set by the
     # stage picker the preset launch modes open, read via PresetStageIDs).
     @classmethod
-    def DoDailiesEnergyPreset(cls) -> bool:
+    def DoDailiesEnergyPreset(cls, withEndScreen: bool = True, macroDetail: str = Report.DAILIES_ENERGY_PRESET) -> bool:
         Logger.Log("--------------------------Launching DoDailiesEnergyPreset---------------------", LogLevel.DEBUG)
         gameState = State.GetInstance()
 
@@ -117,24 +125,46 @@ class MacroSuites:
         gameState.SetStageTypeID(ids[0])
         gameState.SetStageID(ids[1])
 
-        # Pre Combat
-        cls.DoDailies()
+        # Always start on an empty Report
+        GlobalReport.Clear()
+        GlobalReport.ChangeStart(Report.SelectedCombat(1))
+        GlobalReport.SetHeader(Report.CombatHeader(1))
 
-        # Combat
-        StatusOverlay.Step(Locale.Get("step.combat"))
-        stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(ids[0])
-        stageName = StageDatabase.GetInstance().GetNameByID(ids[0], ids[1])
         try:
+            # Pre Combat
+            cls.DoDailies()
+
+            # Combat
+            StatusOverlay.Step(Locale.Get("step.combat"))
+            stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(ids[0])
+            stageName = StageDatabase.GetInstance().GetNameByID(ids[0], ids[1])
             Guide.DeselectBuildingTarget()
             StageSelect.SelectStage(ids[0], ids[1])
             # TODO
             GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
                                       .replace("{type}", stageTypeName))
+        except Exception as e:
+            Logger.Log(str(e), LogLevel.ERROR)
+            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
+            GlobalReport.AddError(e)
         finally:
             _BackToGame()
+            GlobalReport.AddItem("info", Report.MACRO, macroDetail)
+            if withEndScreen:
+                Game.EndScreen()
+                GlobalReport.EndReport()
 
         Logger.Log("----------------------------Finished DoDailiesEnergyPreset!-----------------", LogLevel.DEBUG)
         return True
+
+    # DoDailiesEnergy (or its saved-stage variant) for now, the steps that come after it get added here.
+    @classmethod
+    def DoEverything(cls, usePreset: bool = False) -> None:
+        Logger.Log("--------------------------Launching DoEverything--------------------------", LogLevel.DEBUG)
+        if usePreset:
+            cls.DoDailiesEnergyPreset()
+        else:
+            cls.DoDailiesEnergy()
 
     # ==========================
     # Macros that utilize a GUI
@@ -163,6 +193,7 @@ class MacroSuites:
                 # Always start on an empty Report
                 GlobalReport.Clear()
                 GlobalReport.ChangeStart(Report.SelectedCombat())
+                GlobalReport.SetHeader(Report.CombatHeader())
 
                 # Pre Combat
                 StatusOverlay.Step(Locale.Get("step.assignments"))
@@ -186,7 +217,7 @@ class MacroSuites:
                 Game.EndScreen()
 
                 # Report
-                GlobalReport.Add(Report.DAILIES_ENERGY)
+                GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ENERGY)
                 GlobalReport.EndReport()
             gameState.SetInteractiveAuto(False)
             Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------", LogLevel.DEBUG)

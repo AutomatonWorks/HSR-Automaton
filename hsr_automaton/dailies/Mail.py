@@ -43,12 +43,12 @@ class Mail:
             # Waits until the "Claim all" button is visible
             if cls.CLAIM_ALL.Wait(6000):
                 Click(cls.CLAIM_ALL, 300)
-                GlobalReport.Add(Report.MAIL + Report.DONE)
+                GlobalReport.AddItem("done", Report.MAIL)
             else:
-                GlobalReport.Add(Report.MAIL + Report.NOTHING)
+                GlobalReport.AddItem("nothing", Report.MAIL, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
         else:
-            GlobalReport.Add(Report.MAIL + Report.NOTHING)
+            GlobalReport.AddItem("nothing", Report.MAIL, Report.NOTHING_TO_CLAIM)
 
         # Go back to InGame or Phone
         if leaveMenus:

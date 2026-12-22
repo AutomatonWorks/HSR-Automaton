@@ -1,4 +1,3 @@
-from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -7,6 +6,7 @@ from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Guide import Guide
+from hsr_automaton.utils.reporting.Report import GlobalReport
 
 # Survival Index option of each stage type, as the guide lists them
 _OPTION_OF_TYPE = {
@@ -44,7 +44,8 @@ class StageSelect:
 
         cls.SelectStage(selectedTypeID, selectedStageID)
 
-        GuiBridge.Alert(Locale.Get("stage_select.orchestrator_end"))
+        # nothing was farmed, so a manager run ends as an error
+        GlobalReport.AlertOrError(Locale.Get("stage_select.orchestrator_end"))
 
     # =======================================
     # SelectStage

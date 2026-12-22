@@ -7,8 +7,10 @@ from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.settings.schema.ConfCommon import GeneralEditor, KeybindsEditor
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.settings.schema.SharedSettings import LOG_LEVELS
+from hsr_automaton import Main
 from hsr_automaton.gui import GameConf as hsr_game_conf
 from hsr_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
+from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.LaunchOption import LaunchOption
 from hsr_automaton.utils.hotkeys.Key import Key, _KeyProperty
 
@@ -91,10 +93,23 @@ def test_KeybindsTabs(qapp, tmp_path):
 def test_KeybindsOfferHsrMacrosAndNoAccountSwitcher(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "AssignmentHK", "DivergentUniverseHK",
-                "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK"):
+                "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK",
+                "DoDailiesEnergyPresetHK"):
         assert f"HotkeySettings.{key}" in editor._controls
     for key in ("Account0HK", "ExitGameHK", "RelogHK"):
         assert f"HotkeySettings.{key}" not in editor._controls
+
+
+def test_PresetStageHotkeyMatchesTheConfDefaultAndRunsThePreset(monkeypatch):
+    ran = []
+    monkeypatch.setattr(Main.StatusOverlay, "RunMacro", lambda label, fn: fn())
+    monkeypatch.setattr(MacroSuites, "DoDailiesEnergyPreset", lambda: ran.append("preset"))
+    hotkey = next(entry for entry in Main.HotkeyDefs() if entry["name"] == "DoDailiesEnergyPresetHK")
+
+    hotkey["func"]()
+
+    assert hotkey["default"] == game_conf.CONF.Default("HotkeySettings", "DoDailiesEnergyPresetHK")
+    assert ran == ["preset"]
 
 
 def test_EveryGameKeyTheAutomatonReadsHasADefaultAndAKeybindsRow(qapp, tmp_path):

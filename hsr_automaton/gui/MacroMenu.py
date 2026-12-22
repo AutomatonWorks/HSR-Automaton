@@ -1,6 +1,8 @@
 from automaton_commons.gui.menus.MacroMenuCore import MacroMenuCore
 from automaton_commons.gui.menus.StageSelectCore import PresetSkipReady
 from automaton_commons.i18n.Locale import Locale
+from hsr_automaton.Constants import App
+from hsr_automaton.utils.locks.Lock import Lock
 
 
 def _Dailies():
@@ -30,8 +32,7 @@ def _Suites():
 
 class MacroMenu(MacroMenuCore):
     PresetRow = True
-    # LoginManager cannot log out or switch accounts yet
-    AccountSwitcher = False
+    AccountSwitcher = App.accountSwitching
 
     # Item fields are described in MacroMenuCore.
     @classmethod
@@ -43,13 +44,17 @@ class MacroMenu(MacroMenuCore):
                 {"id": "battle_pass", "label": Locale.Get("macro.label.battle_pass"), "run": _BattlePass},
                 {"id": "assignments", "label": Locale.Get("macro.label.assignments"), "run": _Assignments},
             ]},
-            {"title": Locale.Get("macro.section.combo"), "cols": 2, "items": [
+            {"title": Locale.Get("macro.section.combo"), "cols": 3, "items": [
                 {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"),
-                 "run": lambda: _Suites().DoDailies()},
+                 "run": lambda: _Suites().DoDailies(), "lock": Lock.DAILIES},
                 {"id": "do_dailies_energy", "label": Locale.Get("macro.label.do_dailies_energy"),
                  "run": lambda: _Suites().DoDailiesEnergy(),
                  "menuRun": lambda: (_Suites().DoDailiesEnergyPreset() if PresetSkipReady()
                                      else _Suites().DoDailiesEnergy()),
+                 "gui": True, "stagePicker": "interactive"},
+                {"id": "do_everything", "label": Locale.Get("macro.label.do_everything"),
+                 "run": lambda: _Suites().DoEverything(),
+                 "menuRun": lambda: _Suites().DoEverything(PresetSkipReady()),
                  "gui": True},
             ]},
         ]
