@@ -124,9 +124,14 @@ class MacroSuites:
         StatusOverlay.Step(Locale.Get("step.combat"))
         stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(ids[0])
         stageName = StageDatabase.GetInstance().GetNameByID(ids[0], ids[1])
-        # TODO
-        GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
-                                  .replace("{type}", stageTypeName))
+        try:
+            Guide.DeselectBuildingTarget()
+            StageSelect.SelectStage(ids[0], ids[1])
+            # TODO
+            GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
+                                      .replace("{type}", stageTypeName))
+        finally:
+            _BackToGame()
 
         Logger.Log("----------------------------Finished DoDailiesEnergyPreset!-----------------", LogLevel.DEBUG)
         return True

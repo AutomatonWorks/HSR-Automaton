@@ -1,5 +1,6 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus.StageSelectCore import SaveState, StageSelectHooksCore
+from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -13,6 +14,10 @@ class StageSelectHooks(StageSelectHooksCore):
     @staticmethod
     def EnergyLabel() -> str:
         return "Trailblaze Power"
+
+    @staticmethod
+    def BeforePick(preset: bool) -> None:
+        Reminder.ShowReminders()
 
     @staticmethod
     def DefaultAmount(typeID):

@@ -1,4 +1,5 @@
 from automaton_commons.gui.menus.MacroMenuCore import MacroMenuCore
+from automaton_commons.gui.menus.StageSelectCore import PresetSkipReady
 from automaton_commons.i18n.Locale import Locale
 
 
@@ -28,6 +29,10 @@ def _Suites():
 
 
 class MacroMenu(MacroMenuCore):
+    PresetRow = True
+    # LoginManager cannot log out or switch accounts yet
+    AccountSwitcher = False
+
     # Item fields are described in MacroMenuCore.
     @classmethod
     def Sections(cls) -> list[dict]:
@@ -42,6 +47,9 @@ class MacroMenu(MacroMenuCore):
                 {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"),
                  "run": lambda: _Suites().DoDailies()},
                 {"id": "do_dailies_energy", "label": Locale.Get("macro.label.do_dailies_energy"),
-                 "run": lambda: _Suites().DoDailiesEnergy(), "gui": True},
+                 "run": lambda: _Suites().DoDailiesEnergy(),
+                 "menuRun": lambda: (_Suites().DoDailiesEnergyPreset() if PresetSkipReady()
+                                     else _Suites().DoDailiesEnergy()),
+                 "gui": True},
             ]},
         ]

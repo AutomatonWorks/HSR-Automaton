@@ -2,6 +2,7 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, GridCell, MouseWheel
 from automaton_commons.libs.Ocr import OCR
+from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.screen.capture.LibOCR import DEFAULT_SCALES, LibOCR
 from automaton_commons.screen.capture.LibScreen import (
     AspectRatio,
@@ -233,8 +234,11 @@ class Guide:
             BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
         except ScreenNavError as navErr:
             GlobalReport.AddError(navErr)
-        alertText = Locale.Get(messageKey).replace("{name}", name)
-        GuiBridge.Alert(alertText + "\n" + Locale.Get("stage_select.abort_blind"), Locale.Get("stage_select.abort_title"))
+        # nobody is there to close it on a remote run; the exception reaches its report
+        if not RemoteRuns.IsRemoteRun():
+            alertText = Locale.Get(messageKey).replace("{name}", name)
+            GuiBridge.Alert(alertText + "\n" + Locale.Get("stage_select.abort_blind"),
+                            Locale.Get("stage_select.abort_title"))
         raise RuntimeError(context + ": " + message)
 
     @classmethod
