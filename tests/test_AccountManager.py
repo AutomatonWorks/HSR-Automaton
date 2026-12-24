@@ -11,6 +11,7 @@ def test_AccountFieldsAreLoginServerAndRunOptions(qapp, tmp_path):
         "Account0.mail",
         "Account0.Server",
         "Account0.passwd",
+        "Account0.uid",
         "Account0.max_attempts_per_run",
         "Account0.end_screen",
         "Account0.use_reserved_power",

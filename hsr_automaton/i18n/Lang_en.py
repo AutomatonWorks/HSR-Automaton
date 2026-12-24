@@ -201,6 +201,8 @@ class Lang_en:
         "gui.account_settings.mail.help": "Game login mail.",
         "gui.account_settings.password.label": "Password",
         "gui.account_settings.password.help": "Encrypted for this Windows user.",
+        "gui.account_settings.uid.label": "UID",
+        "gui.account_settings.uid.help": "Checked in game before a run on this account.",
         "gui.account_settings.preset_stage_not_set": "not set",
         "gui.account_settings.preset_stage.label": "Stage",
         "gui.account_settings.use_reserved_power.label": "Use Reserved Trailblaze Power",

@@ -187,6 +187,7 @@ ACCOUNTS = IniFile(
             Key("AccountName", ""),
             Key("mail", ""),
             Key("passwd", "", secret=True),
+            Key("uid", ""),
             Key("Server", "europe"),
             Key("use_reserved_power", 0),
             Key("max_attempts_per_run", 24),

@@ -197,6 +197,9 @@ def _AccountGroup(At) -> SettingGroup:
     password = PasswordSetting(
         "passwd", At("password.label", "Password"), help=At("password.help", "Encrypted for this Windows user."),
     )
+    uid = TextSetting(
+        "uid", At("uid.label", "UID"), digitsOnly=True, help=At("uid.help", "Checked in game before a run on this account."),
+    )
     server = ChoiceSetting(
         "Server",
         At("server.label", "Server"),
@@ -208,7 +211,7 @@ def _AccountGroup(At) -> SettingGroup:
         default=ACCOUNTS.Default("Account", "Server"),
         help=At("server.help", "Server this account plays on. Daily and weekly resets follow its time zone."),
     )
-    return Group(At("group.account", "Account"), [accountName, mail], [server, password])
+    return Group(At("group.account", "Account"), [accountName, mail], [server, password], [uid])
 
 
 def _RunGroup(At) -> SettingGroup:
