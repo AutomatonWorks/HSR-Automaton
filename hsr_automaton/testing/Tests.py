@@ -22,6 +22,7 @@ def TestFunction():
 
 
 def TestGuideTabs():
+    Guide.Open()
     tabAmount = len([
         GuideTab.DAILY_TRAINING,
         GuideTab.SURVIVAL_INDEX,

@@ -1,6 +1,6 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, GridCell, MouseWheel
+from automaton_commons.LibCommon import Click, ClickUntil, GridCell, MouseWheel
 from automaton_commons.libs.Ocr import OCR
 from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.screen.capture.LibOCR import DEFAULT_SCALES, LibOCR
@@ -14,7 +14,6 @@ from automaton_commons.screen.capture.LibScreen import (
 from automaton_commons.screen.input.GameInput import MouseMove
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, OpenByKey, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.i18n.Lang_en import Lang_en
@@ -24,7 +23,7 @@ from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.hotkeys.Key import Key
 from hsr_automaton.utils.reporting.Report import GlobalReport
-from yorha import Sleep, TickCount
+from yorha import Sleep
 
 
 class Guide:
@@ -41,6 +40,9 @@ class Guide:
         Resolution.FHD: [619, 296, 1001, 398, Offset.NONE],
         Resolution.QHD: [825, 395, 1335, 530, Offset.NONE],
     })
+    # Unique Color for the SI Option Build Target
+    BUILD_TARGET_COLOR = "0xFFE5A6" 
+
 
     # Guide Building Target
     class BuildingTarget:
@@ -100,17 +102,7 @@ class Guide:
     def ClickOnTab(cls, tab):
         Logger.Log(f"+=+=+ ClickOnTab {tab} +=+=+", LogLevel.DEBUG)
         selectedTab = GridCell(cls.GUIDE_TAB.Get(), tab, 1, Offset.GUIDE_TAB.Get(), 0)
-        cls._ClickUntilSeen(selectedTab, selectedTab, 50, f"guide tab {tab}")
-
-    # Looks before every click, so nothing is clicked when the pixel is already there.
-    # Throws once CLICK_TIMEOUT_MS pass without seeing it.
-    @classmethod
-    def _ClickUntilSeen(cls, clickAt, seenPixel, seenWaitMs, description, clickDelay=0):
-        start = TickCount()
-        while not seenPixel.Wait(seenWaitMs, 5, LoggerModule.LOG_WAIT):
-            if (TickCount() - start) >= cls.CLICK_TIMEOUT_MS:
-                raise ScreenNavError(f"Couldn't reach {description} after {cls.CLICK_TIMEOUT_MS} ms of clicking")
-            Click(clickAt, clickDelay)
+        ClickUntil(selectedTab, selectedTab, 50, 0, 2000)
 
     # =====================================
     # Option Navigation in SURVIVAL INDEX
@@ -120,6 +112,8 @@ class Guide:
     def ClickOnStageType(cls, option):
         lastVisibleOption = SurvivalIndexOption.STAGNANT_SHADOW
         selectedOption = GridCell(cls.SI_OPTION.Get(), 1, min(option, lastVisibleOption), 0, Offset.GUIDE_OPTION.Get())
+        if option == SurvivalIndexOption.BUILD_TARGET:
+            selectedOption.color = cls.BUILD_TARGET_COLOR
 
         if option > lastVisibleOption:
             topLeft = selectedOption.GetTopLeftCoords()
@@ -130,7 +124,7 @@ class Guide:
                 MouseWheel("WheelDown", 8)
             Sleep(300)
 
-        cls._ClickUntilSeen(selectedOption.GetTopLeftCoords(), selectedOption, 25, f"survival index option {option}", 300)
+        ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, 50, 0, 2000)
 
     # =====================================
     # Building Target preparation
