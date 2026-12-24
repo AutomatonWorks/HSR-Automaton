@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import Click, FindExclamation, SendKey
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import IsInScreen, OpenByKey
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, OpenByKey
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -78,7 +78,11 @@ class Game:
     def OpenPhone(cls): 
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 500):
             OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
-
+            
+    @classmethod
+    def BackToPhone(cls):
+        BackToScreen(Game.Phone.THREE_POINTS_ICON, 3, 2000, 250)
+        
     @classmethod
     def PhoneEXChecker(cls):
         Logger.Log("+=+=+ PhoneEXChecker +=+=+", LogLevel.DEBUG)

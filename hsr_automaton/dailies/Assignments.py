@@ -2,7 +2,7 @@ from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
@@ -59,5 +59,5 @@ class Assignments:
         if leaveMenus:
             LeaveMenus()
         else: 
-            BackToScreen(Game.Phone.THREE_POINTS_ICON, 2, 1500, 250)
+            Game.BackToPhone()
         Logger.Log(" <--- ClaimAssignments End", LogLevel.DEBUG)
