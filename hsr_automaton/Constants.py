@@ -5,7 +5,7 @@
 class App:
     name = "HSR-Automaton"
     gameExecutable = "StarRail.exe"
-    minCommons = "2.79.30"
+    minCommons = "2.79.33"
     # GitHub repo whose releases carry the exe (updates.AppUpdater)
     releaseRepo = "AutomatonWorks/HSR-Automaton"
     # the account switcher button, its hotkeys and their settings

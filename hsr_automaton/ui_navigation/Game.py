@@ -4,8 +4,8 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScre
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch.GameCore import GameCore
 from automaton_commons.utils.login.AccountSettings import AccountSettings
-from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.utils.hotkeys.Key import Key
 from hsr_automaton.utils.reporting.Report import GlobalReport
@@ -18,7 +18,9 @@ from hsr_automaton.utils.reporting.Report import GlobalReport
 # ================================================
 
 
-class Game:
+class Game(GameCore):
+    REPORT = GlobalReport
+
     REWARDS_SCREEN = PixelDef("0xCBB584", Position.R, AspectRatio.U, "Game.REWARDS_SCREEN", {
         Resolution.FHD: [1270, 106, Offset.NONE],
         Resolution.QHD: [1720, 141, Offset.NONE]
@@ -125,17 +127,11 @@ class Game:
         return None
 
     @classmethod
-    def EndScreen(cls, status="completed"):
-        Logger.Log("+=+=+ EndScreen +=+=+", LogLevel.DEBUG)
-
+    def OpenEndScreen(cls) -> str:
         endScreen = IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 0), 1)
-        logMsg = "Ending the Macro in the "
 
         if endScreen == 1:
-            Logger.Log(logMsg + "Event Screen.", LogLevel.DEBUG)
             SendKey(Key.Events)
-        else:
-            Logger.Log(logMsg + "Bag.", LogLevel.DEBUG)
-            SendKey(Key.Bag)
-
-        FileHelper.WriteEndStatus(GlobalReport.EndStatus(status))
+            return "Event Screen"
+        SendKey(Key.Bag)
+        return "Bag"
