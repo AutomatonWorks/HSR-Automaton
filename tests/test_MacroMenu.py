@@ -5,6 +5,7 @@ import pytest
 from automaton_commons.gui.menus import MacroMenuCore, StageSelectCore
 from automaton_commons.utils.config.SettingsCache import SettingsCache
 from automaton_commons.utils.storage.FileHelper import FileHelper
+from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.gui import MacroMenu as MacroMenuModule
 from hsr_automaton.gui.MacroMenu import MacroMenu
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -46,6 +47,13 @@ def test_SkipPickerRunsThePresetStageOnceOneIsSet(suites, skip, typeID, stageID,
     _SaveAccount(skip, typeID, stageID)
     MacroMenu._Find("do_dailies_energy")["menuRun"]()
     assert suites.ran == expected
+
+
+def test_NoticesRunOnTheirOwn(host, monkeypatch):
+    ran = []
+    monkeypatch.setattr(Notice, "ResolveNotices", classmethod(lambda cls: ran.append(cls)))
+    MacroMenu._Find("notices")["run"]()
+    assert ran == [Notice]
 
 
 def test_TheMenuShowsThePresetRowAndTheAccountSwitcher(host, monkeypatch):

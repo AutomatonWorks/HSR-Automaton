@@ -12,6 +12,7 @@ class Report(ReportCore):
 
     ALREADY_CLAIMED = "already claimed"
     NOTHING_TO_CLAIM = "nothing to claim"
+    NOTICES_LEFT = "some notices left"
 
     DAILIES_ENERGY = "Do dailies and Trailblaze Power"
     DAILIES_ENERGY_PRESET = "Do dailies and Trailblaze Power (saved stage)"

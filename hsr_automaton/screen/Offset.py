@@ -28,3 +28,12 @@ class Offset:
         Resolution.FHD: 198,
         Resolution.QHD: 264
     })
+    # From the mark on a card's top right corner to a point inside the card
+    NOTICE_CARD_X = OffsetDef({
+        Resolution.FHD: 112,
+        Resolution.QHD: 150
+    })
+    NOTICE_CARD_Y = OffsetDef({
+        Resolution.FHD: 45,
+        Resolution.QHD: 60
+    })

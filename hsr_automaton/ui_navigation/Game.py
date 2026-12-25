@@ -59,7 +59,7 @@ class Game(GameCore):
             Resolution.QHD: [3398, 336, Offset.NONE]
         })
         NOTICE_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.NOTICE_EX", {
-            Resolution.FHD: [2529, 318, Offset.NONE],
+            Resolution.FHD: [2529, 355, Offset.NONE],
             Resolution.QHD: [3398, 473, Offset.NONE]
         })
 
@@ -83,7 +83,7 @@ class Game(GameCore):
             
     @classmethod
     def BackToPhone(cls):
-        BackToScreen(Game.Phone.THREE_POINTS_ICON, 3, 2000, 250)
+        BackToScreen(Game.Phone.THREE_POINTS_ICON, 6, 2000, 250)
         
     @classmethod
     def PhoneEXChecker(cls):

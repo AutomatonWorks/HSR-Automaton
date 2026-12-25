@@ -81,7 +81,7 @@ IN_GAME = Game.UI.CHARA_ICON
     (True, True, DONE), (True, False, NOTHING), (False, False, NOTHING),
 ])
 def test_APhoneDailyReportsOnceUnderItsOwnName(screen, run, name, dot, button, hasDot, opens, status):
-    screen.visible = {PHONE} | ({button} if opens else set())
+    screen.visible = {PHONE} | ({button, NoticesModule.Notice.NEWS_SELECTED} if opens else set())
     screen.dots = {dot} if hasDot else set()
     run()
     assert GlobalReport.message == _Items(name, status)
@@ -174,6 +174,7 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
     for owner, name in ((MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
                         (MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Mail, "ClaimAllMail"),
+                        (MacroSuitesModule.Notice, "ResolveNotices"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "ClickOnTab")):
         monkeypatch.setattr(owner, name, lambda *args: None)

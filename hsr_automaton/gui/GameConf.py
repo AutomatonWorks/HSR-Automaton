@@ -127,6 +127,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 Hk("DoTrainingHK", "do_training", "Do daily training"),
                 Hk("BattlePassHK", "battle_pass", "Battle pass"),
                 Hk("MailHK", "mail", "Mail"),
+                Hk("NoticesHK", "notices", "Notices"),
                 Hk("AssignmentHK", "assignments", "Assignments"),
                 Hk("DivergentUniverseHK", "divergent_universe", "Divergent Universe"),
                 Hk("HandleContextHK", "contextual_macro", "Contextual macro"),

@@ -83,7 +83,7 @@ class MacroSuites:
         StatusOverlay.Step(Locale.Get("step.handle_context"))
         cls.DoDailies()
 
-    # Chains assignments, mail, Battle Pass and the daily missions, then returns to the game screen.
+    # Chains assignments, mail, notices, Battle Pass and the daily missions, then returns to the game screen.
     @staticmethod
     def DoDailies() -> None:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
@@ -209,6 +209,8 @@ class MacroSuites:
                 Dailies.DoDailies()
                 StatusOverlay.Step(Locale.Get("step.mail"))
                 Mail.ClaimAllMail()
+                StatusOverlay.Step(Locale.Get("step.notices"))
+                Notice.ResolveNotices()
 
                 # Combat
                 StatusOverlay.Step(Locale.Get("step.combat"))

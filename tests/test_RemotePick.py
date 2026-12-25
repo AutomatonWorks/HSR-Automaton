@@ -53,7 +53,8 @@ def macroRun(dialogs, monkeypatch):
     """What the whole macro did, with the game navigation replaced."""
     done = []
     for owner, name in ((MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Dailies, "DoDailies"),
-                        (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.BattlePass, "Claim"),
+                        (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.Notice, "ResolveNotices"),
+                        (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
                         (MacroSuitesModule.PowerCheck, "ReadPower")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
@@ -116,8 +117,8 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 
 def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == [*POWER_READ, "ClaimAssignments", "DoDailies", "ClaimAllMail", "DeselectBuildingTarget",
-                             (StageType.CALYX_GOLD, 3), "Claim", "error"]
+    assert macroRun[:-1] == [*POWER_READ, "ClaimAssignments", "DoDailies", "ClaimAllMail", "ResolveNotices",
+                             "DeselectBuildingTarget", (StageType.CALYX_GOLD, 3), "Claim", "error"]
     assert "combat is not automated yet" in macroRun[-1]
     assert dialogs == []
 

@@ -74,6 +74,7 @@ CONF = IniFile(
             Key("AutoWalkHK", ""),
             Key("ExitGameHK", "~Tab & 5"),
             Key("RelogHK", "~Tab & 6"),
+            Key("NoticesHK", "~Tab & 7"),
             "### Account login keys ###",
             Key("Account0HK", "~NumpadIns"),
             Key("Account1HK", "~NumpadEnd"),
@@ -88,7 +89,7 @@ CONF = IniFile(
             Key("AccountSelectorHK", "+Home"),
             r"""
                 ### Combo macros ###
-                DoDailies = "Assignments + Mail + Battle Pass + Dailies".
+                DoDailies = "Assignments + Mail + Notices + Battle Pass + Dailies".
                 DoDailiesEnergy = "DoDailies + combat" via a GUI selection.
                 DoDailiesEnergyPreset = "DoDailies + combat" on the saved stage, without the picker.""",
             Key("DoDailiesHK", "F7"),

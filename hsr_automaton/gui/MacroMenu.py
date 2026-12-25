@@ -15,6 +15,11 @@ def _Mail():
     return Mail.ClaimAllMail()
 
 
+def _Notices():
+    from hsr_automaton.dailies.Notices import Notice
+    return Notice.ResolveNotices()
+
+
 def _BattlePass():
     from hsr_automaton.dailies.BattlePass import BattlePass
     return BattlePass.Claim()
@@ -38,9 +43,10 @@ class MacroMenu(MacroMenuCore):
     @classmethod
     def Sections(cls) -> list[dict]:
         return [
-            {"title": Locale.Get("macro.section.unique"), "cols": 4, "items": [
+            {"title": Locale.Get("macro.section.unique"), "cols": 4, "balance": True, "items": [
                 {"id": "do_training", "label": Locale.Get("macro.label.do_training"), "run": _Dailies},
                 {"id": "mail", "label": Locale.Get("macro.label.mail"), "run": _Mail},
+                {"id": "notices", "label": Locale.Get("macro.label.notices"), "run": _Notices},
                 {"id": "battle_pass", "label": Locale.Get("macro.label.battle_pass"), "run": _BattlePass},
                 {"id": "assignments", "label": Locale.Get("macro.label.assignments"), "run": _Assignments},
             ]},
