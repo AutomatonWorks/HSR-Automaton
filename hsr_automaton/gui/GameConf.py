@@ -24,7 +24,7 @@ from automaton_gui.screens.settings.schema.SharedSettings import (
     AutomatonControlsTab,
     GameKeysTab,
     MacrosTab,
-    ModsToggleKeySetting,
+    ModsToggleSection,
     XxmiSettings,
 )
 from hsr_automaton.Constants import App
@@ -153,8 +153,8 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 [Gk("battlepass_key", "battle_pass", "Battle pass"),
                  Gk("interastral_peace_guide_key", "guide", "Interastral Peace Guide")],
                 [Gk("bag_key", "bag", "Bag"), Gk("move_forward_key", "move_forward", "Move forward")],
-                [ModsToggleKeySetting(CONF, strings)],
             ),
+            ModsToggleSection(CONF, strings),
             columns=1,
         ),
         QolButtonsTab(CONF, strings),
