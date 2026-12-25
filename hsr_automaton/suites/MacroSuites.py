@@ -19,7 +19,6 @@ from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
-from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
@@ -85,12 +84,10 @@ class MacroSuites:
     # Daily training with its assignments card, then the rest in one visit to the phone. Ends in the game.
     @staticmethod
     def _ClaimGuideAndPhone() -> None:
-        assignmentsOpen = Lock.IsUnlocked(Lock.ASSIGNMENTS)
         StatusOverlay.Step(Locale.Get("step.dailies"))
-        Dailies.DoDailies(True)
+        claimedInGuide = Dailies.DoDailies(True)
 
-        # Claiming them in the guide took the lock and reported them already
-        if not (assignmentsOpen and Lock.IsLocked(Lock.ASSIGNMENTS)):
+        if not claimedInGuide:
             StatusOverlay.Step(Locale.Get("step.assignments"))
             Assignments.ClaimAssignments(False)
         StatusOverlay.Step(Locale.Get("step.mail"))

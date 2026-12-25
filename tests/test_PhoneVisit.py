@@ -116,8 +116,11 @@ def test_EverythingMarkedIsClaimedInOneVisit(phone):
     assert _Report() == [(name, "done", "") for name in ("Assignments", "Mail", "Notices")]
 
 
-def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch):
-    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: Lock.UpdateLock(Lock.ASSIGNMENTS)))
+@pytest.mark.parametrize("ignored", [False, True])
+def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch, ignored):
+    Lock.UpdateLock(Lock.ASSIGNMENTS)
+    Lock.SetIgnored(Lock.ASSIGNMENTS, ignored)
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: True))
     MacroSuites._ClaimGuideAndPhone()
     assert _Report() == NOTHING[1:]
 

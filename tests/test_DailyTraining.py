@@ -120,6 +120,6 @@ def test_DueAssignmentsOpenTheGuideWithoutItsMark(page, monkeypatch, withAssignm
     monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
     monkeypatch.setattr(Game, "GuideEXChecker", classmethod(lambda cls, *_: None))
     monkeypatch.setattr(Assignments, "IsDue", classmethod(lambda cls: due))
-    monkeypatch.setattr(Dailies, "_ClaimTraining", classmethod(lambda cls, assignmentsDue: calls.append(assignmentsDue)))
-    Dailies.DoDailies(withAssignments)
+    monkeypatch.setattr(Dailies, "_ClaimTraining", classmethod(lambda cls, assignmentsDue: calls.append(assignmentsDue) or True))
+    assert Dailies.DoDailies(withAssignments) is bool(opened)
     assert calls == opened

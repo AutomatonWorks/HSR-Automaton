@@ -34,16 +34,16 @@ from yorha import Sleep
 
 class Guide:
     # Guide Tab + Option Navigation
-    IPC_ICON = PixelDef("0xB39F6E", Position.L, AspectRatio.U, "Guide.IPC_ICON", {
-        Resolution.FHD: [1973, 206, Offset.NONE],
+    IPC_ICON = PixelDef("0xB39F6E", Position.C, AspectRatio.U, "Guide.IPC_ICON", {
+        Resolution.FHD: [1963, 206, Offset.NONE],
         Resolution.QHD: [2631, 275, Offset.NONE],
     })
-    GUIDE_TAB = PixelDef("0xE1E1E1", Position.L, AspectRatio.U, "Guide.GUIDE_TAB", {
-        Resolution.FHD: [737, 214, Offset.NONE],
+    GUIDE_TAB = PixelDef("0xE1E1E1", Position.C, AspectRatio.U, "Guide.GUIDE_TAB", {
+        Resolution.FHD: [727, 214, Offset.NONE],
         Resolution.QHD: [982, 285, Offset.NONE],
     })
-    SI_OPTION = PixelDef("0xC1AD7D", Position.L, AspectRatio.U, "Guide.SI_OPTION", {
-        Resolution.FHD: [619, 296, 1001, 398, Offset.NONE],
+    SI_OPTION = PixelDef("0xC1AD7D", Position.C, AspectRatio.U, "Guide.SI_OPTION", {
+        Resolution.FHD: [609, 296, 991, 398, Offset.NONE],
         Resolution.QHD: [825, 395, 1335, 530, Offset.NONE],
     })
     # Unique Color for the SI Option Build Target

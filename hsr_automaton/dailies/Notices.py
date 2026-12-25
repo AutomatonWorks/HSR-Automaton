@@ -43,17 +43,17 @@ class Notice:
 
     # also matches while a news post is open, only the tab underlines are gone then
     BACKGROUND = PixelDef("0x313131", Position.C, AspectRatio.U, "Notice.BACKGROUND", {
-        Resolution.FHD: [1327, 123, Offset.NONE],
+        Resolution.FHD: [1318, 123, Offset.NONE],
         Resolution.QHD: [1770, 164, Offset.NONE],
     })
 
     NEWS_EX = PixelDef("", Position.C, AspectRatio.U, "Notice.NEWS_EX", {
-        Resolution.FHD: [1098, 109, Offset.NONE],
+        Resolution.FHD: [1088, 109, Offset.NONE],
         Resolution.QHD: [1464, 145, Offset.NONE],
     })
 
     NOTICES_EX = PixelDef("", Position.C, AspectRatio.U, "Notice.NOTICES_EX", {
-        Resolution.FHD: [1622, 113, Offset.NONE],
+        Resolution.FHD: [1612, 113, Offset.NONE],
         Resolution.QHD: [2162, 151, Offset.NONE],
     })
 

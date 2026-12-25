@@ -52,24 +52,25 @@ class Dailies:
     REWARDS = 5
     MARK_GONE_MS = 1000
 
-    # withAssignments also claims the assignments, through their card.
+    # withAssignments also claims the assignments, through their card. True when that worked.
     @classmethod
-    def DoDailies(cls, withAssignments: bool = False):
+    def DoDailies(cls, withAssignments: bool = False) -> bool:
         Logger.Log(" +++ DoDailies Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("dailies.step_checking"))
         isDailiesUnlocked = Lock.IsUnlocked(Lock.DAILIES)
         assignmentsDue = withAssignments and isDailiesUnlocked and Assignments.IsDue()
+        assignmentsClaimed = False
         guideCheck = False
         if IsInScreen(Game.UI.CHARA_ICON, 25):
             guideCheck = Game.GuideEXChecker(25)
             if not (guideCheck or assignmentsDue):
                 cls._ReportNothingClaimed()
                 Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
-                return
+                return False
 
         if guideCheck or isDailiesUnlocked:
             try:
-                cls._ClaimTraining(assignmentsDue)
+                assignmentsClaimed = cls._ClaimTraining(assignmentsDue)
             except Exception as e:
                 Logger.Log(str(e), LogLevel.ERROR)
                 Logger.Log(traceback.format_exc(), LogLevel.ERROR)
@@ -82,16 +83,19 @@ class Dailies:
         else:
             cls._ReportNothingClaimed()
         Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
+        return assignmentsClaimed
 
+    # True when it claimed the assignments too.
     @classmethod
-    def _ClaimTraining(cls, assignmentsDue: bool = False):
+    def _ClaimTraining(cls, assignmentsDue: bool = False) -> bool:
         StatusOverlay.Step(Locale.Get("dailies.step_claiming"))
         Guide.Open()
         Guide.ClickOnTab(GuideTab.DAILY_TRAINING)
         if cls.COMPLETED.Wait(50, 10, LoggerModule.LOG_WAIT):
             Lock.UpdateLock(Lock.DAILIES)
         claimed = cls._ClaimCards(300)
-        if assignmentsDue and cls._DoAssignmentsCard():
+        assignmentsClaimed = assignmentsDue and cls._DoAssignmentsCard()
+        if assignmentsClaimed:
             # their card is done now, it only has to show up again
             claimed = cls._ClaimCards(2000) or claimed
         claimed = cls._ClaimRewards() or claimed
@@ -101,6 +105,7 @@ class Dailies:
             cls._ReportNothingClaimed()
         StatusOverlay.Step(Locale.Get("step.back_to_game"))
         BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
+        return assignmentsClaimed
 
     # Finished cards stand first, and the next one moves up after each claim.
     @classmethod
