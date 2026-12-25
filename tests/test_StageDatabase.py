@@ -67,7 +67,6 @@ def test_TheAccountCapLowersEveryTypeButNeverRaisesOne(stageDB):
 def test_EchoOfWarTopsOutAtItsWeeklyAttemptsAndClosesWithItsLock(stageDB, monkeypatch):
     assert stageDB.GetEnergyRange(StageType.ECHO_OF_WAR) == [30, 90]
     assert stageDB.GetDefaultEnergy(StageType.ECHO_OF_WAR) == 90
-    assert stageDB.GetDefaultEnergy(StageType.CALYX_GOLD) == 0
 
     monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ == Lock.ECHO_OF_WAR))
     assert stageDB.EnergyUnavailableReason(StageType.ECHO_OF_WAR) == "Weekly Limit Reached"

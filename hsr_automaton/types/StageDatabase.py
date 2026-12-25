@@ -5,6 +5,7 @@ from automaton_commons.types.StageDatabaseCore import StageDatabaseCore
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.login.AccountSettings import AccountSettings
 from hsr_automaton.types.StageTypeDatabase import StageEntry, StageType, StageTypeDatabase
+from hsr_automaton.types.State import State
 from hsr_automaton.utils.locks.Lock import Lock
 
 
@@ -57,7 +58,9 @@ class StageDatabase(StageDatabaseCore):
         return super().GetEnergyRange(typeID)
 
     def GetDefaultEnergy(self, typeID) -> int:
-        return self.GetEnergyRange(typeID)[1] if (typeID == StageType.ECHO_OF_WAR) else 0
+        if typeID == StageType.ECHO_OF_WAR:
+            return self.GetEnergyRange(typeID)[1]
+        return State.GetInstance().GetTrailblazePower()
 
     def EnergyUnavailableReason(self, typeID) -> str:
         if (typeID == StageType.ECHO_OF_WAR) and Lock.IsLocked(Lock.ECHO_OF_WAR):

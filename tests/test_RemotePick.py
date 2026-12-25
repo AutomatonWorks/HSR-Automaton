@@ -6,6 +6,7 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus import StageSelectCore
 from automaton_commons.remote.RemoteRuns import RemoteRuns, RunStart
 from automaton_commons.utils.config import IniValidator as IniValidatorModule
+from hsr_automaton.Constants import GuideTab
 from hsr_automaton.gui import StageSelectLogic
 from hsr_automaton.gui.MacroMenu import MacroMenu
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
@@ -20,6 +21,7 @@ from hsr_automaton.utils.reporting.Report import GlobalReport
 
 MACRO = "do_dailies_energy"
 PICK = {"typeId": StageType.CALYX_GOLD, "stageId": 3, "amount": 255}
+POWER_READ = ["Open", ("tab", GuideTab.SURVIVAL_INDEX), "ReadPower"]
 
 
 @pytest.fixture
@@ -52,8 +54,10 @@ def macroRun(dialogs, monkeypatch):
     done = []
     for owner, name in ((MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Dailies, "DoDailies"),
                         (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.BattlePass, "Claim"),
-                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget")):
+                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
+                        (MacroSuitesModule.PowerCheck, "ReadPower")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
+    monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
@@ -112,7 +116,7 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 
 def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == ["Open", "ClaimAssignments", "DoDailies", "ClaimAllMail", "DeselectBuildingTarget",
+    assert macroRun[:-1] == [*POWER_READ, "ClaimAssignments", "DoDailies", "ClaimAllMail", "DeselectBuildingTarget",
                              (StageType.CALYX_GOLD, 3), "Claim", "error"]
     assert "combat is not automated yet" in macroRun[-1]
     assert dialogs == []
@@ -130,6 +134,6 @@ def test_ARunByHandStillAlertsAndEndsCompleted(dialogs, macroRun, monkeypatch):
 def test_EchoOfWarOnItsWeeklyLimitEndsAsAnErrorBeforeAnyStep(dialogs, macroRun, monkeypatch):
     monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ == Lock.ECHO_OF_WAR))
     _RunAs({"typeId": StageType.ECHO_OF_WAR, "stageId": 1, "amount": 90}, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == ["Open", "error"]
+    assert macroRun[:-1] == [*POWER_READ, "error"]
     assert "Echo of War: Weekly Limit Reached" in macroRun[-1]
     assert dialogs == []

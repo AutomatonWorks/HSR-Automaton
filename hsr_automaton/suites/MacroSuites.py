@@ -7,6 +7,7 @@ from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.MacroStack import MacroStack
+from hsr_automaton.Constants import GuideTab
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
@@ -20,6 +21,7 @@ from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
+from hsr_automaton.utils.power.PowerCheck import PowerCheck
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
@@ -183,6 +185,11 @@ class MacroSuites:
         startTime = TickCount()
         try:
             Guide.Open()
+            Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+            readPower = PowerCheck.ReadPower()
+            gameState.SetOcrTrailblazePower(readPower)
+            # 0 leaves the picker's amount empty
+            gameState.SetTrailblazePower(0 if (readPower is None) else readPower)
 
             # Block until the user confirms the stage picker or closes it.
             StatusOverlay.Step(Locale.Get("step.picking_stage"))

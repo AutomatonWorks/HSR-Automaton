@@ -48,7 +48,7 @@ class State(StateCore):
         Logger.Log(f">> STATE - Max attempts set to: {self.maxAttempts}", LogLevel.DEBUG)
 
     def SetOcrTrailblazePower(self, power) -> None:
-        """power: raw OCR-read Trailblaze Power"""
+        """power: int read from the Guide, or None when the OCR failed"""
         self.SetOcrEnergy(power)
 
     # =========

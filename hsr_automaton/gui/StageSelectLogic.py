@@ -43,7 +43,7 @@ class StageSelectHooks(StageSelectHooksCore):
 
     @staticmethod
     def DefaultAmount(typeID):
-        return State.GetInstance().GetTrailblazePower()
+        return StageDatabase.GetInstance().GetDefaultEnergy(typeID)
 
     # Apply the picked selection: set state, round the Trailblaze Power to whole attempts and split them into runs,
     # then show the confirm box (the remote pick, preview off, skips it). Returns true on OK, false on Cancel.
