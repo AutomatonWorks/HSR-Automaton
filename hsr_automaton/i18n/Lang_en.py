@@ -1,6 +1,8 @@
 class Lang_en:
     STRINGS = {
         "ocr.guide_enter": "Enter",
+        "ocr.attempts": "Attempts",
+        "ocr.no_save_file": "Please obtain Save File First",
 
         # Dailies
         "dailies.login": "Log in to the",
@@ -74,6 +76,9 @@ class Lang_en:
         "basicauto.step_walking": "Walking forward, press Move forward or the hotkey to stop",
 
         "stage_select.step_selecting": "Selecting the stage",
+        "stage_select.step_attempts": "Setting the attempts",
+        "stage_select.no_save_file": "Ornament Extraction needs a save file and this account has none: the run can't be done.",
+        "stage_select.no_power": "Not enough Trailblaze Power for one attempt: the run can't be done.",
         "stage_select.abort_title": "Stage Select",
         "stage_select.abort_row": "Couldn't confirm '{name}' on screen after scrolling.",
         "stage_select.abort_enter": "Couldn't confirm the Enter button for '{name}'.",

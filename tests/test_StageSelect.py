@@ -1,5 +1,6 @@
 """Stage list scrolling in the Interastral Guide and the stage picker's Trailblaze Power handling."""
 
+import numpy as np
 import pytest
 
 from automaton_commons.gui.menus import StageSelectCore
@@ -7,6 +8,7 @@ from hsr_automaton.gui import StageSelectLogic
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation import Guide as GuideModule
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.reporting.Report import Report
 
@@ -48,6 +50,22 @@ def test_ScrollCentresTheRowAndStopsAtTheListEnds(listArea):
     assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 10, ROW_PX) == 28
     # the last rows cannot be centred: the list stops at its end
     assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 29, ROW_PX) == 90
+
+
+@pytest.mark.parametrize("typeID", [StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD, StageType.CALYX_CRIMSON,
+                                    StageType.STAGNANT_SHADOW, StageType.CAVERN_OF_CORROSION])
+def test_TheFirstRowOfTheListIsSearched(gameScreen, typeID):
+    # the middle of the first row's name at 3440x1440, without a Build Target
+    gameScreen(np.zeros((1440, 3440, 4), np.uint8))
+    assert Guide.NeededAreaBox(typeID).GetTopLeftCoords()[1] < 470 - 25
+
+
+def test_NotchesAreSentOneByOneWithAPause(monkeypatch):
+    done = []
+    monkeypatch.setattr(GuideModule, "MouseWheel", lambda wheel, amount: done.append((wheel, amount)))
+    monkeypatch.setattr(GuideModule, "Sleep", done.append)
+    Guide.ScrollDown(3)
+    assert done == [("WheelDown", 1), Guide.NOTCH_DELAY_MS] * 3
 
 
 def test_ButtonIndexIsTheListPositionForNewestFirstTypes(stageDB):

@@ -7,6 +7,7 @@ from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.LauncherSuites import LauncherSuites
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation import Guide as GuideModule
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
@@ -16,11 +17,14 @@ from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 def steps(stageDB, monkeypatch):
     """What the run does, in order, with the game navigation replaced."""
     done = []
+    monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(MacroSuitesModule, "PresetStageIDs", lambda: [StageType.CALYX_GOLD, 3])
     monkeypatch.setattr(MacroSuites, "DoDailies", staticmethod(lambda: done.append("dailies")))
     monkeypatch.setattr(Guide, "DeselectBuildingTarget", classmethod(lambda cls: done.append("deselect target")))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+    monkeypatch.setattr(MacroSuitesModule.StageSelect, "PrepareRun",
+                        classmethod(lambda cls, typeID, attempts: done.append(("attempts", attempts)) or True))
     monkeypatch.setattr(MacroSuitesModule.GlobalReport, "AlertOrError", lambda message: done.append("alert"))
     monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: done.append("back to game"))
     monkeypatch.setattr(MacroSuitesModule.Game, "EndScreen", classmethod(
@@ -52,7 +56,7 @@ def Items(status):
     return [entry for entry in GlobalReport.message if entry["status"] == status]
 
 
-TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), "alert", "back to game"]
+TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("attempts", 24), "alert", "back to game"]
 FAILED_TRAVEL = ["dailies", "deselect target", "back to game"]
 
 

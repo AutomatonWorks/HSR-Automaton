@@ -61,6 +61,8 @@ def macroRun(dialogs, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+    monkeypatch.setattr(StageSelectModule.StageSelect, "PrepareRun",
+                        classmethod(lambda cls, typeID, attempts: done.append(("attempts", attempts)) or True))
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
     monkeypatch.setattr(MacroSuitesModule.Game, "EndScreen",
                         lambda status="completed": done.append(GlobalReport.EndStatus(status)))
@@ -118,7 +120,7 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
     assert macroRun[:-1] == [*POWER_READ, "ClaimAssignments", "DoDailies", "ClaimAllMail", "ResolveNotices",
-                             "DeselectBuildingTarget", (StageType.CALYX_GOLD, 3), "Claim", "error"]
+                             "DeselectBuildingTarget", (StageType.CALYX_GOLD, 3), ("attempts", 24), "Claim", "error"]
     assert "combat is not automated yet" in macroRun[-1]
     assert dialogs == []
 
@@ -127,9 +129,20 @@ def test_ARunByHandStillAlertsAndEndsCompleted(dialogs, macroRun, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", lambda: True)
     State.GetInstance().SetStageTypeID(StageType.CALYX_GOLD)
     State.GetInstance().SetStageID(3)
+    State.GetInstance().SetRuns([240, 10])
     MacroSuites.DoDailiesEnergy()
     assert dialogs == ["show_alert"]
     assert macroRun[-2] == "completed"
+
+
+def test_AStageThatCannotRunIsReportedAndTheRestStillHappens(dialogs, macroRun, monkeypatch):
+    monkeypatch.setattr(StageSelectModule.StageSelect, "PrepareRun", classmethod(
+        lambda cls, typeID, attempts: cls._CannotRun("stage_select.no_save_file")))
+    _RunAs({"typeId": StageType.ORNAMENT_EXTRACTION, "stageId": 1, "amount": 80}, MacroSuites.DoDailiesEnergy)
+    assert macroRun[-3:-1] == ["Claim", "error"]
+    assert "needs a save file" in macroRun[-1]
+    assert "combat is not automated yet" not in macroRun[-1]
+    assert dialogs == []
 
 
 def test_EchoOfWarOnItsWeeklyLimitEndsAsAnErrorBeforeAnyStep(dialogs, macroRun, monkeypatch):

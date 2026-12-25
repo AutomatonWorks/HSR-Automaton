@@ -15,8 +15,6 @@ from hsr_automaton.dailies.Mail import Mail
 from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
-from hsr_automaton.types.StageDatabase import StageDatabase
-from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
@@ -138,13 +136,8 @@ class MacroSuites:
 
             # Combat
             StatusOverlay.Step(Locale.Get("step.combat"))
-            stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(ids[0])
-            stageName = StageDatabase.GetInstance().GetNameByID(ids[0], ids[1])
             Guide.DeselectBuildingTarget()
-            StageSelect.SelectStage(ids[0], ids[1])
-            # TODO
-            GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
-                                      .replace("{type}", stageTypeName))
+            StageSelect.OrchestratorUntilExhausted()
         except Exception as e:
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)

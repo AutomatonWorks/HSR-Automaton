@@ -65,6 +65,7 @@ class Guide:
 
     # Guide Stage Navigation
     NOTCH_PX = 42  # px the list moves per wheel notch (up/down)
+    NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
     HEADER_PX = 71  # height of a group header
     ENTER_BTN_X = 2509  # x coord for the middle of the "enter" button
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
@@ -72,10 +73,6 @@ class Guide:
     STAGE_LIST_AREA = PixelDef("", Position.C, AspectRatio.U, "Guide.STAGE_LIST_AREA", {
         Resolution.FHD: [1183, 289, 1495, 884, Offset.NONE],
         Resolution.QHD: [1590, 385, 2006, 1178, Offset.NONE],
-    })
-    STAGE_LIST_AREA_ORNAMENT = PixelDef("", Position.C, AspectRatio.U, "Guide.STAGE_LIST_AREA_ORNAMENT", {
-        Resolution.FHD: [1183, 424, 1495, 884, Offset.NONE],
-        Resolution.QHD: [1590, 565, 2006, 1178, Offset.NONE],
     })
     STAGE_LIST_AREA_ECHO = PixelDef("", Position.C, AspectRatio.U, "Guide.STAGE_LIST_AREA_ECHO", {
         Resolution.FHD: [1213, 447, 1738, 884, Offset.NONE],
@@ -119,9 +116,9 @@ class Guide:
             topLeft = selectedOption.GetTopLeftCoords()
             MouseMove(topLeft[0], topLeft[1])
             if option == SurvivalIndexOption.CAVERN_OF_CORROSION:
-                MouseWheel("WheelDown", 4)
+                cls.ScrollDown(4)
             elif option == SurvivalIndexOption.ECHO_OF_WAR:
-                MouseWheel("WheelDown", 8)
+                cls.ScrollDown(8)
             Sleep(300)
 
         ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, 50, 0, 2000)
@@ -246,8 +243,6 @@ class Guide:
         areaBox = cls.STAGE_LIST_AREA
         if typeID == StageType.ECHO_OF_WAR:
             areaBox = cls.STAGE_LIST_AREA_ECHO
-        elif typeID == StageType.ORNAMENT_EXTRACTION:
-            areaBox = cls.STAGE_LIST_AREA_ORNAMENT
         return areaBox.Get()
 
     # OCRs the whole list area in one pass and returns the matched line's absolute
@@ -273,7 +268,7 @@ class Guide:
         # text just needing more time, so nudge and recheck up to twice more before giving up
         for _ in range(2):
             Logger.Log("Still no match; nudging scroll once more.", LogLevel.DEBUG)
-            MouseWheel("WheelDown", 1)
+            cls.ScrollDown(1)
             Sleep(300)
             line = cls._RetryLocateRow(x, y, w, h, expectedName, expectedLocation, 2)
             if line:
@@ -348,10 +343,15 @@ class Guide:
     def ScrollStageList(cls, typeID, index, rowPx) -> int:
         Logger.Log("+=+=+ ScrollStageList +=+=+", LogLevel.DEBUG)
         notches = cls.ScrollNotches(typeID, index, rowPx)
-        if notches > 0:
-            MouseWheel("WheelDown", notches)
+        cls.ScrollDown(notches)
         Sleep(500)
         return notches  # optional information for testing purposes
+
+    @classmethod
+    def ScrollDown(cls, notches) -> None:
+        for _ in range(notches):
+            MouseWheel("WheelDown", 1)
+            Sleep(cls.NOTCH_DELAY_MS)
 
     @classmethod
     def ScrollNotches(cls, typeID, index, rowPx) -> int:
