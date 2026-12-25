@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from automaton_commons.libs.Ocr import OCR, Line, Rect, Result, Word
-from automaton_commons.screen.capture import LibOCR
+from automaton_commons.screen.capture import LibOCR, LibScreen
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.types.StageTypeDatabase import StageType
@@ -55,6 +55,48 @@ def test_APassWithoutTheSlashGivesWayToOneThatHasIt(readout):
 def test_AReadoutWithoutItsFractionIsUnread(readout, text):
     readout(lambda options: text)
     assert PowerCheck.ReadPower() is None
+
+
+@pytest.fixture
+def couponReads(host, monkeypatch):
+    """couponReads(usual, full) gives the texts the passes over the usual and the wide area read, in turn."""
+    def Show(usual, full=("",)):
+        def Scan(x, y, w, h, pattern, transforms):
+            texts = full if (x == 2560) else usual
+            return SimpleNamespace(text=texts[PowerCheck.COUPON_TRANSFORMS.index(transforms[0]) % len(texts)])
+
+        monkeypatch.setattr(LibOCR.LibOCR, "Scan", staticmethod(Scan))
+        monkeypatch.setattr(LibScreen, "_GameWinTitle", lambda: "ahk_pid 1")
+        monkeypatch.setattr(LibScreen, "WinGetClientPos", lambda title: (0, 0, 3440, 1440))
+
+    return Show
+
+
+@pytest.mark.parametrize(("usual", "full", "coupons"), [
+    (["204/1000"], [""], 204),
+    (["701 / 1000", "", "2701/1000", "701/1001"], [""], 701),
+    # a slip in a few passes is outvoted, a tie is not decided
+    (["744/1000", "744/1000", "746/1000"], [""], 744),
+    (["744/1000", "746/1000"], [""], None),
+    (["2201/1000"], ["2201/1000"], None),
+    # a full account: its first digit is cut off in the usual area
+    (["000/1000"], ["1000/1000", "21000/1000"], 1000),
+    (["000/1000"], ["100/1000"], None),
+    (["0/1000"], [""], 0),
+])
+def test_TheCouponReadsVote(couponReads, usual, full, coupons):
+    couponReads(usual, full)
+    assert PowerCheck.ReadCoupons() == coupons
+
+
+@pytest.mark.parametrize(("power", "left"), [(None, 2589), (122, 2589), (95, 2606), (5, 2623)])
+def test_TheCouponAreaMovesWithThePowersDigits(couponReads, monkeypatch, power, left):
+    couponReads(["745/1000"])
+    scan = LibOCR.LibOCR.Scan
+    seen = set()
+    monkeypatch.setattr(LibOCR.LibOCR, "Scan", staticmethod(lambda x, *args: seen.add(x) or scan(x, *args)))
+    assert PowerCheck.ReadCoupons(power) == 745
+    assert seen == {left}
 
 
 def test_NoGameWindowIsUnread(host, monkeypatch):

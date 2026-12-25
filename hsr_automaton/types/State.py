@@ -28,6 +28,7 @@ class State(StateCore):
         super().__init__()
         self.attempts = 0
         self.maxAttempts = 0
+        self.quickFarm = None
 
     # =========
     # Setters
@@ -47,6 +48,11 @@ class State(StateCore):
         self.maxAttempts = count
         Logger.Log(f">> STATE - Max attempts set to: {self.maxAttempts}", LogLevel.DEBUG)
 
+    def SetQuickFarm(self, choice) -> None:
+        """choice: the picker's Quick Farm toggle, None when nobody was asked and the week's lock decides"""
+        self.quickFarm = choice
+        Logger.Log(f">> STATE - Quick Farm set to: {self.quickFarm}", LogLevel.DEBUG)
+
     def SetOcrTrailblazePower(self, power) -> None:
         """power: int read from the Guide, or None when the OCR failed"""
         self.SetOcrEnergy(power)
@@ -63,6 +69,9 @@ class State(StateCore):
 
     def GetMaxAttempts(self):
         return self.maxAttempts
+
+    def GetQuickFarm(self):
+        return self.quickFarm
 
     def GetOcrTrailblazePower(self):
         return self.GetOcrEnergy()

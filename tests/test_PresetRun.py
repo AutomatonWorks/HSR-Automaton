@@ -23,6 +23,7 @@ def steps(stageDB, monkeypatch):
     monkeypatch.setattr(Guide, "DeselectBuildingTarget", classmethod(lambda cls: done.append("deselect target")))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+    monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "PrepareRun",
                         classmethod(lambda cls, typeID, attempts: done.append(("attempts", attempts)) or True))
     monkeypatch.setattr(MacroSuitesModule.GlobalReport, "AlertOrError", lambda message: done.append("alert"))

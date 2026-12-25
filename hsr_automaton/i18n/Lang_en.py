@@ -33,7 +33,7 @@ class Lang_en:
 
         # placeholders until the combat lands
         "preset.combat_placeholder": "Combat for: {stage} in {type} is being done.",
-        "stage_select.orchestrator_end": "The stage was opened, but combat is not automated yet: no Trailblaze Power was spent.",
+        "stage_select.orchestrator_end": "The stage was opened, but combat is not automated yet: its Trailblaze Power was not spent.",
         "stage_select.weekly_limit": "Weekly Limit Reached",
 
         "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
@@ -77,6 +77,8 @@ class Lang_en:
 
         "stage_select.step_selecting": "Selecting the stage",
         "stage_select.step_attempts": "Setting the attempts",
+        "stage_select.step_quick_farm": "Quick Farm with coupons",
+        "stage_select.coupons_unread": "The Quick Farm coupons could not be read.",
         "stage_select.no_save_file": "Ornament Extraction needs a save file and this account has none: the run can't be done.",
         "stage_select.no_power": "Not enough Trailblaze Power for one attempt: the run can't be done.",
         "stage_select.abort_title": "Stage Select",
@@ -135,6 +137,7 @@ class Lang_en:
         "gui.stage_select.preset_note": "Spends all available Trailblaze Power.",
         "gui.stage_select.units": "Attempts",
         "gui.stage_select.runs": "Runs",
+        "gui.stage_select.quick_farm": "Quick Farm",
 
         "gui.confirm.default_title": "Confirmation",
         "gui.confirm.notice_title": "Notice",
@@ -168,6 +171,8 @@ class Lang_en:
         "gui.config_menu.lock_name.Dailies": "Dailies",
         "gui.config_menu.lock_name.Assignments": "Assignments",
         "gui.config_menu.lock_name.EchoOfWar": "Echo of War",
+        "gui.config_menu.lock_name.Coupons": "Quick Farm coupons",
+        "gui.config_menu.lock_name.CouponsInUse": "Using up Quick Farm coupons",
 
         "gui.about.window_title": "HSR Automaton | About",
         "gui.about.version": "Version {version}",

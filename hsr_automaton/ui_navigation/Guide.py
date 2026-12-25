@@ -74,6 +74,8 @@ class Guide:
     NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
     HEADER_PX = 71  # height of a group header
     ENTER_BTN_X = 2509  # x coord for the middle of the "enter" button
+    # x coord for the middle of the coupon button, left of "enter"
+    QUICK_FARM_BTN_X = 2331
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
     HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
 
@@ -148,16 +150,16 @@ class Guide:
     # Building Target preparation
     # =====================================
 
+    # The button below the options is grey without a target and shows the character with one, on every option
     @classmethod
     def IsBuildingTargetSelected(cls) -> bool:
-        return not cls.BuildingTarget.NOT_SELECTED.Wait(500)
+        return not cls.BuildingTarget.NOT_SELECTED.Wait(1000)
 
     @classmethod
     def DeselectBuildingTarget(cls):
         Logger.Log("---> DeselectBuildingTarget Start", LogLevel.DEBUG)
         cls.Open()
         cls.ClickOnTab(GuideTab.SURVIVAL_INDEX)
-        cls.ClickOnStageType(SurvivalIndexOption.BUILD_TARGET)
 
         if cls.IsBuildingTargetSelected():
             # 1. Open Character Catalog
@@ -184,7 +186,16 @@ class Guide:
     @classmethod
     def ClickOnStage(cls, selectedTypeID, selectedStageID):
         Logger.Log("---> ClickOnStage Start", LogLevel.DEBUG)
+        clickOnStage = [cls.ENTER_BTN_X, cls.LocateStageButtons(selectedTypeID, selectedStageID)]
 
+        Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.DEBUG)
+        Click(clickOnStage)
+
+        Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
+
+    # Scrolls to the stage and returns the client y of its buttons. Assumes the list is at the top.
+    @classmethod
+    def LocateStageButtons(cls, selectedTypeID, selectedStageID) -> int:
         index = cls.GetButtonIndex(selectedTypeID, selectedStageID)
         # px from one row to the next
         rowPx = Offset.GUIDE_STAGE_BTN_Y_ECHO.Get() if (selectedTypeID == StageType.ECHO_OF_WAR) \
@@ -213,14 +224,8 @@ class Guide:
         if not enterLine:
             cls.AbortStageSelect("ClickOnStage", "stage_select.abort_enter", expectedName)
 
-        # 5. finally enter the stage
         # OCR coordinates are screen-based, Click is client-based
-        clickOnStage = [cls.ENTER_BTN_X, (enterLine.y + (enterLine.h // 2)) - GetGameClientOrigin()[1]]
-
-        Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.DEBUG)
-        Click(clickOnStage)
-
-        Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
+        return (enterLine.y + (enterLine.h // 2)) - GetGameClientOrigin()[1]
 
     # A normalized button index that correctly maps to the GUI button.
     @classmethod

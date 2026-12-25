@@ -40,6 +40,11 @@ class BattlePass:
     OPEN_ATTEMPTS = 3
     INTRO_MS = 30000  # took up to 9 seconds
 
+    # "This Week's Missions", the upper tab on the left of the missions
+    WEEK_MISSIONS = PixelDef("", Position.L, AspectRatio.U, "BattlePass.WEEK_MISSIONS", {
+        Resolution.FHD: [267, 451, Offset.NONE],
+        Resolution.QHD: [356, 601, Offset.NONE],
+    })
     # "This Period's Missions", the lower tab on the left of the missions
     PERIOD_MISSIONS = PixelDef("", Position.L, AspectRatio.U, "BattlePass.PERIOD_MISSIONS", {
         Resolution.FHD: [267, 726, Offset.NONE],
@@ -117,9 +122,10 @@ class BattlePass:
         if missionsTab:
             StatusOverlay.Step(Locale.Get("battlepass.step_missions"))
             Click(cls.MISSIONS_EX, 300)
-            claimed = cls._ClaimMissions(3000)
             # Its mark for new missions only goes away once the tab was opened, so it is always clicked
             Click(cls.PERIOD_MISSIONS, 300)
+            claimed = cls._ClaimMissions(500)
+            Click(cls.WEEK_MISSIONS, 300)
             claimed = cls._ClaimMissions(1000) or claimed
 
         rewardsTab = FindExclamation(cls.REWARDS_EX)

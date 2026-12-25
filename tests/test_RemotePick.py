@@ -61,6 +61,7 @@ def macroRun(dialogs, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+    monkeypatch.setattr(StageSelectModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "PrepareRun",
                         classmethod(lambda cls, typeID, attempts: done.append(("attempts", attempts)) or True))
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
@@ -129,6 +130,7 @@ def test_ARunByHandStillAlertsAndEndsCompleted(dialogs, macroRun, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", lambda: True)
     State.GetInstance().SetStageTypeID(StageType.CALYX_GOLD)
     State.GetInstance().SetStageID(3)
+    State.GetInstance().SetAttempts(25)
     State.GetInstance().SetRuns([240, 10])
     MacroSuites.DoDailiesEnergy()
     assert dialogs == ["show_alert"]

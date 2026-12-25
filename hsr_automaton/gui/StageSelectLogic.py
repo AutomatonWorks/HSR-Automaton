@@ -45,6 +45,10 @@ class StageSelectHooks(StageSelectHooksCore):
     def DefaultAmount(typeID):
         return StageDatabase.GetInstance().GetDefaultEnergy(typeID)
 
+    @staticmethod
+    def OnPicked(reply: dict) -> None:
+        State.GetInstance().SetQuickFarm(GuiBridge.JsonNum(reply, "quickFarm") == 1)
+
     # Apply the picked selection: set state, round the Trailblaze Power to whole attempts and split them into runs,
     # then show the confirm box (the remote pick, preview off, skips it). Returns true on OK, false on Cancel.
     @staticmethod
@@ -84,6 +88,7 @@ def RunRemoteStageSelect(pick: dict) -> bool:
     if unavailable != "":
         raise RuntimeError(f"{StageTypeDatabase.GetInstance().GetNameByID(typeID)}: {unavailable}")
 
+    State.GetInstance().SetQuickFarm(None)
     StageSelectHooks.ProcessSelection(typeID, stageID, amount, preview=False)
     try:
         ActivateGame()
@@ -116,6 +121,8 @@ def ShowConfirmMsgBox() -> bool:
         {"label": "Attempts", "value": str(gameState.GetAttempts())},
         {"label": "Runs", "value": f"{len(runs)} ({runsList})"},
     ]
+    if gameState.GetQuickFarm():
+        rows.append({"label": "Quick Farm", "value": "Enabled"})
     details = {
         "image": image,
         "heading": stageDB.GetNameByID(stageTypeID, stageID),

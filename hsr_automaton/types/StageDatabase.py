@@ -24,6 +24,10 @@ class StageDatabase(StageDatabaseCore):
             return 30
         return 40
 
+    def GetCouponStepByType(self, typeID) -> int:
+        """Quick Farm coupons one attempt costs."""
+        return self.GetEnergyStepByType(typeID) // 10
+
     def GetMaxAttemptsByType(self, typeID) -> int:
         """Most attempts one run takes; a 7th Ornament attempt needs a second run."""
         if typeID in (StageType.CALYX_GOLD, StageType.CALYX_CRIMSON):

@@ -90,7 +90,7 @@ def test_AMenuThatNeverOpensIsNotClaimed(game):
 
 
 @pytest.mark.parametrize(("claimable", "claims"), [([True, True], 2), ([True, False], 1), ([False, False], 0)])
-def test_ThePeriodTabIsAlwaysOpenedWithTheMissions(host, monkeypatch, claimable, claims):
+def test_ThePeriodTabIsAlwaysOpenedBeforeTheWeekIsClaimed(host, monkeypatch, claimable, claims):
     clicks = []
     lists = iter(claimable)
     monkeypatch.setattr(BattlePassModule, "Click", lambda pixel, *_: clicks.append(pixel))
@@ -98,5 +98,6 @@ def test_ThePeriodTabIsAlwaysOpenedWithTheMissions(host, monkeypatch, claimable,
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait",
                         lambda pixel, *_: next(lists) if (pixel is BattlePass.MISSIONS_CLAIM_ALL) else True)
     assert BattlePass._ClaimTabs() is any(claimable)
-    assert clicks.count(BattlePass.PERIOD_MISSIONS) == 1
+    tabs = [pixel for pixel in clicks if (pixel is not BattlePass.MISSIONS_CLAIM_ALL)]
+    assert tabs == [BattlePass.MISSIONS_EX, BattlePass.PERIOD_MISSIONS, BattlePass.WEEK_MISSIONS]
     assert clicks.count(BattlePass.MISSIONS_CLAIM_ALL) == (3 * claims)

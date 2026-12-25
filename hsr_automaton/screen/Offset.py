@@ -20,6 +20,11 @@ class Offset:
         Resolution.FHD: 132,
         Resolution.QHD: 176
     })
+    # The width of one digit in the amounts at the top right
+    AMOUNT_DIGIT = OffsetDef({
+        Resolution.FHD: 13,
+        Resolution.QHD: 17
+    })
     # From one card of Daily Training to the next
     DAILY_CARD = OffsetDef({
         Resolution.FHD: 335,
