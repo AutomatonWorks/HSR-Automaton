@@ -40,7 +40,7 @@ jobs:
             printf '%s\n' "$new" > hsr_automaton/VERSION
           }
 
-          curl -sfL https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json -o "$RUNNER_TEMP/calendar.json"
+          curl -sSfL --retry 5 --retry-delay 5 https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json -o "$RUNNER_TEMP/calendar.json"
           version=$(python -c "import json, sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['version'])" "$RUNNER_TEMP/calendar.json")
           branch="new-stages-$version"
 
