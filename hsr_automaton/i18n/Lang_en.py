@@ -21,6 +21,13 @@ class Lang_en:
         "screen.information": "Information",
         "screen.level_up": "Level Up",
         "screen.enhance_button": "Enhance",
+        "screen.wrong_password": "Account or password error",
+        "screen.version_update": "Version update found",
+        "screen.download_failed": "Resource download failed",
+
+        "login.stopped.wrong_password": "The game refused this account's email or password.",
+        "login.stopped.version_update": "The game has to be updated in its launcher.",
+        "login.stopped.unknown_screen": "The login stopped at an unknown screen: {path}",
 
         # placeholders until the combat lands
         "preset.combat_placeholder": "Combat for: {stage} in {type} is being done.",

@@ -90,14 +90,12 @@ def test_KeybindsTabs(qapp, tmp_path):
     assert labels == ["Macros", "Automaton controls", "Game", "QoL buttons"]
 
 
-def test_KeybindsOfferHsrMacrosAndNoAccountSwitcher(qapp, tmp_path):
+def test_KeybindsOfferHsrMacrosAndTheAccountSwitcher(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "AssignmentHK", "DivergentUniverseHK",
                 "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK",
-                "DoDailiesEnergyPresetHK"):
+                "DoDailiesEnergyPresetHK", "Account0HK", "ExitGameHK", "RelogHK"):
         assert f"HotkeySettings.{key}" in editor._controls
-    for key in ("Account0HK", "ExitGameHK", "RelogHK"):
-        assert f"HotkeySettings.{key}" not in editor._controls
 
 
 def test_PresetStageHotkeyMatchesTheConfDefaultAndRunsThePreset(monkeypatch):

@@ -48,8 +48,8 @@ def test_SkipPickerRunsThePresetStageOnceOneIsSet(suites, skip, typeID, stageID,
     assert suites.ran == expected
 
 
-def test_TheMenuShowsThePresetRowWithoutTheAccountSwitcher(host, monkeypatch):
+def test_TheMenuShowsThePresetRowAndTheAccountSwitcher(host, monkeypatch):
     monkeypatch.setattr(MacroMenuCore, "configBlock", dict)
     payload = MacroMenu._Payload()
     assert payload["preset_row"] is True
-    assert payload["account_switcher"] is False
+    assert payload["account_switcher"] is True
