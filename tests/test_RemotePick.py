@@ -119,7 +119,7 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 
 def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == [*POWER_READ, "ClaimAssignments", "DoDailies", "ClaimAllMail", "ResolveNotices",
+    assert macroRun[:-1] == [*POWER_READ, "DoDailies", "ClaimAssignments", "ClaimAllMail", "ResolveNotices",
                              "DeselectBuildingTarget", (StageType.CALYX_GOLD, 3), ("attempts", 24), "Claim", "error"]
     assert "combat is not automated yet" in macroRun[-1]
     assert dialogs == []

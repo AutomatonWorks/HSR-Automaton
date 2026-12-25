@@ -1,0 +1,68 @@
+"""The guide's tabs and options are clicked once, also when their highlight takes a while to change."""
+
+from threading import Timer
+
+import numpy as np
+import pytest
+
+from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
+from hsr_automaton.ui_navigation.Guide import Guide
+
+SLOWEST_HIGHLIGHT_S = 0.55
+
+
+class _Guide:
+    def __init__(self, show):
+        self.clicks = 0
+        self.onClick = lambda: None
+        self.picture = np.zeros((1440, 3440, 4), dtype=np.uint8)
+        show(self.picture)
+
+    def Paint(self, x, y, colour):
+        value = int(colour, 16)
+        self.picture[y, x, :3] = (value & 255, (value >> 8) & 255, value >> 16)
+
+    def Highlight(self, tab):
+        self.Paint(*Guide._SelectedTab(tab).GetCoords(), "0xE1E1E1")
+
+    def Click(self, *_args, **_kwargs):
+        self.clicks += 1
+        Timer(SLOWEST_HIGHLIGHT_S, self.onClick).start()
+
+
+@pytest.fixture
+def guide(gameScreen, monkeypatch):
+    fake = _Guide(gameScreen)
+    monkeypatch.setattr("automaton_commons.LibCommon.Click", fake.Click)
+    monkeypatch.setattr(Guide, "Open", classmethod(lambda cls: None))
+    return fake
+
+
+def test_ATabIsClickedOnce(guide):
+    guide.onClick = lambda: guide.Highlight(GuideTab.SURVIVAL_INDEX)
+    Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+    assert guide.clicks == 1
+
+
+def test_AnOptionIsClickedOnce(guide):
+    x, y = Guide.SI_OPTION.Get().GetTopLeftCoords()
+    guide.onClick = lambda: guide.Paint(x + 30, y + 30, Guide.BUILD_TARGET_COLOR)
+    Guide.ClickOnStageType(SurvivalIndexOption.BUILD_TARGET)
+    assert guide.clicks == 1
+
+
+@pytest.mark.parametrize(("wasOpen", "clicks"), [(True, 0), (False, 1)])
+def test_OnlyAGuideThatWasOpenKeepsItsSelectedTab(guide, wasOpen, clicks):
+    guide.Highlight(GuideTab.SURVIVAL_INDEX)
+    if wasOpen:
+        guide.Paint(*Guide.IPC_ICON.Get().GetCoords(), "0xB39F6E")
+    Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
+    assert guide.clicks == clicks
+
+
+def test_AnotherTabIsClickedInAnOpenGuide(guide):
+    guide.Paint(*Guide.IPC_ICON.Get().GetCoords(), "0xB39F6E")
+    guide.Highlight(GuideTab.DAILY_TRAINING)
+    guide.onClick = lambda: guide.Highlight(GuideTab.SURVIVAL_INDEX)
+    Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
+    assert guide.clicks == 1

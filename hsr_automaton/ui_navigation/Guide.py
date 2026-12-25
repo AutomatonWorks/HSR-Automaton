@@ -12,7 +12,13 @@ from automaton_commons.screen.capture.LibScreen import (
     Resolution,
 )
 from automaton_commons.screen.input.GameInput import MouseMove
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, OpenByKey, ScreenNavError
+from automaton_commons.screen.navigation.ScreenNav import (
+    SETTLE_MS,
+    BackToScreen,
+    IsInScreen,
+    OpenByKey,
+    ScreenNavError,
+)
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
@@ -69,6 +75,7 @@ class Guide:
     HEADER_PX = 71  # height of a group header
     ENTER_BTN_X = 2509  # x coord for the middle of the "enter" button
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
+    HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
 
     STAGE_LIST_AREA = PixelDef("", Position.C, AspectRatio.U, "Guide.STAGE_LIST_AREA", {
         Resolution.FHD: [1183, 289, 1495, 884, Offset.NONE],
@@ -98,8 +105,21 @@ class Guide:
     @classmethod
     def ClickOnTab(cls, tab):
         Logger.Log(f"+=+=+ ClickOnTab {tab} +=+=+", LogLevel.DEBUG)
-        selectedTab = GridCell(cls.GUIDE_TAB.Get(), tab, 1, Offset.GUIDE_TAB.Get(), 0)
-        ClickUntil(selectedTab, selectedTab, 50, 0, 2000)
+        selectedTab = cls._SelectedTab(tab)
+        ClickUntil(selectedTab, selectedTab, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
+        Sleep(SETTLE_MS)
+
+    @classmethod
+    def _SelectedTab(cls, tab):
+        return GridCell(cls.GUIDE_TAB.Get(), tab, 1, Offset.GUIDE_TAB.Get(), 0)
+
+    # A selected tab is only left alone in a guide that was open before: while it opens, every tab looks selected
+    @classmethod
+    def OpenOnTab(cls, tab):
+        if IsInScreen(cls.IPC_ICON, 50, 10) and IsInScreen(cls._SelectedTab(tab), 50):
+            return
+        cls.Open()
+        cls.ClickOnTab(tab)
 
     # =====================================
     # Option Navigation in SURVIVAL INDEX
@@ -121,7 +141,8 @@ class Guide:
                 cls.ScrollDown(8)
             Sleep(300)
 
-        ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, 50, 0, 2000)
+        ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
+        Sleep(SETTLE_MS)
 
     # =====================================
     # Building Target preparation

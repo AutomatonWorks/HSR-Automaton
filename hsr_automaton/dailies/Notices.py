@@ -246,4 +246,4 @@ class Notice:
             LeaveMenus()
         else: 
             Game.BackToPhone()
-        Logger.Log(" <--- ClaimAllMail End", LogLevel.DEBUG)
+        Logger.Log(" <--- ResolveNotices End", LogLevel.DEBUG)

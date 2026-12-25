@@ -20,6 +20,16 @@ class Offset:
         Resolution.FHD: 132,
         Resolution.QHD: 176
     })
+    # From one card of Daily Training to the next
+    DAILY_CARD = OffsetDef({
+        Resolution.FHD: 335,
+        Resolution.QHD: 447
+    })
+    # From one activity reward of Daily Training to the next
+    DAILY_REWARD = OffsetDef({
+        Resolution.FHD: 243,
+        Resolution.QHD: 325
+    })
     GUIDE_STAGE_BTN_Y = OffsetDef({
         Resolution.FHD: 134,
         Resolution.QHD: 179

@@ -77,14 +77,16 @@ class Game(GameCore):
     # PHONE RELATED STUFF
 
     @classmethod
-    def OpenPhone(cls): 
-        if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 500):
-            OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
-            
+    def OpenPhone(cls):
+        OpenByKey(Key.Phone, Game.Phone.THREE_POINTS_ICON, Game.UI.CHARA_ICON, 5000, 50, 500)
+
     @classmethod
     def BackToPhone(cls):
+        # Esc would open the phone from the open world, although no step needed it
+        if IsInScreen(Game.UI.CHARA_ICON, 25):
+            return
         BackToScreen(Game.Phone.THREE_POINTS_ICON, 6, 2000, 250)
-        
+
     @classmethod
     def PhoneEXChecker(cls):
         Logger.Log("+=+=+ PhoneEXChecker +=+=+", LogLevel.DEBUG)

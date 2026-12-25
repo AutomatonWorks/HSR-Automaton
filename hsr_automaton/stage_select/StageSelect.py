@@ -106,8 +106,7 @@ class StageSelect(StageLoadout):
     def SelectStage(cls, selectedTypeID, selectedStageID):
         Logger.Log("--> SelectStage Start", LogLevel.INFO)
         StatusOverlay.Step(Locale.Get("stage_select.step_selecting"))
-        Guide.Open()
-        Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+        Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
         if selectedTypeID not in _OPTION_OF_TYPE:
             raise RuntimeError(f"StageTypeSelect selectedTypeID: {selectedTypeID} wasn't found")
         Logger.Log("++++ Selecting " + StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID), LogLevel.INFO)

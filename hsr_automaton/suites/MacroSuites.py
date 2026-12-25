@@ -19,6 +19,7 @@ from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
+from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
@@ -81,25 +82,33 @@ class MacroSuites:
         StatusOverlay.Step(Locale.Get("step.handle_context"))
         cls.DoDailies()
 
-    # Chains assignments, mail, notices, Battle Pass and the daily missions, then returns to the game screen.
+    # Daily training with its assignments card, then the rest in one visit to the phone. Ends in the game.
+    @staticmethod
+    def _ClaimGuideAndPhone() -> None:
+        assignmentsOpen = Lock.IsUnlocked(Lock.ASSIGNMENTS)
+        StatusOverlay.Step(Locale.Get("step.dailies"))
+        Dailies.DoDailies(True)
+
+        # Claiming them in the guide took the lock and reported them already
+        if not (assignmentsOpen and Lock.IsLocked(Lock.ASSIGNMENTS)):
+            StatusOverlay.Step(Locale.Get("step.assignments"))
+            Assignments.ClaimAssignments(False)
+        StatusOverlay.Step(Locale.Get("step.mail"))
+        Mail.ClaimAllMail(False)
+        StatusOverlay.Step(Locale.Get("step.notices"))
+        Notice.ResolveNotices()
+
+    # Chains the daily missions, assignments, mail, notices and the Battle Pass, then returns to the game screen.
     @staticmethod
     def DoDailies() -> None:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
 
         try:
-            # Phone related stuff
-            StatusOverlay.Step(Locale.Get("step.assignments"))
-            Assignments.ClaimAssignments(False)
-            StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail(False)
-            StatusOverlay.Step(Locale.Get("step.notices"))
-            Notice.ResolveNotices()
-
-            # Ingame Stuff
+            # The guide only opens from the game, and Handle context starts in any menu
+            BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+            MacroSuites._ClaimGuideAndPhone()
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             BattlePass.Claim()
-            StatusOverlay.Step(Locale.Get("step.dailies"))
-            Dailies.DoDailies()
         except Exception as e:
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)
@@ -196,14 +205,7 @@ class MacroSuites:
                 GlobalReport.SetHeader(Report.CombatHeader())
 
                 # Pre Combat
-                StatusOverlay.Step(Locale.Get("step.assignments"))
-                Assignments.ClaimAssignments()
-                StatusOverlay.Step(Locale.Get("step.dailies"))
-                Dailies.DoDailies()
-                StatusOverlay.Step(Locale.Get("step.mail"))
-                Mail.ClaimAllMail()
-                StatusOverlay.Step(Locale.Get("step.notices"))
-                Notice.ResolveNotices()
+                cls._ClaimGuideAndPhone()
 
                 # Combat
                 StatusOverlay.Step(Locale.Get("step.combat"))

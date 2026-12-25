@@ -45,9 +45,13 @@ def screen(host, monkeypatch):
             monkeypatch.setattr(module, name, lambda *args, **kwargs: None, raising=False)
         monkeypatch.setattr(module, "IsInScreen", fake.Shows)
         monkeypatch.setattr(module, "FindExclamation", fake.HasDot, raising=False)
+    # claiming an activity reward takes its mark away
+    monkeypatch.setattr(DailiesModule, "Click", lambda pixel, *_: fake.dots.difference_update(
+        {pixel, DailiesModule.Dailies.REWARDS_EX}))
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait", lambda *args, **kwargs: fake.Shows(*args))
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Click", lambda *args, **kwargs: None)
     monkeypatch.setattr(Game, "EscapeRewardScreen", classmethod(lambda cls: None))
+    monkeypatch.setattr(BattlePassModule.BattlePass, "Open", classmethod(lambda cls: True))
     monkeypatch.setattr(DailiesModule.Guide, "Open", classmethod(lambda cls: None))
     monkeypatch.setattr(DailiesModule.Guide, "ClickOnTab", classmethod(lambda cls, tab: None))
     for checker in ("PhoneEXChecker", "AssignmentsEXChecker", "MailEXChecker", "NoticeEXChecker",
@@ -116,7 +120,7 @@ GUIDE_DOT = "GuideEXChecker"
     ({IN_GAME}, set(), True, LOCKED),
     (set(), set(), True, LOCKED),
     ({IN_GAME, CLAIM}, {GUIDE_DOT}, False, DONE),
-    ({IN_GAME, COMPLETED}, {GUIDE_DOT, COMPLETED_EX}, False, DONE),
+    ({IN_GAME, COMPLETED}, {GUIDE_DOT, COMPLETED_EX, DailiesModule.Dailies.REWARDS_EX}, False, DONE),
     ({IN_GAME, COMPLETED}, {GUIDE_DOT}, False, LOCKED),
     ({IN_GAME}, {GUIDE_DOT}, False, NOTHING),
 ])

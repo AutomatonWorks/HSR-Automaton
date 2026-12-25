@@ -1,0 +1,134 @@
+"""Assignments, mail and notices share one visit to the phone, against a phone that opens and closes with Esc."""
+
+import pytest
+
+from hsr_automaton.dailies import Assignments as AssignmentsModule
+from hsr_automaton.dailies import Mail as MailModule
+from hsr_automaton.dailies import Notices as NoticesModule
+from hsr_automaton.dailies.Dailies import Dailies
+from hsr_automaton.suites.MacroSuites import MacroSuites
+from hsr_automaton.ui_navigation import Game as GameModule
+from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.reporting.Report import GlobalReport
+
+Assignments = AssignmentsModule.Assignments
+Mail = MailModule.Mail
+Notice = NoticesModule.Notice
+
+WINDOWS = {
+    Game.Phone.ASSIGNMENTS_EX: Assignments.CLAIM_ALL,
+    Game.Phone.MAIL_EX: Mail.CLAIM_ALL,
+    Game.Phone.NOTICE_EX: Notice.BACKGROUND,
+}
+
+
+class _Phone:
+    """`marks` are the marked icons in the phone; `iconLit` is the mark on the phone icon in the open world."""
+
+    def __init__(self):
+        self.screen = Game.UI.CHARA_ICON
+        self.marks = set()
+        self.iconLit = True
+        self.opened = 0
+        self.claimed = []
+
+    def Wait(self, pixel, *_args, **_kwargs):
+        return pixel is self.screen
+
+    def HasMark(self, pixel, *_args, **_kwargs):
+        if pixel is Game.UI.PHONE_EX:
+            return (self.screen is Game.UI.CHARA_ICON) and self.iconLit
+        return (self.screen is Game.Phone.THREE_POINTS_ICON) and (pixel in self.marks)
+
+    def Click(self, pixel, *_args, **_kwargs):
+        if pixel in WINDOWS:
+            assert self.screen is Game.Phone.THREE_POINTS_ICON
+            self.marks.discard(pixel)
+            self.screen = WINDOWS[pixel]
+        elif pixel is self.screen:
+            self.claimed.append(pixel)
+
+    def Esc(self, _key):
+        if self.screen is Game.UI.CHARA_ICON:
+            self.opened += 1
+            self.screen = Game.Phone.THREE_POINTS_ICON
+        elif self.screen is Game.Phone.THREE_POINTS_ICON:
+            self.screen = Game.UI.CHARA_ICON
+        else:
+            self.screen = Game.Phone.THREE_POINTS_ICON
+
+
+@pytest.fixture
+def phone(host, monkeypatch):
+    fake = _Phone()
+    GlobalReport.Clear()
+    monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait",
+                        lambda pixel, *args, **kwargs: fake.Wait(pixel, *args, **kwargs))
+    monkeypatch.setattr("automaton_commons.LibCommon.SendKey", fake.Esc)
+    monkeypatch.setattr("yorha.Navigation.Sleep", lambda _ms: None)
+    monkeypatch.setattr(GameModule, "FindExclamation", fake.HasMark)
+    for module in (GameModule, AssignmentsModule, MailModule, NoticesModule):
+        monkeypatch.setattr(module, "Click", fake.Click)
+    monkeypatch.setattr(NoticesModule, "Sleep", lambda _ms: None)
+    monkeypatch.setattr(Notice, "_ResolveTab", classmethod(lambda cls, tab: fake.claimed.append(tab) or True))
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: None))
+    yield fake
+    GlobalReport.Clear()
+
+
+def _Report():
+    return [(item["name"], item["status"], item["detail"]) for item in GlobalReport.message]
+
+
+NOTHING = [(name, "nothing", "nothing to claim") for name in ("Assignments", "Mail", "Notices")]
+
+
+def test_ALitIconWithNothingMarkedOpensThePhoneOnce(phone):
+    MacroSuites._ClaimGuideAndPhone()
+    assert phone.opened == 1
+    assert phone.claimed == []
+    assert phone.screen is Game.UI.CHARA_ICON
+    assert _Report() == NOTHING
+
+
+def test_AnIconWithoutAMarkLeavesThePhoneClosed(phone):
+    phone.iconLit = False
+    MacroSuites._ClaimGuideAndPhone()
+    assert phone.opened == 0
+    assert _Report() == NOTHING
+
+
+def test_LockedAssignmentsDoNotOpenThePhoneEither(phone):
+    phone.iconLit = False
+    Lock.UpdateLock(Lock.ASSIGNMENTS)
+    MacroSuites._ClaimGuideAndPhone()
+    assert phone.opened == 0
+    assert _Report() == [("Assignments", "locked", "already claimed"), *NOTHING[1:]]
+
+
+def test_EverythingMarkedIsClaimedInOneVisit(phone):
+    phone.marks = set(WINDOWS)
+    MacroSuites._ClaimGuideAndPhone()
+    assert phone.opened == 1
+    assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, Notice.NOTICES_TAB, Notice.NEWS_TAB]
+    assert phone.screen is Game.UI.CHARA_ICON
+    assert _Report() == [(name, "done", "") for name in ("Assignments", "Mail", "Notices")]
+
+
+def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch):
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: Lock.UpdateLock(Lock.ASSIGNMENTS)))
+    MacroSuites._ClaimGuideAndPhone()
+    assert _Report() == NOTHING[1:]
+
+
+def test_AssignmentsAreClaimedOnceADay(phone):
+    phone.marks = {Game.Phone.ASSIGNMENTS_EX}
+    Assignments.ClaimAssignments()
+    assert Lock.IsLocked(Lock.ASSIGNMENTS)
+
+    phone.marks = {Game.Phone.ASSIGNMENTS_EX}
+    Assignments.ClaimAssignments()
+    assert not Assignments.IsDue()
+    assert phone.claimed == [Assignments.CLAIM_ALL]
+    assert [status for _name, status, _detail in _Report()] == ["done", "locked"]
