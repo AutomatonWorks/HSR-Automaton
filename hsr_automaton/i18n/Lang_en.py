@@ -127,6 +127,7 @@ class Lang_en:
 
         "gui.macro.title": "HSR Automaton | Macro menu",
         "gui.macro.heading": "Macro menu",
+        "gui.macro.account_switcher": "Account switcher",
         "gui.macro.help_button": "HELP",
         "gui.macro.help.window_title": "Help",
         "gui.macro.help.title": "HSR - Macro Interface Help",
