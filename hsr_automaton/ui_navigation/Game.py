@@ -116,14 +116,14 @@ class Game(GameCore):
 
     @classmethod
     def BattlePassIconPositionChecker(cls) -> bool:
-        Logger.Log("+=+=+ Checking BattlePassIconPositionChecker +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ Checking BattlePassIconPositionChecker +=+=+", LogLevel.VERBOSE)
         return not cls.UI.EVENTS_ICON.Wait(100)
 
     @classmethod
     def BattlePassEXChecker(cls):
         Logger.Log("+=+=+ BattlePassEXChecker +=+=+", LogLevel.DEBUG)
         if cls.BattlePassIconPositionChecker():
-            Logger.Log("BattlePass in normal Position.", LogLevel.DEBUG)
+            Logger.Log("BattlePass in normal Position.", LogLevel.VERBOSE)
             return FindExclamation(cls.UI.BP_EX)
         Logger.Log("No Battlepass currently available.", LogLevel.WARN)
         return None

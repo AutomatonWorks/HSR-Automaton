@@ -50,7 +50,7 @@ class PowerCheck:
     @classmethod
     def ReadPower(cls):
         """The current power as an int, None when unread."""
-        Logger.Log("+=+=+ ReadPower +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ ReadPower +=+=+", LogLevel.VERBOSE)
         # No leftmost-number fallback like ZZZ has: a lost slash merges both numbers ("208300"),
         # so a guess would be wrong without any sign of it.
         return cls._ReadCurrent(cls.POWER_PATTERN, "Power")
@@ -58,13 +58,13 @@ class PowerCheck:
     @classmethod
     def ReadImmersifiers(cls) -> int:
         """The current Immersifiers, 0 when unread. Only Build Target and Ornament Extraction show them."""
-        Logger.Log("+=+=+ ReadImmersifiers +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ ReadImmersifiers +=+=+", LogLevel.VERBOSE)
         return cls._ReadCurrent(cls.IMMERSIFIER_PATTERN, "Immersifiers") or 0
 
     @classmethod
     def ReadCoupons(cls, power=None):
         """The current Quick Farm coupons as an int, None when unread. They move right when the power is short."""
-        Logger.Log("+=+=+ ReadCoupons +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ ReadCoupons +=+=+", LogLevel.VERBOSE)
         missingDigits = 0 if (power is None) else (cls.COUPON_POWER_DIGITS - len(str(power)))
         shift = missingDigits * Offset.AMOUNT_DIGIT.Get()
         coupons = cls._VoteCoupons((cls.COUPON_AREA, cls.COUPON_AREA_LOW), shift)
@@ -77,7 +77,7 @@ class PowerCheck:
     @classmethod
     def _VoteCoupons(cls, areaDefs, shift):
         votes = Counter(count for areaDef in areaDefs for count in cls._CouponReads(areaDef, shift))
-        Logger.Log(f">>> Coupons votes: {dict(votes)}", LogLevel.DEBUG)
+        Logger.Log(f">>> Coupons votes: {dict(votes)}", LogLevel.VERBOSE)
         best = votes.most_common(2)
         if (not best) or (best[0][1] < cls.COUPON_MIN_VOTES):
             return None
@@ -114,12 +114,12 @@ class PowerCheck:
         y = c1[1]
         w = c2[0] - c1[0]
         h = c2[1] - c1[1]
-        Logger.Log(f">>> {name} OCR band: [{x},{y}] {w}x{h}", LogLevel.DEBUG)
+        Logger.Log(f">>> {name} OCR band: [{x},{y}] {w}x{h}", LogLevel.VERBOSE)
         # LibOCR.Highlight(x, y, w, h, 250, "Red", 1)
 
         result = LibOCR.Scan(x, y, w, h, pattern, cls.POWER_TRANSFORMS)
         if result:
-            Logger.Log(f">>> {name} OCR raw: '{result.text}'", LogLevel.DEBUG)
+            Logger.Log(f">>> {name} OCR raw: '{result.text}'", LogLevel.VERBOSE)
             m = re.search(pattern, result.text)
             if m:
                 current = int(m.group(1))

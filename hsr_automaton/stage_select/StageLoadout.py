@@ -167,7 +167,7 @@ class StageLoadout:
                                  pattern, cls.COUNT_TRANSFORMS)
             count = re.search(pattern, result.text) if result else None
             if count:
-                Logger.Log(f"Attempts read: {count.group(1)}", LogLevel.DEBUG)
+                Logger.Log(f"Attempts read: {count.group(1)}", LogLevel.VERBOSE)
                 return int(count.group(1))
             Sleep(250)
         raise RuntimeError("The attempts of the stage could not be read.")

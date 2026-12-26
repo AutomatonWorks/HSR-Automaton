@@ -136,7 +136,7 @@ class Guide:
         Logger.Log("---> ClickOnStage Start", LogLevel.DEBUG)
         clickOnStage = [cls.ENTER_BTN_X, cls.LocateStageButtons(selectedTypeID, selectedStageID)]
 
-        Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.DEBUG)
+        Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.VERBOSE)
         Click(clickOnStage)
 
         Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
@@ -178,7 +178,7 @@ class Guide:
     # A normalized button index that correctly maps to the GUI button.
     @classmethod
     def GetButtonIndex(cls, selectedTypeID, selectedStageID=0) -> int:
-        Logger.Log("+=+=+ GetButtonIndex +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ GetButtonIndex +=+=+", LogLevel.VERBOSE)
         if selectedTypeID in (StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD, StageType.CAVERN_OF_CORROSION,
                               StageType.ECHO_OF_WAR):
             return StageDatabase.GetInstance().GetOrderedIndexByID(selectedTypeID, selectedStageID)
@@ -256,10 +256,10 @@ class Guide:
         for index in range(1, attempts + 1):
             line = cls._LocateRowByLocation(x, y, w, h, expectedName, expectedLocation)
             if line:
-                Logger.Log(f"Matched at [{line.x}, {line.y}]", LogLevel.DEBUG)
+                Logger.Log(f"Matched at [{line.x}, {line.y}]", LogLevel.VERBOSE)
                 return line
             if index < attempts:
-                Logger.Log("No match yet, retrying after a short settle.", LogLevel.DEBUG)
+                Logger.Log("No match yet, retrying after a short settle.", LogLevel.VERBOSE)
                 Sleep(500)
         return False
 
@@ -292,7 +292,7 @@ class Guide:
 
         goLine = LibOCR.LocateLine(x, y, w, h, Locale.Get("ocr.guide_enter"))
         if goLine:
-            Logger.Log(f"Enter button at y={goLine.y}", LogLevel.DEBUG)
+            Logger.Log(f"Enter button at y={goLine.y}", LogLevel.VERBOSE)
         return goLine
 
     # Group headers at or above the row at this ordered index. 0 for types without groups.
@@ -315,7 +315,7 @@ class Guide:
     # Assumes the list is at the top. Returns the notches scrolled.
     @classmethod
     def ScrollStageList(cls, typeID, index, rowPx) -> int:
-        Logger.Log("+=+=+ ScrollStageList +=+=+", LogLevel.DEBUG)
+        Logger.Log("+=+=+ ScrollStageList +=+=+", LogLevel.VERBOSE)
         notches = cls.ScrollNotches(typeID, index, rowPx)
         cls.ScrollDown(notches)
         Sleep(500)
@@ -347,5 +347,5 @@ class Guide:
         notches = round(scrollPx / cls.NOTCH_PX)
 
         Logger.Log(f"index={index} rowPx={rowPx} areaH={areaH} rowTop={rowTop} listH={listH} scrollPx={scrollPx} "
-                   f"notches={notches}", LogLevel.DEBUG)
+                   f"notches={notches}", LogLevel.VERBOSE)
         return notches
