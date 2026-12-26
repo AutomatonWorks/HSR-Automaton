@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
+from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Guide import Guide
 
 SLOWEST_HIGHLIGHT_S = 0.55
@@ -69,14 +70,14 @@ def test_AnotherTabIsClickedInAnOpenGuide(guide):
 
 
 def test_WithoutABuildingTargetOnlyTheTabIsClicked(guide):
-    guide.Paint(*Guide.BuildingTarget.NOT_SELECTED.Get().GetCoords(), "0xA6A6A6")
+    guide.Paint(*BuildingTarget.NOT_SELECTED.Get().GetCoords(), "0xA6A6A6")
     guide.onClick = lambda: guide.Highlight(GuideTab.SURVIVAL_INDEX)
-    Guide.DeselectBuildingTarget()
+    BuildingTarget.Deselect()
     assert guide.clicks == 1
 
 
 # the button's pixel in captures with a character set
 @pytest.mark.parametrize("portrait", ["0x302A31", "0x27322F", "0xD1DCF8", "0x95A0EE"])
 def test_ACharacterOnTheButtonIsABuildingTarget(guide, portrait):
-    guide.Paint(*Guide.BuildingTarget.NOT_SELECTED.Get().GetCoords(), portrait)
-    assert Guide.IsBuildingTargetSelected()
+    guide.Paint(*BuildingTarget.NOT_SELECTED.Get().GetCoords(), portrait)
+    assert BuildingTarget.IsSelected()

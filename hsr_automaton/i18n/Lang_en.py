@@ -3,6 +3,8 @@ class Lang_en:
         "ocr.guide_enter": "Enter",
         "ocr.attempts": "Attempts",
         "ocr.no_save_file": "Please obtain Save File First",
+        "ocr.build_target_current": "Current build target set as {name}",
+        "ocr.build_target_set": "Set {name} as the build target",
 
         # Dailies
         "dailies.login": "Log in to the",
@@ -59,6 +61,7 @@ class Lang_en:
         "step.dailies": "Dailies",
         "step.picking_stage": "Picking stage",
         "step.combat": "Combat",
+        "step.building_target": "Building target",
         "step.back_to_game": "Back to the game",
         "step.handle_context": "Handling the current screen",
 

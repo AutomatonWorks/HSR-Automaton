@@ -21,7 +21,7 @@ from automaton_commons.screen.navigation.ScreenNav import (
 )
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
+from hsr_automaton.Constants import SurvivalIndexOption
 from hsr_automaton.i18n.Lang_en import Lang_en
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -48,26 +48,6 @@ class Guide:
     })
     # Unique Color for the SI Option Build Target
     BUILD_TARGET_COLOR = "0xFFE5A6" 
-
-
-    # Guide Building Target
-    class BuildingTarget:
-        NOT_SELECTED = PixelDef("0xA6A6A6", Position.C, AspectRatio.U, "BuildingTarget.NOT_SELECTED", {
-            Resolution.FHD: [607, 917, Offset.NONE],
-            Resolution.QHD: [822, 1222, Offset.NONE],
-        })
-        CHARACTER_CATALOG = PixelDef("0xABABAB", Position.C, AspectRatio.U, "BuildingTarget.CHARACTER_CATALOG", {
-            Resolution.FHD: [914, 212, Offset.NONE],
-            Resolution.QHD: [1232, 283, Offset.NONE],
-        })
-        TARGETED = PixelDef("0xFFC759", Position.C, AspectRatio.U, "BuildingTarget.TARGETED", {
-            Resolution.FHD: [672, 267, 1159, 924, Offset.NONE],
-            Resolution.QHD: [909, 356, 1558, 1232, Offset.NONE],
-        })
-        CANCEL = PixelDef("0xEB4D3D", Position.C, AspectRatio.U, "BuildingTarget.CANCEL", {
-            Resolution.FHD: [1190, 814, 1219, 836, Offset.NONE],
-            Resolution.QHD: [1600, 1085, 1638, 1115, Offset.NONE],
-        })
 
     # Guide Stage Navigation
     NOTCH_PX = 42  # px the list moves per wheel notch (up/down)
@@ -145,38 +125,6 @@ class Guide:
 
         ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
         Sleep(SETTLE_MS)
-
-    # =====================================
-    # Building Target preparation
-    # =====================================
-
-    # The button below the options is grey without a target and shows the character with one, on every option
-    @classmethod
-    def IsBuildingTargetSelected(cls) -> bool:
-        return not cls.BuildingTarget.NOT_SELECTED.Wait(1000)
-
-    @classmethod
-    def DeselectBuildingTarget(cls):
-        Logger.Log("---> DeselectBuildingTarget Start", LogLevel.DEBUG)
-        cls.Open()
-        cls.ClickOnTab(GuideTab.SURVIVAL_INDEX)
-
-        if cls.IsBuildingTargetSelected():
-            # 1. Open Character Catalog
-            Click(cls.BuildingTarget.NOT_SELECTED)
-            cls.BuildingTarget.CHARACTER_CATALOG.Wait(1000)
-
-            # 2. Select the targeted character and cancel goal
-            cls.BuildingTarget.TARGETED.Click(1000)
-            cls.BuildingTarget.CANCEL.Click(1000)
-
-            # 3. Finally recheck to make sure
-            if cls.IsBuildingTargetSelected():
-                raise RuntimeError("Building Target couldnt be deselected properly.")
-            Logger.Log("Building Target was deselected.", LogLevel.INFO)
-        else:
-            Logger.Log("Building Target was already deselected.", LogLevel.INFO)
-        Logger.Log("<--- DeselectBuildingTarget End", LogLevel.DEBUG)
 
     # =======================================
     # Stage Navigation within Survival Index

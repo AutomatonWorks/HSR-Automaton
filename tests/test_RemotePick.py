@@ -55,7 +55,8 @@ def macroRun(dialogs, monkeypatch):
     for owner, name in ((MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Dailies, "DoDailies"),
                         (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.Notice, "ResolveNotices"),
                         (MacroSuitesModule.BattlePass, "Claim"),
-                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
+                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.BuildingTarget, "Deselect"),
+                        (MacroSuitesModule.BuildingTarget, "Restore"),
                         (MacroSuitesModule.PowerCheck, "ReadPower")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
     monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: done.append(("tab", tab)))
@@ -121,7 +122,7 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 def test_ARemoteRunEntersTheStageAndEndsAsAnErrorBecauseNothingWasFarmed(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
     assert macroRun[:-1] == [*POWER_READ, "DoDailies", "ClaimAssignments", "ClaimAllMail", "ResolveNotices",
-                             "DeselectBuildingTarget", (StageType.CALYX_GOLD, 3), ("attempts", 24), "Claim", "error"]
+                             "Deselect", (StageType.CALYX_GOLD, 3), ("attempts", 24), "Restore", "Claim", "error"]
     assert "combat is not automated yet" in macroRun[-1]
     assert dialogs == []
 
@@ -150,6 +151,6 @@ def test_AStageThatCannotRunIsReportedAndTheRestStillHappens(dialogs, macroRun, 
 def test_EchoOfWarOnItsWeeklyLimitEndsAsAnErrorBeforeAnyStep(dialogs, macroRun, monkeypatch):
     monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ == Lock.ECHO_OF_WAR))
     _RunAs({"typeId": StageType.ECHO_OF_WAR, "stageId": 1, "amount": 90}, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == [*POWER_READ, "error"]
+    assert macroRun[:-1] == [*POWER_READ, "Restore", "error"]
     assert "Echo of War: Weekly Limit Reached" in macroRun[-1]
     assert dialogs == []

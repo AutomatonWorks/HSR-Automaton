@@ -16,6 +16,7 @@ from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
@@ -29,6 +30,18 @@ def _BackToGame() -> None:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
     except ScreenNavError as navErr:
         GlobalReport.AddError(navErr)
+
+
+# Also after a failed combat, else the account loses its target. Ends in the game.
+def _RestoreBuildingTarget() -> None:
+    try:
+        StatusOverlay.Step(Locale.Get("step.building_target"))
+        BuildingTarget.Restore()
+    except Exception as e:
+        Logger.Log(str(e), LogLevel.ERROR)
+        Logger.Log(traceback.format_exc(), LogLevel.ERROR)
+        GlobalReport.AddError(e)
+    _BackToGame()
 
 
 class MacroSuites:
@@ -142,7 +155,7 @@ class MacroSuites:
 
             # Combat
             StatusOverlay.Step(Locale.Get("step.combat"))
-            Guide.DeselectBuildingTarget()
+            BuildingTarget.Deselect()
             StageSelect.OrchestratorUntilExhausted()
         except Exception as e:
             Logger.Log(str(e), LogLevel.ERROR)
@@ -150,6 +163,7 @@ class MacroSuites:
             GlobalReport.AddError(e)
         finally:
             _BackToGame()
+            _RestoreBuildingTarget()
             GlobalReport.AddItem("info", Report.MACRO, macroDetail)
             if withEndScreen:
                 Game.EndScreen()
@@ -206,11 +220,12 @@ class MacroSuites:
 
                 # Combat
                 StatusOverlay.Step(Locale.Get("step.combat"))
-                Guide.DeselectBuildingTarget()
+                BuildingTarget.Deselect()
                 StageSelect.Orchestrator()
                 BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
 
                 # Post Combat
+                _RestoreBuildingTarget()
                 StatusOverlay.Step(Locale.Get("step.battle_pass"))
                 BattlePass.Claim()
 
@@ -227,6 +242,7 @@ class MacroSuites:
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)
             _BackToGame()
+            _RestoreBuildingTarget()
             Game.EndScreen("error")
             GlobalReport.AddError(e)
             GlobalReport.EndReport()

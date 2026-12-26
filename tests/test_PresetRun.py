@@ -9,6 +9,7 @@ from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation import Guide as GuideModule
+from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
@@ -20,7 +21,8 @@ def steps(stageDB, monkeypatch):
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(MacroSuitesModule, "PresetStageIDs", lambda: [StageType.CALYX_GOLD, 3])
     monkeypatch.setattr(MacroSuites, "DoDailies", staticmethod(lambda: done.append("dailies")))
-    monkeypatch.setattr(Guide, "DeselectBuildingTarget", classmethod(lambda cls: done.append("deselect target")))
+    monkeypatch.setattr(BuildingTarget, "Deselect", classmethod(lambda cls: done.append("deselect target")))
+    monkeypatch.setattr(BuildingTarget, "Restore", classmethod(lambda cls: done.append("restore target")))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
@@ -57,8 +59,9 @@ def Items(status):
     return [entry for entry in GlobalReport.message if entry["status"] == status]
 
 
-TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("attempts", 24), "alert", "back to game"]
-FAILED_TRAVEL = ["dailies", "deselect target", "back to game"]
+BACK = ["back to game", "restore target", "back to game"]
+TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("attempts", 24), "alert", *BACK]
+FAILED_TRAVEL = ["dailies", "deselect target", *BACK]
 
 
 def test_ThePresetRunTravelsToItsStageAfterTheDailies(steps):
@@ -72,6 +75,16 @@ def test_AStageThatCannotBeReachedIsReportedBackInTheGame(steps, monkeypatch):
     assert MacroSuites.DoDailiesEnergyPreset()
     assert steps == [*FAILED_TRAVEL, "end screen: error", "report"]
     assert [item["name"] for item in Items("error")] == ["not found"]
+
+
+def test_ATargetThatCannotBeRestoredIsReported(steps, monkeypatch):
+    def Fail(cls):
+        raise RuntimeError("no portrait")
+
+    monkeypatch.setattr(BuildingTarget, "Restore", classmethod(Fail))
+    assert MacroSuites.DoDailiesEnergyPreset()
+    assert steps[-3:] == ["back to game", "end screen: error", "report"]
+    assert [item["name"] for item in Items("error")] == ["no portrait"]
 
 
 def test_ARemoteRunEndsAsAnErrorWithThePlaceholderInItsReport(steps, monkeypatch):

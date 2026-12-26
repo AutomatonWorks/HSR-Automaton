@@ -20,6 +20,33 @@ class Offset:
         Resolution.FHD: 132,
         Resolution.QHD: 176
     })
+    # From one column of the Character Catalog to the next
+    CATALOG_COLUMN = OffsetDef({
+        Resolution.FHD: 148,
+        Resolution.QHD: 197
+    })
+    # The round pin on the building target's card
+    TARGET_PIN = OffsetDef({
+        Resolution.FHD: 30,
+        Resolution.QHD: 40
+    })
+    # From the middle of that pin to the part of the portrait that no badge covers
+    PORTRAIT_LEFT = OffsetDef({
+        Resolution.FHD: 100,
+        Resolution.QHD: 133
+    })
+    PORTRAIT_TOP = OffsetDef({
+        Resolution.FHD: 49,
+        Resolution.QHD: 65
+    })
+    PORTRAIT_W = OffsetDef({
+        Resolution.FHD: 83,
+        Resolution.QHD: 110
+    })
+    PORTRAIT_H = OffsetDef({
+        Resolution.FHD: 59,
+        Resolution.QHD: 78
+    })
     # The width of one digit in the amounts at the top right
     AMOUNT_DIGIT = OffsetDef({
         Resolution.FHD: 13,

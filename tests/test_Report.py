@@ -176,7 +176,8 @@ def endReports(monkeypatch):
 def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", lambda: True)
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
-    for owner, name in ((MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.Guide, "DeselectBuildingTarget"),
+    for owner, name in ((MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.BuildingTarget, "Deselect"),
+                        (MacroSuitesModule.BuildingTarget, "Restore"),
                         (MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Mail, "ClaimAllMail"),
                         (MacroSuitesModule.Notice, "ResolveNotices"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
