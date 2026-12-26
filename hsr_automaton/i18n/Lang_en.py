@@ -218,7 +218,7 @@ class Lang_en:
         "gui.general_settings.active_account.label": "Active account",
         "gui.general_settings.active_account.help": "Which account the automaton runs as. Each account has its own server (set it under Account settings).\nThe account switcher hotkeys also change this.",
         "gui.general_settings.section_event_reminders": "Event reminders",
-        "gui.general_settings.pre_combat_reminder.label": "Pre-combat event reminder",
+        "gui.general_settings.pre_combat_reminder.label": "Pre-combat reminder",
         "gui.general_settings.pre_combat_reminder.help": "A reminder for various important Events, shown before you select a stage in the GUI.\nEvent dates come from the published calendar.",
 
         "gui.account_settings.group.account": "Account",
