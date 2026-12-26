@@ -23,13 +23,9 @@ class StageTypeDatabase(StageTypeDatabaseCore):
         """True when the game lets coupons replace this type's fights."""
         return self.GetById(typeID).quickFarm
 
-    # The picker's toggle starts on while there may be coupons to use this week.
+    # The picker's toggle always starts off: CouponPlan takes on as the user's choice.
     def ExtraJson(self, typeEntry) -> dict:
-        from hsr_automaton.utils.locks.Lock import Lock
-
-        if not typeEntry.quickFarm:
-            return {}
-        return {"quickFarm": 1, "quickFarmOn": 1 if Lock.IsUnlocked(Lock.COUPONS) else 0}
+        return {"quickFarm": 1, "quickFarmOn": 0} if typeEntry.quickFarm else {}
 
     # =========================
     # Data load

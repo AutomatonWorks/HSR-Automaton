@@ -14,10 +14,9 @@ class CouponPlan:
 
     # choice: the picker's toggle, None when nobody was asked and the week's lock decides
     def __init__(self, choice=None) -> None:
-        isWeekLocked = Lock.IsLocked(Lock.COUPONS)
-        self.isWanted = (not isWeekLocked) if (choice is None) else choice
-        # Only a locked week tells a choice from the toggle's own start: no rules then, and the lock stays as it is
-        self.isManual = bool(choice) and isWeekLocked
+        self.isWanted = (not Lock.IsLocked(Lock.COUPONS)) if (choice is None) else choice
+        # The toggle starts off, so on is the user's choice: no rules then, and the lock stays as it is
+        self.isManual = bool(choice)
 
     # The attempts these coupons may pay for. Locks the week once that is none.
     def Attempts(self, coupons, couponStep) -> int:

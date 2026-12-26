@@ -135,12 +135,14 @@ def test_ARunThatIgnoresTheLocksStillGoesOnMidWeek(openGame, monkeypatch):
 @pytest.mark.parametrize(("coupons", "farms", "report"), [
     (850, [5], "5 attempts, 5 coupons, 845 left"), (702, [5], "5 attempts, 5 coupons, 697 left"),
     (3, [3], "3 attempts, 3 coupons, 0 left"), (0, [], "no coupons used, 0 left")])
-def test_SwitchedOnInALockedWeekItIgnoresTheReserve(openGame, coupons, farms, report):
+@pytest.mark.parametrize("isLocked", [True, False])
+def test_SwitchedOnItIgnoresTheReserveAndTheLock(openGame, isLocked, coupons, farms, report):
     game = openGame(StageType.CALYX_GOLD, coupons, 300)
-    Lock.UpdateLock(Lock.COUPONS)
+    if isLocked:
+        Lock.UpdateLock(Lock.COUPONS)
     QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan(True), 5)
     assert game.farms == farms
-    assert Lock.IsHeld(Lock.COUPONS)
+    assert Lock.IsHeld(Lock.COUPONS) == isLocked
     assert not Lock.IsHeld(Lock.COUPONS_IN_USE)
     assert report in GlobalReport.Dump()
 
@@ -266,14 +268,20 @@ def test_TheLockDecidesUnlessThePickerWasAsked(stageDB):
     wanted = [stageType.id for stageType in typeDB.GetAll() if typeDB.AllowsQuickFarm(stageType.id)]
     assert wanted == [StageType.CALYX_GOLD, StageType.CALYX_CRIMSON, StageType.STAGNANT_SHADOW]
     assert CouponPlan().isWanted
+    assert not CouponPlan().isManual
     assert not CouponPlan(False).isWanted
-    assert not CouponPlan(True).isManual
-    assert typeDB.ExtraJson(typeDB.GetById(StageType.CALYX_GOLD)) == {"quickFarm": 1, "quickFarmOn": 1}
+    assert CouponPlan(True).isManual
 
     Lock.UpdateLock(Lock.COUPONS)
     assert not CouponPlan().isWanted
+    assert not CouponPlan(False).isWanted
     assert CouponPlan(True).isWanted
     assert CouponPlan(True).isManual
+
+
+def test_ThePickersToggleStartsOff(stageDB):
+    typeDB = StageTypeDatabase.GetInstance()
+    assert Lock.IsUnlocked(Lock.COUPONS)
     assert typeDB.ExtraJson(typeDB.GetById(StageType.CALYX_GOLD)) == {"quickFarm": 1, "quickFarmOn": 0}
     assert typeDB.ExtraJson(typeDB.GetById(StageType.CAVERN_OF_CORROSION)) == {}
 
@@ -356,8 +364,7 @@ def test_TheCouponsAreUsedFromTheStagesRowAndTheGuideIsLeft(stageDB, monkeypatch
     done.clear()
     assert StageSelect.RunQuickFarm(StageType.CAVERN_OF_CORROSION, 1, 7, True) == (0, False)
     assert done == []
-    # only a locked week makes the toggle a manual one
+    # switched on in the picker, or off
     StageSelect.RunQuickFarm(StageType.CALYX_CRIMSON, 3, 7, True)
-    Lock.UpdateLock(Lock.COUPONS)
-    StageSelect.RunQuickFarm(StageType.CALYX_CRIMSON, 3, 7, True)
-    assert [step[3] for step in done if (len(step) == 4)] == [False, True]
+    assert StageSelect.RunQuickFarm(StageType.CALYX_CRIMSON, 3, 7, False) == (0, False)
+    assert [step[3] for step in done if (len(step) == 4)] == [True]
