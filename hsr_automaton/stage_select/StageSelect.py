@@ -41,6 +41,9 @@ class StageSelect(StageLoadout):
         selectedRuns = gameState.GetRuns()
         firstRunPower = selectedRuns[0]
 
+        if cls._IsNotAutomated(selectedTypeID):
+            return
+
         stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID)
         stageName = StageDatabase.GetInstance().GetNameByID(selectedTypeID, selectedStageID)
         Logger.Log(f"Combat for: {stageName}({selectedStageID}) in {stageTypeName}({selectedTypeID}) is being done.",
@@ -70,6 +73,9 @@ class StageSelect(StageLoadout):
         selectedStageID = int(gameState.GetStageID())
         stageDB = StageDatabase.GetInstance()
 
+        if cls._IsNotAutomated(selectedTypeID):
+            return
+
         if cls.RunQuickFarm(selectedTypeID, selectedStageID)[1]:
             return
 
@@ -82,6 +88,14 @@ class StageSelect(StageLoadout):
         stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID)
         GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
                                   .replace("{type}", stageTypeName))
+
+    # TODO: Echo of War: its row in the guide, its attempts and its weekly lock
+    @staticmethod
+    def _IsNotAutomated(selectedTypeID) -> bool:
+        if selectedTypeID != StageType.ECHO_OF_WAR:
+            return False
+        GlobalReport.AlertOrError(Locale.Get("stage_select.echo_of_war_unavailable"))
+        return True
 
     # Farms the stage with coupons where the game allows it. choice is the picker's toggle, None lets the lock decide.
     # Returns the attempts farmed and whether nothing is left to fight.

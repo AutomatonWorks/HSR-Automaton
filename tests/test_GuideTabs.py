@@ -26,6 +26,11 @@ class _Guide:
     def Highlight(self, tab):
         self.Paint(*Guide._SelectedTab(tab).GetCoords(), "0xE1E1E1")
 
+    def SelectOnly(self, tab):
+        for other in (GuideTab.DAILY_TRAINING, GuideTab.SURVIVAL_INDEX, GuideTab.COSMIC_STRIFE):
+            self.Paint(*Guide._SelectedTab(other).GetCoords(), "0x000000")
+        self.Highlight(tab)
+
     def Click(self, *_args, **_kwargs):
         self.clicks += 1
         Timer(SLOWEST_HIGHLIGHT_S, self.onClick).start()
@@ -64,9 +69,22 @@ def test_OnlyAGuideThatWasOpenKeepsItsSelectedTab(guide, wasOpen, clicks):
 def test_AnotherTabIsClickedInAnOpenGuide(guide):
     guide.Paint(*Guide.IPC_ICON.Get().GetCoords(), "0xB39F6E")
     guide.Highlight(GuideTab.DAILY_TRAINING)
-    guide.onClick = lambda: guide.Highlight(GuideTab.SURVIVAL_INDEX)
+    guide.onClick = lambda: guide.SelectOnly(GuideTab.SURVIVAL_INDEX)
     Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
     assert guide.clicks == 1
+
+
+@pytest.mark.parametrize("tab", [GuideTab.DAILY_TRAINING, GuideTab.SURVIVAL_INDEX])
+def test_AClickLostWhileTheGuideOpensIsRepeated(guide, tab):
+    guide.Highlight(GuideTab.DAILY_TRAINING)
+    guide.Highlight(GuideTab.SURVIVAL_INDEX)
+
+    def AfterClick():
+        guide.SelectOnly(GuideTab.COSMIC_STRIFE if (guide.clicks == 1) else tab)
+
+    guide.onClick = AfterClick
+    Guide.ClickOnTab(tab)
+    assert guide.clicks == 2
 
 
 def test_WithoutABuildingTargetOnlyTheTabIsClicked(guide):

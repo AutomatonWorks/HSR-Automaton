@@ -1,6 +1,6 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, ClickUntil, GridCell, MouseWheel
+from automaton_commons.LibCommon import ClickUntil, ClickWhile, GridCell, MouseWheel
 from automaton_commons.libs.Ocr import OCR
 from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.screen.capture.LibOCR import DEFAULT_SCALES, LibOCR
@@ -18,10 +18,11 @@ from automaton_commons.screen.navigation.ScreenNav import (
     IsInScreen,
     OpenByKey,
     ScreenNavError,
+    WaitGone,
 )
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from hsr_automaton.Constants import SurvivalIndexOption
+from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.i18n.Lang_en import Lang_en
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -53,6 +54,11 @@ class Guide:
     NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
     HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
+    TAB_ATTEMPTS = 3
+    ENTER_RETRY_MS = 2000  # long enough that a slow stage screen does not get the second click
+    ENTER_TIMEOUT_MS = 10000
+
+    NAME_THRESHOLD = 0.30  # highest LibOCR.Score of a misread stage name
 
     # Only the x counts, the y comes from the stage's row
     ENTER_BTN = PixelDef("", Position.C, AspectRatio.U, "Guide.ENTER_BTN", {
@@ -93,8 +99,17 @@ class Guide:
     def ClickOnTab(cls, tab):
         Logger.Log(f"+=+=+ ClickOnTab {tab} +=+=+", LogLevel.DEBUG)
         selectedTab = cls._SelectedTab(tab)
-        ClickUntil(selectedTab, selectedTab, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
-        Sleep(SETTLE_MS)
+        otherTab = cls._SelectedTab(GuideTab.DAILY_TRAINING if (tab != GuideTab.DAILY_TRAINING)
+                                    else GuideTab.SURVIVAL_INDEX)
+        for _ in range(cls.TAB_ATTEMPTS):
+            ClickUntil(selectedTab, selectedTab, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
+            # while the guide opens every tab looks selected, so the highlight counts once another tab has lost its own
+            WaitGone(otherTab, cls.HIGHLIGHT_MS)
+            Sleep(SETTLE_MS)
+            if IsInScreen(selectedTab, 25):
+                return
+            Logger.Log(f"Tab {tab} lost its highlight, clicking again", LogLevel.DEBUG)
+        raise RuntimeError(f"Could not select guide tab {tab}")
 
     @classmethod
     def _SelectedTab(cls, tab):
@@ -143,7 +158,7 @@ class Guide:
                         cls.LocateStageButtons(selectedTypeID, selectedStageID)]
 
         Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.VERBOSE)
-        Click(clickOnStage)
+        ClickWhile(clickOnStage, cls.IPC_ICON, 300, 10, cls.ENTER_TIMEOUT_MS, retryMs=cls.ENTER_RETRY_MS)
 
         Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
 
@@ -240,7 +255,7 @@ class Guide:
         h = bottomRight[1] - topLeft[1]
 
         Logger.Log(f"Locating '{expectedName}' in the stage list", LogLevel.DEBUG)
-        line = cls._RetryLocateRow(x, y, w, h, expectedName, expectedLocation, 3)
+        line = cls._RetryLocateRow(typeID, x, y, w, h, expectedName, expectedLocation, 3)
         if line:
             return line
 
@@ -250,23 +265,53 @@ class Guide:
             Logger.Log("Still no match; nudging scroll once more.", LogLevel.DEBUG)
             cls.ScrollDown(1)
             Sleep(300)
-            line = cls._RetryLocateRow(x, y, w, h, expectedName, expectedLocation, 2)
+            line = cls._RetryLocateRow(typeID, x, y, w, h, expectedName, expectedLocation, 2)
             if line:
                 return line
         return False
 
     @classmethod
-    def _RetryLocateRow(cls, x, y, w, h, expectedName, expectedLocation, attempts):
-        if expectedLocation == "":
-            return LibOCR.RetryLocateLine(x, y, w, h, expectedName, attempts)
+    def _RetryLocateRow(cls, typeID, x, y, w, h, expectedName, expectedLocation, attempts):
         for index in range(1, attempts + 1):
-            line = cls._LocateRowByLocation(x, y, w, h, expectedName, expectedLocation)
+            if expectedLocation == "":
+                line = cls._LocateRowByName(typeID, x, y, w, h, expectedName)
+            else:
+                line = cls._LocateRowByLocation(x, y, w, h, expectedName, expectedLocation)
             if line:
                 Logger.Log(f"Matched at [{line.x}, {line.y}]", LogLevel.VERBOSE)
                 return line
             if index < attempts:
                 Logger.Log("No match yet, retrying after a short settle.", LogLevel.VERBOSE)
                 Sleep(500)
+        return False
+
+    # The line that holds expectedName, or reads closer to it than to any other stage of the type:
+    # "Shape of Ire" and "Shape of Spike" are close enough to pass for each other.
+    @classmethod
+    def _LocateRowByName(cls, typeID, x, y, w, h, expectedName):
+        expected = LibOCR.NormalizeName(expectedName)
+        count = StageDatabase.GetInstance().CountByTypeID(typeID)
+        names = {LibOCR.NormalizeName(cls.ExpectedRowName(typeID, stageID)) for stageID in range(1, count + 1)}
+        otherNames = names - {expected}
+
+        for scale in DEFAULT_SCALES:
+            result = OCR.FromRect(x, y, w, h, {"scale": scale, "lang": "en-us"})
+            if not result:
+                continue
+            Logger.Log("-- Detected OCR text: " + result.text, LogLevel.VERBOSE)
+            bestLine = False
+            bestScore = cls.NAME_THRESHOLD
+            for line in result.lines:
+                text = LibOCR.NormalizeName(line.text)
+                if expected in text:
+                    return line.boundingRect
+                score = LibOCR.Score(text, expected)
+                isClosest = all(score < LibOCR.Score(text, name) for name in otherNames)
+                if (score <= bestScore) and isClosest:
+                    bestLine = line.boundingRect
+                    bestScore = score
+            if bestLine:
+                return bestLine
         return False
 
     # The name line of the row that has expectedLocation on its own line or on a line below it,

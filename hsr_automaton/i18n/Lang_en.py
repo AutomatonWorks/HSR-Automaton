@@ -37,6 +37,7 @@ class Lang_en:
         # placeholders until the combat lands
         "preset.combat_placeholder": "Combat for: {stage} in {type} is being done.",
         "stage_select.orchestrator_end": "The stage was opened, but combat is not automated yet: its Trailblaze Power was not spent.",
+        "stage_select.echo_of_war_unavailable": "Echo of War is not automated yet: no Trailblaze Power was spent.",
         "stage_select.weekly_limit": "Weekly Limit Reached",
 
         "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
