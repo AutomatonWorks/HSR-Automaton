@@ -125,13 +125,31 @@ def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch, ign
     assert _Report() == NOTHING[1:]
 
 
-def test_AssignmentsAreClaimedOnceADay(phone):
+@pytest.mark.parametrize("iconLit", [False, True])
+@pytest.mark.parametrize("dailiesDone", [False, True])
+def test_WithoutAMarkTheyLockOnceTheDailiesAreDone(phone, iconLit, dailiesDone):
+    phone.iconLit = iconLit
+    if dailiesDone:
+        Lock.UpdateLock(Lock.DAILIES)
+    Assignments.ClaimAssignments(False)
+    assert Lock.IsHeld(Lock.ASSIGNMENTS) == dailiesDone
+    assert _Report() == NOTHING[:1]
+
+
+def test_AMenuWhereNoMarkCanShowLocksNothing(phone):
+    Lock.UpdateLock(Lock.DAILIES)
+    phone.screen = Mail.CLAIM_ALL
+    Assignments._CheckAssignments()
+    assert not Lock.IsHeld(Lock.ASSIGNMENTS)
+
+
+def test_AMarkIsClaimedInSpiteOfTheLock(phone):
     phone.marks = {Game.Phone.ASSIGNMENTS_EX}
     Assignments.ClaimAssignments()
     assert Lock.IsLocked(Lock.ASSIGNMENTS)
 
     phone.marks = {Game.Phone.ASSIGNMENTS_EX}
     Assignments.ClaimAssignments()
-    assert not Assignments.IsDue()
-    assert phone.claimed == [Assignments.CLAIM_ALL]
-    assert [status for _name, status, _detail in _Report()] == ["done", "locked"]
+    Assignments.ClaimAssignments()
+    assert phone.claimed == [Assignments.CLAIM_ALL] * 2
+    assert [status for _name, status, _detail in _Report()] == ["done", "done", "locked"]

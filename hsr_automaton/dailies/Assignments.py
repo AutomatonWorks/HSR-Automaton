@@ -23,7 +23,10 @@ class Assignments:
     def _CheckAssignments(cls):
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
             # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
-            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+            if not IsInScreen(Game.UI.CHARA_ICON, 500):
+                return False
+            if not Game.PhoneEXChecker():
+                cls._LockAfterDailies()
                 return False
             Game.OpenPhone()
 
@@ -31,7 +34,14 @@ class Assignments:
         if Game.AssignmentsEXChecker():
             Click(Game.Phone.ASSIGNMENTS_EX, 300)
             return True
+        cls._LockAfterDailies()
         return False
+
+    # No mark once the dailies are done: they were claimed by hand, so nothing is left for today.
+    @staticmethod
+    def _LockAfterDailies() -> None:
+        if Lock.IsHeld(Lock.DAILIES) and (not Lock.IsHeld(Lock.ASSIGNMENTS)):
+            Lock.UpdateLock(Lock.ASSIGNMENTS)
 
     # Finished assignments light the phone icon. Only known in the open world.
     @classmethod
@@ -56,13 +66,15 @@ class Assignments:
     def ClaimAssignments(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimAssignments Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("assignments.step_opening"))
-        if not Lock.IsUnlocked(Lock.ASSIGNMENTS):
-            GlobalReport.AddItem("locked", Report.ASSIGNMENTS, Report.ALREADY_CLAIMED)
-        elif cls._CheckAssignments():
+        wasLocked = Lock.IsLocked(Lock.ASSIGNMENTS)
+        # a mark is claimed in spite of the lock
+        if cls._CheckAssignments():
             Logger.Log("+++ ClaimAssignments Start", LogLevel.DEBUG)
             if not cls.ClaimOpened():
                 GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
+        elif wasLocked:
+            GlobalReport.AddItem("locked", Report.ASSIGNMENTS, Report.ALREADY_CLAIMED)
         else:
             GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
 
