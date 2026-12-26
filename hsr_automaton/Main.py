@@ -214,6 +214,8 @@ def HotkeyDefs() -> list[dict]:
          "func": _Run("Notices", _Macro("dailies.Notices", "Notice", "ResolveNotices"))},
         {"name": "AssignmentHK", "default": "~Tab & 4", "opt": "P0 T1",
          "func": _Run("Assignments", _Macro("dailies.Assignments", "Assignments", "ClaimAssignments"))},
+        {"name": "SupportCharacterHK", "default": "~Tab & 8", "opt": "P0 T1",
+         "func": _Run("Support rewards", _Macro("dailies.SupportCharacter", "SupportCharacter", "ClaimRewards"))},
         {"name": "DoDailiesHK", "default": "~F7", "opt": "P0 T1",
          "func": _Run("Do dailies", _Macro("suites.MacroSuites", "MacroSuites", "DoDailies"))},
         {"name": "DoDailiesEnergyHK", "default": "~F8", "opt": "P0 T1",

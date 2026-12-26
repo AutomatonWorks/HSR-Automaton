@@ -30,6 +30,11 @@ def _Assignments():
     return Assignments.ClaimAssignments()
 
 
+def _SupportRewards():
+    from hsr_automaton.dailies.SupportCharacter import SupportCharacter
+    return SupportCharacter.ClaimRewards()
+
+
 def _Suites():
     from hsr_automaton.suites.MacroSuites import MacroSuites
     return MacroSuites
@@ -49,6 +54,7 @@ class MacroMenu(MacroMenuCore):
                 {"id": "notices", "label": Locale.Get("macro.label.notices"), "run": _Notices},
                 {"id": "battle_pass", "label": Locale.Get("macro.label.battle_pass"), "run": _BattlePass},
                 {"id": "assignments", "label": Locale.Get("macro.label.assignments"), "run": _Assignments},
+                {"id": "support_rewards", "label": Locale.Get("macro.label.support_rewards"), "run": _SupportRewards},
             ]},
             {"title": Locale.Get("macro.section.combo"), "cols": 3, "items": [
                 {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"),

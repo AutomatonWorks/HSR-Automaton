@@ -68,6 +68,26 @@ class Game(GameCore):
             Resolution.QHD: [3258, 423, Offset.NONE],
         })
 
+        # The three points and their menu
+        THREE_POINTS_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.THREE_POINTS_EX", {
+            Resolution.FHD: [2412, 89, Offset.NONE],
+            Resolution.QHD: [3243, 118, Offset.NONE],
+        })
+        # Its lowest button, slightly see-through
+        PROFILE_MENU_VARIATION = 12
+        PROFILE_MENU = PixelDef("0xDFDFDF", Position.R, AspectRatio.U, "Phone.PROFILE_MENU", {
+            Resolution.FHD: [2080, 356, Offset.NONE],
+            Resolution.QHD: [2800, 475, Offset.NONE],
+        })
+        PROFILE = PixelDef("", Position.R, AspectRatio.U, "Phone.PROFILE", {
+            Resolution.FHD: [2222, 140, Offset.NONE],
+            Resolution.QHD: [2990, 187, Offset.NONE],
+        })
+        PROFILE_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.PROFILE_EX", {
+            Resolution.FHD: [2378, 116, Offset.NONE],
+            Resolution.QHD: [3197, 155, Offset.NONE],
+        })
+
     @classmethod
     def EscapeRewardScreen(cls, delay=2000):
         if cls.REWARDS_SCREEN.Wait(delay):
@@ -106,6 +126,16 @@ class Game(GameCore):
     def AssignmentsEXChecker(cls, delay=200):
         Logger.Log("+=+=+ AssignmentsEXChecker +=+=+", LogLevel.DEBUG)
         return FindExclamation(cls.Phone.ASSIGNMENTS_EX, delay)
+
+    @classmethod
+    def ThreePointsEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ ThreePointsEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.THREE_POINTS_EX, delay)
+
+    @classmethod
+    def ProfileEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ ProfileEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.PROFILE_EX, delay)
 
     # INGAME RELATED STUFF
 

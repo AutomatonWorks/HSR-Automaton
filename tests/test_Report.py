@@ -184,6 +184,7 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
     for owner, name in ((MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.BuildingTarget, "Deselect"),
                         (MacroSuitesModule.BuildingTarget, "Restore"),
                         (MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Mail, "ClaimAllMail"),
+                        (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Notice, "ResolveNotices"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "ClickOnTab")):

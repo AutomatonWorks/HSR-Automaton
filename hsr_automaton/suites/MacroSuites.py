@@ -13,6 +13,7 @@ from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
 from hsr_automaton.dailies.Mail import Mail
 from hsr_automaton.dailies.Notices import Notice
+from hsr_automaton.dailies.SupportCharacter import SupportCharacter
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.State import State
@@ -105,10 +106,12 @@ class MacroSuites:
             Assignments.ClaimAssignments(False)
         StatusOverlay.Step(Locale.Get("step.mail"))
         Mail.ClaimAllMail(False)
+        StatusOverlay.Step(Locale.Get("step.support_rewards"))
+        SupportCharacter.ClaimRewards(False)
         StatusOverlay.Step(Locale.Get("step.notices"))
         Notice.ResolveNotices()
 
-    # Chains the daily missions, assignments, mail, notices and the Battle Pass, then returns to the game screen.
+    # Chains the daily missions, assignments, mail, support rewards, notices and the Battle Pass, then returns to the game.
     @staticmethod
     def DoDailies() -> None:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)

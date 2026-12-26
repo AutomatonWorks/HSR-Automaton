@@ -5,6 +5,7 @@ import pytest
 from hsr_automaton.dailies import Assignments as AssignmentsModule
 from hsr_automaton.dailies import Mail as MailModule
 from hsr_automaton.dailies import Notices as NoticesModule
+from hsr_automaton.dailies import SupportCharacter as SupportCharacterModule
 from hsr_automaton.dailies.Dailies import Dailies
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.ui_navigation import Game as GameModule
@@ -15,11 +16,24 @@ from hsr_automaton.utils.reporting.Report import GlobalReport
 Assignments = AssignmentsModule.Assignments
 Mail = MailModule.Mail
 Notice = NoticesModule.Notice
+SupportCharacter = SupportCharacterModule.SupportCharacter
 
 WINDOWS = {
     Game.Phone.ASSIGNMENTS_EX: Assignments.CLAIM_ALL,
     Game.Phone.MAIL_EX: Mail.CLAIM_ALL,
     Game.Phone.NOTICE_EX: Notice.BACKGROUND,
+}
+# (screen, click) -> the next screen on the way to the support reward
+SUPPORT_PATH = {
+    (Game.Phone.THREE_POINTS_ICON, Game.Phone.THREE_POINTS_ICON): Game.Phone.PROFILE_MENU,
+    (Game.Phone.PROFILE_MENU, Game.Phone.PROFILE): SupportCharacter.PROFILE_CLOSE,
+    (SupportCharacter.PROFILE_CLOSE, SupportCharacter.GIFT): SupportCharacter.REWARD_PANEL,
+    (SupportCharacter.REWARD_PANEL, SupportCharacter.REWARD_BLANK): SupportCharacter.PROFILE_CLOSE,
+}
+SUPPORT_MARKS = {
+    Game.Phone.THREE_POINTS_EX: Game.Phone.THREE_POINTS_ICON,
+    Game.Phone.PROFILE_EX: Game.Phone.PROFILE_MENU,
+    SupportCharacter.GIFT_EX: SupportCharacter.PROFILE_CLOSE,
 }
 
 
@@ -40,12 +54,14 @@ class _Phone:
             return (self.screen is Assignments.CLAIM_ALL) and (not self.rewards)
         if (pixel is Assignments.CLAIM_ALL) and (not self.rewards):
             return False
+        if pixel is SupportCharacter.PROFILE_TAB:
+            return self.screen is SupportCharacter.PROFILE_CLOSE
         return pixel is self.screen
 
     def HasMark(self, pixel, *_args, **_kwargs):
         if pixel is Game.UI.PHONE_EX:
             return (self.screen is Game.UI.CHARA_ICON) and self.iconLit
-        return (self.screen is Game.Phone.THREE_POINTS_ICON) and (pixel in self.marks)
+        return (self.screen is SUPPORT_MARKS.get(pixel, Game.Phone.THREE_POINTS_ICON)) and (pixel in self.marks)
 
     def Click(self, pixel, *_args, **_kwargs):
         if self.lostClick:
@@ -54,6 +70,11 @@ class _Phone:
             assert self.screen is Game.Phone.THREE_POINTS_ICON
             self.marks.discard(pixel)
             self.screen = WINDOWS[pixel]
+        elif (self.screen, pixel) in SUPPORT_PATH:
+            if pixel is SupportCharacter.GIFT:
+                self.claimed.append(pixel)
+                self.marks.difference_update(SUPPORT_MARKS)
+            self.screen = SUPPORT_PATH[(self.screen, pixel)]
         elif pixel is self.screen:
             self.claimed.append(pixel)
 
@@ -76,7 +97,10 @@ def phone(host, monkeypatch):
     monkeypatch.setattr("automaton_commons.LibCommon.SendKey", fake.Esc)
     monkeypatch.setattr("yorha.Navigation.Sleep", lambda _ms: None)
     monkeypatch.setattr(GameModule, "FindExclamation", fake.HasMark)
-    for module in (GameModule, AssignmentsModule, MailModule, NoticesModule):
+    monkeypatch.setattr(SupportCharacterModule, "FindExclamation", fake.HasMark)
+    monkeypatch.setattr(SupportCharacterModule, "ClickWhile", fake.Click)
+    monkeypatch.setattr(SupportCharacter.REWARD_MARKER, "IsOnScreen", lambda: True)
+    for module in (GameModule, AssignmentsModule, MailModule, NoticesModule, SupportCharacterModule):
         monkeypatch.setattr(module, "Click", fake.Click)
     monkeypatch.setattr(NoticesModule, "Sleep", lambda _ms: None)
     monkeypatch.setattr(Notice, "_ResolveTab", classmethod(lambda cls, tab: fake.claimed.append(tab) or True))
@@ -89,7 +113,7 @@ def _Report():
     return [(item["name"], item["status"], item["detail"]) for item in GlobalReport.message]
 
 
-NOTHING = [(name, "nothing", "nothing to claim") for name in ("Assignments", "Mail", "Notices")]
+NOTHING = [(name, "nothing", "nothing to claim") for name in ("Assignments", "Mail", "Support rewards", "Notices")]
 
 
 def test_ALitIconWithNothingMarkedOpensThePhoneOnce(phone):
@@ -116,12 +140,13 @@ def test_LockedAssignmentsDoNotOpenThePhoneEither(phone):
 
 
 def test_EverythingMarkedIsClaimedInOneVisit(phone):
-    phone.marks = set(WINDOWS)
+    phone.marks = set(WINDOWS) | set(SUPPORT_MARKS)
     MacroSuites._ClaimGuideAndPhone()
     assert phone.opened == 1
-    assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, Notice.NOTICES_TAB, Notice.NEWS_TAB]
+    assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, SupportCharacter.GIFT, Notice.NOTICES_TAB,
+                             Notice.NEWS_TAB]
     assert phone.screen is Game.UI.CHARA_ICON
-    assert _Report() == [(name, "done", "") for name in ("Assignments", "Mail", "Notices")]
+    assert _Report() == [(name, "done", "") for name in ("Assignments", "Mail", "Support rewards", "Notices")]
 
 
 @pytest.mark.parametrize("ignored", [False, True])
