@@ -10,6 +10,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+from yorha.vision.PixelGroup import AnyOf
 
 
 class Assignments:
@@ -18,49 +19,64 @@ class Assignments:
         Resolution.FHD: [1652, 928, Offset.NONE],
         Resolution.QHD: [2216, 1237, Offset.NONE],
     })
+    # The text that stands in the button's place at 0 of 30 hours
+    NO_REWARDS = PixelDef("0x83796C", Position.C, AspectRatio.U, "Assignment.NO_REWARDS", {
+        Resolution.FHD: [1652, 928, Offset.NONE],
+        Resolution.QHD: [2216, 1237, Offset.NONE],
+    })
+
+    # What ClaimOpened found; CARD_DONE is for a guide whose card is already claimed
+    CLAIMED = "claimed"
+    EMPTY = "empty"
+    NOT_SEEN = "not seen"
+    CARD_DONE = "card done"
 
     @classmethod
     def _CheckAssignments(cls):
+        isUnclaimedAfterDailies = cls._IsUnclaimedAfterDailies()
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
-            # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
+            # in the game world: without a red dot the phone is only opened when the dailies are done without a claim
             if not IsInScreen(Game.UI.CHARA_ICON, 500):
                 return False
-            if not Game.PhoneEXChecker():
-                cls._LockAfterDailies()
+            if not (Game.PhoneEXChecker() or isUnclaimedAfterDailies):
                 return False
             Game.OpenPhone()
 
         # in the phone now, either it was open already or it was just opened
-        if Game.AssignmentsEXChecker():
+        if Game.AssignmentsEXChecker() or isUnclaimedAfterDailies:
             Click(Game.Phone.ASSIGNMENTS_EX, 300)
             return True
-        cls._LockAfterDailies()
         return False
 
-    # No mark once the dailies are done: they were claimed by hand, so nothing is left for today.
+    # The dailies can reach 500 without the assignments card, and no other step would claim them that day.
     @staticmethod
-    def _LockAfterDailies() -> None:
-        if Lock.IsHeld(Lock.DAILIES) and (not Lock.IsHeld(Lock.ASSIGNMENTS)):
+    def _IsUnclaimedAfterDailies() -> bool:
+        return Lock.IsHeld(Lock.DAILIES) and (not Lock.IsHeld(Lock.ASSIGNMENTS))
+
+    # For a visit that found no rewards: the 30 hours have only just started again, so today needs no claim.
+    @classmethod
+    def LockAfterDailies(cls) -> None:
+        if cls._IsUnclaimedAfterDailies():
             Lock.UpdateLock(Lock.ASSIGNMENTS)
 
-    # Finished assignments light the phone icon. Only known in the open world.
+    # Claims on the assignments screen that is opening: CLAIMED, EMPTY, or NOT_SEEN when that screen never showed.
     @classmethod
-    def IsDue(cls) -> bool:
-        return Lock.IsUnlocked(Lock.ASSIGNMENTS) and IsInScreen(Game.UI.CHARA_ICON, 25) and bool(Game.PhoneEXChecker())
-
-    # Claims on the assignments screen that is opening. False when there was nothing to claim.
-    @classmethod
-    def ClaimOpened(cls) -> bool:
+    def ClaimOpened(cls) -> str:
         StatusOverlay.Step(Locale.Get("assignments.step_claiming"))
 
-        # Waits until the "Claim all" button is visible
-        if not cls.CLAIM_ALL.Wait(6000):
-            return False
+        # Waits until the "Claim Rewards" button or the text in its place is visible
+        screen = AnyOf(cls.CLAIM_ALL, cls.NO_REWARDS)
+        if not screen.Wait(6000):
+            Logger.Log("The assignments screen did not show.", LogLevel.ERROR)
+            return cls.NOT_SEEN
+        if screen.matched is cls.NO_REWARDS:
+            Logger.Log("The assignments have no rewards yet.", LogLevel.DEBUG)
+            return cls.EMPTY
         Click(cls.CLAIM_ALL, 300)
         Game.EscapeRewardScreen()
         Lock.UpdateLock(Lock.ASSIGNMENTS)
         GlobalReport.AddItem("done", Report.ASSIGNMENTS)
-        return True
+        return cls.CLAIMED
 
     @classmethod
     def ClaimAssignments(cls, leaveMenus: bool = True):
@@ -70,7 +86,10 @@ class Assignments:
         # a mark is claimed in spite of the lock
         if cls._CheckAssignments():
             Logger.Log("+++ ClaimAssignments Start", LogLevel.DEBUG)
-            if not cls.ClaimOpened():
+            found = cls.ClaimOpened()
+            if found == cls.EMPTY:
+                cls.LockAfterDailies()
+            if found != cls.CLAIMED:
                 GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
         elif wasLocked:

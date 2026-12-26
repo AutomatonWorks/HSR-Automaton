@@ -50,16 +50,17 @@ class Dailies:
     })
 
     REWARDS = 5
+    VISIBLE_CARDS = 4
     MARK_GONE_MS = 1000
 
-    # withAssignments also claims the assignments, through their card. True when that worked.
+    # withAssignments also claims the assignments, through their card. True when their screen was seen.
     @classmethod
     def DoDailies(cls, withAssignments: bool = False) -> bool:
         Logger.Log(" +++ DoDailies Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("dailies.step_checking"))
         isDailiesUnlocked = Lock.IsUnlocked(Lock.DAILIES)
-        assignmentsDue = withAssignments and isDailiesUnlocked and Assignments.IsDue()
-        assignmentsClaimed = False
+        assignmentsDue = withAssignments and Lock.IsUnlocked(Lock.ASSIGNMENTS)
+        assignmentsChecked = False
         guideCheck = False
         if IsInScreen(Game.UI.CHARA_ICON, 25):
             guideCheck = Game.GuideEXChecker(25)
@@ -68,9 +69,9 @@ class Dailies:
                 Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
                 return False
 
-        if guideCheck or isDailiesUnlocked:
+        if guideCheck or isDailiesUnlocked or assignmentsDue:
             try:
-                assignmentsClaimed = cls._ClaimTraining(assignmentsDue)
+                assignmentsChecked = cls._ClaimTraining(assignmentsDue)
             except Exception as e:
                 Logger.Log(str(e), LogLevel.ERROR)
                 Logger.Log(traceback.format_exc(), LogLevel.ERROR)
@@ -83,9 +84,9 @@ class Dailies:
         else:
             cls._ReportNothingClaimed()
         Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
-        return assignmentsClaimed
+        return assignmentsChecked
 
-    # True when it claimed the assignments too.
+    # True when the assignments screen was seen through its card, with or without rewards.
     @classmethod
     def _ClaimTraining(cls, assignmentsDue: bool = False) -> bool:
         StatusOverlay.Step(Locale.Get("dailies.step_claiming"))
@@ -94,18 +95,24 @@ class Dailies:
         if cls.COMPLETED.Wait(50, 10, LoggerModule.LOG_WAIT):
             Lock.UpdateLock(Lock.DAILIES)
         claimed = cls._ClaimCards(300)
-        assignmentsClaimed = assignmentsDue and cls._DoAssignmentsCard()
-        if assignmentsClaimed:
+        found = cls._CheckAssignmentsCard() if assignmentsDue else Assignments.NOT_SEEN
+        if found == Assignments.CLAIMED:
             # their card is done now, it only has to show up again
             claimed = cls._ClaimCards(2000) or claimed
         claimed = cls._ClaimRewards() or claimed
+        if found == Assignments.EMPTY:
+            # only now, the rewards can finish the dailies
+            Assignments.LockAfterDailies()
+        elif (found == Assignments.CARD_DONE) and (not Lock.IsHeld(Lock.DAILIES)):
+            # with the dailies done the phone looks at the assignments themselves
+            Lock.UpdateLock(Lock.ASSIGNMENTS)
         if claimed:
             GlobalReport.AddItem("done", Report.DAILIES)
         else:
             cls._ReportNothingClaimed()
         StatusOverlay.Step(Locale.Get("step.back_to_game"))
         BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
-        return assignmentsClaimed
+        return found in (Assignments.CLAIMED, Assignments.EMPTY)
 
     # Finished cards stand first, and the next one moves up after each claim.
     @classmethod
@@ -115,36 +122,60 @@ class Dailies:
         ClickWhile(cls.CLAIM, cls.CLAIM, 300, 32, settleMs=500)
         return True
 
-    # Claims the assignments through the Go of their card, then returns to the guide. False when that was not possible.
+    # Follows the assignments card when it is open, and says what came of it.
     @classmethod
-    def _DoAssignmentsCard(cls) -> bool:
-        goButton = cls._FindGoButton(Locale.Get("dailies.assignment"))
-        if goButton is None:
-            Logger.Log("No open assignments card in Daily Training.", LogLevel.DEBUG)
-            return False
+    def _CheckAssignmentsCard(cls) -> str:
+        text = Locale.Get("dailies.assignment")
+        goButton = cls._FindGoButton(text)
+        if goButton is not None:
+            return cls._DoAssignmentsCard(goButton)
+        return Assignments.CARD_DONE if cls._IsCardDone(text) else Assignments.NOT_SEEN
+
+    # Claimed cards go to the end: the card is done when all visible ones can be read and none of them is it.
+    @classmethod
+    def _IsCardDone(cls, text: str) -> bool:
+        x, y, w, h = cls._GetCardTextRect()
+        blocks = LibOCR.ReadCardBlocks(x, y, w, h)
+        cards = {cls._GetCardIndex(rect.x) for _text, rect in blocks}
+        return (cards == set(range(cls.VISIBLE_CARDS))) and (not LibOCR.MatchCardBlock(blocks, text))
+
+    # Claims the assignments through the Go of their card, then returns to the guide with what it found.
+    @classmethod
+    def _DoAssignmentsCard(cls, goButton) -> str:
         StatusOverlay.Step(Locale.Get("assignments.step_opening"))
         ClickWhile(goButton, Guide.IPC_ICON, 300, 10, retryMs=1000)
-        claimed = Assignments.ClaimOpened()
+        found = Assignments.ClaimOpened()
+        if found == Assignments.EMPTY:
+            GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
         Guide.BackToGuide()
-        return claimed
+        return found
 
     # The Go button under the card whose text holds `text`. A card that is already claimed has none.
     @classmethod
     def _FindGoButton(cls, text: str):
-        area = cls.CARD_TEXTS.Require()
-        left, top = area.GetTopLeftCoords()
-        right, bottom = area.GetBottomRightCoords()
         # a claim leaves the cursor on the first card's button, which changes its colour
         MouseMove(*cls.REWARDS_EX.Require().GetTopLeftCoords(), 0)
 
-        origin = GetGameClientOrigin()
-        card = LibOCR.LocateCardBlock(origin[0] + left, origin[1] + top, right - left, bottom - top, text)
+        x, y, w, h = cls._GetCardTextRect()
+        card = LibOCR.LocateCardBlock(x, y, w, h, text)
         if not card:
+            Logger.Log(f"No {text} card in Daily Training.", LogLevel.DEBUG)
             return None
-        cardStep = Offset.DAILY_CARD.Get()
-        index = round((card.x - origin[0] - left) / cardStep)
-        goButton = GridCell(cls.FIRST_GO.Get(), index + 1, 1, cardStep, 0)
+        goButton = GridCell(cls.FIRST_GO.Get(), cls._GetCardIndex(card.x) + 1, 1, Offset.DAILY_CARD.Get(), 0)
         return goButton if IsInScreen(goButton, 500, 10) else None
+
+    # CARD_TEXTS as x, y, w, h on the screen, which is what OCR takes.
+    @classmethod
+    def _GetCardTextRect(cls) -> tuple:
+        area = cls.CARD_TEXTS.Require()
+        left, top = area.GetTopLeftCoords()
+        right, bottom = area.GetBottomRightCoords()
+        origin = GetGameClientOrigin()
+        return (origin[0] + left), (origin[1] + top), (right - left), (bottom - top)
+
+    @classmethod
+    def _GetCardIndex(cls, textX) -> int:
+        return round((textX - cls._GetCardTextRect()[0]) / Offset.DAILY_CARD.Get())
 
     # The mark of the highest activity reward that can be claimed, or None.
     @classmethod

@@ -32,6 +32,10 @@ class _Screen:
     def Shows(self, pixel, *_args, **_kwargs):
         return pixel in self.visible
 
+    def ShowsAny(self, group, *_args, **_kwargs):
+        group.matched = next((member for member in group.members if member in self.visible), "")
+        return group.matched != ""
+
     def HasDot(self, pixel, *_args, **_kwargs):
         return pixel in self.dots
 
@@ -49,6 +53,7 @@ def screen(host, monkeypatch):
     monkeypatch.setattr(DailiesModule, "Click", lambda pixel, *_: fake.dots.difference_update(
         {pixel, DailiesModule.Dailies.REWARDS_EX}))
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait", lambda *args, **kwargs: fake.Shows(*args))
+    monkeypatch.setattr(AssignmentsModule.AnyOf, "Wait", lambda *args, **kwargs: fake.ShowsAny(*args))
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Click", lambda *args, **kwargs: None)
     monkeypatch.setattr(Game, "EscapeRewardScreen", classmethod(lambda cls: None))
     monkeypatch.setattr(BattlePassModule.BattlePass, "Open", classmethod(lambda cls: True))

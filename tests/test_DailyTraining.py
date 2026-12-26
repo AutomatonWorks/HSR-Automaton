@@ -84,6 +84,7 @@ def card(page, monkeypatch):
     def Place(index):
         rect = False if (index is None) else Rect(TEXT_X[index], 664, 300, 150)
         monkeypatch.setattr(DailiesModule.LibOCR, "LocateCardBlock", lambda *_: rect)
+        monkeypatch.setattr(DailiesModule.LibOCR, "ReadCardBlocks", lambda *_: [])
     return Place
 
 
@@ -100,26 +101,82 @@ def test_AClaimedCardHasNoGo(page, card):
     assert Dailies._FindGoButton("Dispatch") is None
 
 
+@pytest.mark.parametrize("found", [Assignments.CLAIMED, Assignments.EMPTY, Assignments.NOT_SEEN])
 @pytest.mark.parametrize("onPage", [True, False])
-def test_TheAssignmentsAreClaimedThroughTheirCard(page, card, monkeypatch, onPage):
+def test_AnOpenCardIsAlwaysCheckedAndReportedOnce(page, card, monkeypatch, onPage, found):
     steps = []
     card(0 if onPage else None)
     page.Go(0)
+    monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
+    monkeypatch.setattr(Guide, "Open", classmethod(lambda cls: None))
+    monkeypatch.setattr(Guide, "ClickOnTab", classmethod(lambda cls, _tab: None))
     monkeypatch.setattr(DailiesModule, "ClickWhile", lambda *_, **_kw: steps.append("go"))
-    monkeypatch.setattr(Assignments, "ClaimOpened", classmethod(lambda cls: steps.append("claim") or True))
+    monkeypatch.setattr(Assignments, "ClaimOpened", classmethod(lambda cls: steps.append("claim") or found))
     monkeypatch.setattr(Guide, "BackToGuide", classmethod(lambda cls: steps.append("guide")))
-    assert Dailies._DoAssignmentsCard() is onPage
+    # a screen that never showed leaves the phone to try
+    assert Dailies._ClaimTraining(True) is (onPage and (found != Assignments.NOT_SEEN))
     assert steps == (["go", "claim", "guide"] if onPage else [])
+    reported = [item["status"] for item in GlobalReport.message if item["name"] == "Assignments"]
+    assert reported == (["nothing"] if (onPage and (found == Assignments.EMPTY)) else [])
 
 
-@pytest.mark.parametrize(("withAssignments", "due", "opened"), [
-    (True, True, [True]), (True, False, []), (False, True, [])])
-def test_DueAssignmentsOpenTheGuideWithoutItsMark(page, monkeypatch, withAssignments, due, opened):
+@pytest.mark.parametrize("found", [Assignments.EMPTY, Assignments.NOT_SEEN])
+@pytest.mark.parametrize("onPage", [True, False])
+@pytest.mark.parametrize("dailies", ["open", "done before", "done by the 500 reward"])
+def test_ACardWithoutRewardsLocksOnceTheDailiesAreDone(page, card, monkeypatch, onPage, dailies, found):
+    card(0 if onPage else None)
+    page.Go(0)
+    if dailies == "done before":
+        Lock.UpdateLock(Lock.DAILIES)
+    if dailies == "done by the 500 reward":
+        page.Mark(4)
+    monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
+    monkeypatch.setattr(DailiesModule, "ClickWhile", lambda *_, **_kw: True)
+    monkeypatch.setattr(Guide, "Open", classmethod(lambda cls: None))
+    monkeypatch.setattr(Guide, "ClickOnTab", classmethod(lambda cls, _tab: None))
+    monkeypatch.setattr(Guide, "BackToGuide", classmethod(lambda cls: None))
+    monkeypatch.setattr(Assignments, "ClaimOpened", classmethod(lambda cls: found))
+    Dailies._ClaimTraining(True)
+    assert Lock.IsHeld(Lock.ASSIGNMENTS) == (onPage and (dailies != "open") and (found == Assignments.EMPTY))
+
+
+OTHER_CARDS = ["consume120trailblazepower", "defeatatotalof20enemies", "obtainvictoryincombat", "usetheomnisynthesizer"]
+DISPATCH_CARD = "dispatchassignmentsorclaimassignmentrewards"
+
+
+@pytest.mark.parametrize(("texts", "dailiesDone", "locks"), [
+    (OTHER_CARDS, False, True),
+    (OTHER_CARDS, True, False),
+    (OTHER_CARDS[:3], False, False),
+    ([], False, False),
+    ([*OTHER_CARDS[:3], DISPATCH_CARD], False, False)])
+def test_ACardThatIsNoLongerInFrontLocksTheAssignments(page, card, monkeypatch, texts, dailiesDone, locks):
+    card(None)
+    blocks = [(text, Rect(TEXT_X[index], 664, 300, 150)) for index, text in enumerate(texts)]
+    monkeypatch.setattr(DailiesModule.LibOCR, "ReadCardBlocks", lambda *_: blocks)
+    monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
+    monkeypatch.setattr(Guide, "Open", classmethod(lambda cls: None))
+    monkeypatch.setattr(Guide, "ClickOnTab", classmethod(lambda cls, _tab: None))
+    if dailiesDone:
+        Lock.UpdateLock(Lock.DAILIES)
+    # the phone still has its turn, for a mark
+    assert not Dailies._ClaimTraining(True)
+    assert Lock.IsHeld(Lock.ASSIGNMENTS) == locks
+
+
+@pytest.mark.parametrize("dailiesDone", [False, True])
+@pytest.mark.parametrize(("withAssignments", "locked", "opened"), [
+    (True, False, [True]), (True, True, []), (False, False, [])])
+def test_UnclaimedAssignmentsOpenTheGuideWithoutAnyMark(page, monkeypatch, withAssignments, locked, opened, dailiesDone):
     calls = []
     monkeypatch.setattr(DailiesModule, "IsInScreen", lambda *_: True)
     monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
     monkeypatch.setattr(Game, "GuideEXChecker", classmethod(lambda cls, *_: None))
-    monkeypatch.setattr(Assignments, "IsDue", classmethod(lambda cls: due))
+    monkeypatch.setattr(Game, "PhoneEXChecker", classmethod(lambda cls: None))
+    if locked:
+        Lock.UpdateLock(Lock.ASSIGNMENTS)
+    if dailiesDone:
+        Lock.UpdateLock(Lock.DAILIES)
     monkeypatch.setattr(Dailies, "_ClaimTraining", classmethod(lambda cls, assignmentsDue: calls.append(assignmentsDue) or True))
     assert Dailies.DoDailies(withAssignments) is bool(opened)
     assert calls == opened

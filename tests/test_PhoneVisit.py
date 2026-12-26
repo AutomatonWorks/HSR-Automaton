@@ -30,10 +30,16 @@ class _Phone:
         self.screen = Game.UI.CHARA_ICON
         self.marks = set()
         self.iconLit = True
+        self.rewards = True
+        self.lostClick = False
         self.opened = 0
         self.claimed = []
 
     def Wait(self, pixel, *_args, **_kwargs):
+        if pixel is Assignments.NO_REWARDS:
+            return (self.screen is Assignments.CLAIM_ALL) and (not self.rewards)
+        if (pixel is Assignments.CLAIM_ALL) and (not self.rewards):
+            return False
         return pixel is self.screen
 
     def HasMark(self, pixel, *_args, **_kwargs):
@@ -42,6 +48,8 @@ class _Phone:
         return (self.screen is Game.Phone.THREE_POINTS_ICON) and (pixel in self.marks)
 
     def Click(self, pixel, *_args, **_kwargs):
+        if self.lostClick:
+            return
         if pixel in WINDOWS:
             assert self.screen is Game.Phone.THREE_POINTS_ICON
             self.marks.discard(pixel)
@@ -126,14 +134,35 @@ def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch, ign
 
 
 @pytest.mark.parametrize("iconLit", [False, True])
+@pytest.mark.parametrize("rewards", [False, True])
 @pytest.mark.parametrize("dailiesDone", [False, True])
-def test_WithoutAMarkTheyLockOnceTheDailiesAreDone(phone, iconLit, dailiesDone):
+def test_WithoutAMarkTheyAreOpenedOnceTheDailiesAreDone(phone, iconLit, rewards, dailiesDone):
     phone.iconLit = iconLit
+    phone.rewards = rewards
     if dailiesDone:
         Lock.UpdateLock(Lock.DAILIES)
     Assignments.ClaimAssignments(False)
+    isClaimed = dailiesDone and rewards
+    assert phone.claimed == ([Assignments.CLAIM_ALL] if isClaimed else [])
     assert Lock.IsHeld(Lock.ASSIGNMENTS) == dailiesDone
+    assert _Report() == ([("Assignments", "done", "")] if isClaimed else NOTHING[:1])
+
+
+def test_AScreenThatNeverShowsLocksNothing(phone, monkeypatch):
+    phone.lostClick = True
+    monkeypatch.setattr("yorha.vision.PixelGroup.AnyOf.Wait", lambda *_args, **_kwargs: False)
+    Lock.UpdateLock(Lock.DAILIES)
+    Assignments.ClaimAssignments(False)
+    assert not Lock.IsHeld(Lock.ASSIGNMENTS)
     assert _Report() == NOTHING[:1]
+
+
+def test_ClaimedAssignmentsAreNotOpenedAgainAfterTheDailies(phone):
+    phone.iconLit = False
+    Lock.UpdateLock(Lock.DAILIES)
+    Lock.UpdateLock(Lock.ASSIGNMENTS)
+    Assignments.ClaimAssignments(False)
+    assert phone.opened == 0
 
 
 def test_AMenuWhereNoMarkCanShowLocksNothing(phone):

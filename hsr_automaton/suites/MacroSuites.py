@@ -98,9 +98,9 @@ class MacroSuites:
     @staticmethod
     def _ClaimGuideAndPhone() -> None:
         StatusOverlay.Step(Locale.Get("step.dailies"))
-        claimedInGuide = Dailies.DoDailies(True)
+        checkedInGuide = Dailies.DoDailies(True)
 
-        if not claimedInGuide:
+        if not checkedInGuide:
             StatusOverlay.Step(Locale.Get("step.assignments"))
             Assignments.ClaimAssignments(False)
         StatusOverlay.Step(Locale.Get("step.mail"))
