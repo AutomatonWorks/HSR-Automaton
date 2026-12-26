@@ -209,6 +209,9 @@ SAV = IniFile(
         Section("State", [
             Key("StageTypeID", 1),
             Key("StageID", 1),
+            # the last UID seen in game, and when
+            Key("lastUid", ""),
+            Key("lastUidAt", ""),
         ]),
     ],
 )

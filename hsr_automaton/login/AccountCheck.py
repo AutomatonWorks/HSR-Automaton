@@ -1,8 +1,10 @@
 import re
+import winreg
 
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.login.AccountCheckCore import AccountCheckCore
+from automaton_commons.utils.login.LastLogin import SavedLogin
 from hsr_automaton.login.LoginManager import LoginManager
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.suites.LauncherSuites import LauncherSuites
@@ -33,6 +35,22 @@ class AccountCheck(AccountCheckCore):
         Resolution.QHD: [45, 1388, 227, 1420, Offset.NONE],
         Resolution.WQXGA: [45, 1548, 227, 1580, Offset.NONE]
     })
+
+    PREFS_KEY = r"Software\Cognosphere\Star Rail"
+    LAST_UID = "App_LastUserID_h"
+
+    # Without a time: the key's own is not renewed when the game closes.
+    @classmethod
+    def GameLogin(cls) -> SavedLogin | None:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, cls.PREFS_KEY) as key:
+                for index in range(winreg.QueryInfoKey(key)[1]):
+                    name, value, _kind = winreg.EnumValue(key, index)
+                    if name.startswith(cls.LAST_UID):
+                        return SavedLogin(str(value)) if value else None
+        except FileNotFoundError:
+            pass
+        return None
 
     # The phone menu blurs the scenery behind the UID.
     @classmethod
