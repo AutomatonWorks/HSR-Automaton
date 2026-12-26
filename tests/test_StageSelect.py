@@ -6,27 +6,16 @@ import pytest
 from automaton_commons.gui.menus import StageSelectCore
 from hsr_automaton.gui import StageSelectLogic
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
+from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation import Guide as GuideModule
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.reporting.Report import Report
 
-ROW_PX = 134  # one stage row at 1080p
-
-
-class _Box:
-    # the FHD stage list area, 595 px high
-    def GetTopLeftCoords(self):
-        return [1183, 289]
-
-    def GetBottomRightCoords(self):
-        return [1495, 884]
-
-
-@pytest.fixture
-def listArea(stageDB, monkeypatch):
-    monkeypatch.setattr(Guide, "NeededAreaBox", classmethod(lambda cls, typeID: _Box()))
+# width, height, middle of the Enter button, middle of the coupon button
+SIZES = [(3440, 1440, 2509, 2331), (2560, 1440, 2069, 1891), (2560, 1600, 2069, 1891), (2560, 1080, 1872, 1738),
+         (1920, 1080, 1552, 1418), (1920, 1200, 1552, 1418), (3840, 2160, 3104, 2836)]
 
 
 @pytest.fixture
@@ -37,7 +26,7 @@ def gameState(stageDB, monkeypatch):
     return State.GetInstance()
 
 
-def test_GroupHeadersAboveARowFollowTheListOrder(listArea):
+def test_GroupHeadersAboveARowFollowTheListOrder(stageDB):
     # Golden Calyx lists its newest world first: the first rows sit under Planarcadia only
     assert Guide.HeadersAbove(StageType.CALYX_GOLD, 1) == 1
     assert Guide.HeadersAbove(StageType.CALYX_GOLD, 4) == 2
@@ -45,11 +34,27 @@ def test_GroupHeadersAboveARowFollowTheListOrder(listArea):
     assert Guide.HeadersAbove(StageType.ORNAMENT_EXTRACTION, 10) == 0
 
 
-def test_ScrollCentresTheRowAndStopsAtTheListEnds(listArea):
-    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 1, ROW_PX) == 0
-    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 10, ROW_PX) == 28
+# the list looks the same at every size, so the notches are too
+@pytest.mark.parametrize(("width", "height"), [size[:2] for size in SIZES])
+def test_ScrollCentresTheRowAndStopsAtTheListEnds(stageDB, gameScreen, width, height):
+    gameScreen(np.zeros((height, width, 4), np.uint8))
+    rowPx = Offset.GUIDE_STAGE_BTN_Y.Get()
+    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 1, rowPx) == 0
+    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 10, rowPx) == pytest.approx(35, abs=1)
     # the last rows cannot be centred: the list stops at its end
-    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 29, ROW_PX) == 90
+    assert Guide.ScrollNotches(StageType.STAGNANT_SHADOW, 29, rowPx) == pytest.approx(110, abs=1)
+
+
+@pytest.mark.parametrize(("width", "height", "enterX", "farmX"), SIZES)
+def test_TheStageButtonsAreFoundAtEverySize(stageDB, gameScreen, monkeypatch, width, height, enterX, farmX):
+    gameScreen(np.zeros((height, width, 4), np.uint8))
+    searched = []
+    monkeypatch.setattr(GuideModule.LibOCR, "LocateLine", lambda x, y, w, h, text: searched.append((x, w)))
+    Guide.LocateEnterButton(500)
+    x, w = searched[0]
+    assert (x + (w / 2)) == pytest.approx(enterX, abs=2)
+    assert (x + w) < width
+    assert Guide.QUICK_FARM_BTN.Require().GetCoords()[0] == pytest.approx(farmX, abs=2)
 
 
 @pytest.mark.parametrize("typeID", [StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD, StageType.CALYX_CRIMSON,

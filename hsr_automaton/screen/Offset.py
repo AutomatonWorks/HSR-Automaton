@@ -70,6 +70,21 @@ class Offset:
         Resolution.FHD: 198,
         Resolution.QHD: 264
     })
+    # The strip around the middle of the "Enter" button that is searched for its label
+    GUIDE_ENTER_W = OffsetDef({
+        Resolution.FHD: 188,
+        Resolution.QHD: 250
+    })
+    # How far the stage list moves per wheel notch
+    GUIDE_NOTCH = OffsetDef({
+        Resolution.FHD: 33,
+        Resolution.QHD: 44
+    })
+    # The height of a group header in the stage list
+    GUIDE_HEADER = OffsetDef({
+        Resolution.FHD: 53,
+        Resolution.QHD: 71
+    })
     # From the mark on a card's top right corner to a point inside the card
     NOTICE_CARD_X = OffsetDef({
         Resolution.FHD: 112,

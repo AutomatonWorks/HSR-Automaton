@@ -91,7 +91,8 @@ class StageSelect(StageLoadout):
         if not (StageTypeDatabase.GetInstance().AllowsQuickFarm(selectedTypeID) and plan.isWanted):
             return 0, False
         cls._OpenStageList(selectedTypeID)
-        openButton = [Guide.QUICK_FARM_BTN_X, Guide.LocateStageButtons(selectedTypeID, selectedStageID)]
+        openButton = [Guide.QUICK_FARM_BTN.Require().GetCoords()[0],
+                      Guide.LocateStageButtons(selectedTypeID, selectedStageID)]
         with Uninterruptible("Farming"):
             farmed, isDone = QuickFarm.DoQuickFarm(selectedTypeID, openButton, plan, wantedAttempts)
         # only a reopened guide has its lists back at the top

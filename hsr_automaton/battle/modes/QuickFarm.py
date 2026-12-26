@@ -122,6 +122,7 @@ class QuickFarm(StageLoadout):
                 break
             cls._Farm()
             farmed += attempts
+            attemptsLeft -= attempts
             expectedCoupons = coupons - (attempts * couponStep)
             GlobalReport.AddQuickFarm(attempts, attempts * couponStep)
 

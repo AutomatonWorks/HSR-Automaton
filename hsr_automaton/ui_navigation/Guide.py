@@ -50,15 +50,20 @@ class Guide:
     BUILD_TARGET_COLOR = "0xFFE5A6" 
 
     # Guide Stage Navigation
-    NOTCH_PX = 42  # px the list moves per wheel notch (up/down)
     NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
-    HEADER_PX = 71  # height of a group header
-    ENTER_BTN_X = 2509  # x coord for the middle of the "enter" button
-    # x coord for the middle of the coupon button, left of "enter"
-    QUICK_FARM_BTN_X = 2331
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
     HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
 
+    # Only the x counts, the y comes from the stage's row
+    ENTER_BTN = PixelDef("", Position.C, AspectRatio.U, "Guide.ENTER_BTN", {
+        Resolution.FHD: [1872, 384, Offset.NONE],
+        Resolution.QHD: [2509, 512, Offset.NONE],
+    })
+    # The coupon button left of "Enter"
+    QUICK_FARM_BTN = PixelDef("", Position.C, AspectRatio.U, "Guide.QUICK_FARM_BTN", {
+        Resolution.FHD: [1738, 384, Offset.NONE],
+        Resolution.QHD: [2331, 512, Offset.NONE],
+    })
     STAGE_LIST_AREA = PixelDef("", Position.C, AspectRatio.U, "Guide.STAGE_LIST_AREA", {
         Resolution.FHD: [1183, 289, 1495, 884, Offset.NONE],
         Resolution.QHD: [1590, 385, 2006, 1178, Offset.NONE],
@@ -134,7 +139,8 @@ class Guide:
     @classmethod
     def ClickOnStage(cls, selectedTypeID, selectedStageID):
         Logger.Log("---> ClickOnStage Start", LogLevel.DEBUG)
-        clickOnStage = [cls.ENTER_BTN_X, cls.LocateStageButtons(selectedTypeID, selectedStageID)]
+        clickOnStage = [cls.ENTER_BTN.Require().GetCoords()[0],
+                        cls.LocateStageButtons(selectedTypeID, selectedStageID)]
 
         Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.VERBOSE)
         Click(clickOnStage)
@@ -285,9 +291,9 @@ class Guide:
     @classmethod
     def LocateEnterButton(cls, nameLineY):
         origin = GetGameClientOrigin()
-        x = origin[0] + cls.ENTER_BTN_X - 125
+        w = Offset.GUIDE_ENTER_W.Get()
+        x = origin[0] + cls.ENTER_BTN.Require().GetCoords()[0] - (w // 2)
         y = nameLineY
-        w = 250
         h = Offset.GUIDE_STAGE_BTN_Y.Get()
 
         goLine = LibOCR.LocateLine(x, y, w, h, Locale.Get("ocr.guide_enter"))
@@ -330,21 +336,22 @@ class Guide:
     @classmethod
     def ScrollNotches(cls, typeID, index, rowPx) -> int:
         count = StageDatabase.GetInstance().CountByTypeID(typeID)
+        headerPx = Offset.GUIDE_HEADER.Get()
 
         box = cls.NeededAreaBox(typeID)
         areaH = box.GetBottomRightCoords()[1] - box.GetTopLeftCoords()[1]
 
         # top of the row, measured from the top of the list (all headers above it included)
-        rowTop = ((index - 1) * rowPx) + (cls.HeadersAbove(typeID, index) * cls.HEADER_PX)
+        rowTop = ((index - 1) * rowPx) + (cls.HeadersAbove(typeID, index) * headerPx)
 
         # scroll that puts the middle of the row at the middle of the area
         scrollPx = (rowTop + (rowPx / 2)) - (areaH / 2)
 
         # total list height, so the last rows don't scroll past the end
-        listH = (count * rowPx) + (cls.HeadersAbove(typeID, count) * cls.HEADER_PX)
+        listH = (count * rowPx) + (cls.HeadersAbove(typeID, count) * headerPx)
         scrollPx = min(max(scrollPx, 0), max(listH - areaH, 0))
 
-        notches = round(scrollPx / cls.NOTCH_PX)
+        notches = round(scrollPx / Offset.GUIDE_NOTCH.Get())
 
         Logger.Log(f"index={index} rowPx={rowPx} areaH={areaH} rowTop={rowTop} listH={listH} scrollPx={scrollPx} "
                    f"notches={notches}", LogLevel.VERBOSE)

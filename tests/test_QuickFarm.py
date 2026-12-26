@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from automaton_commons.remote.RemoteRuns import RemoteRuns
@@ -179,6 +180,15 @@ def test_ALastCountThatIsUnreadDoesNotStartAFightWithoutPower(openGame, monkeypa
     assert QuickFarm.DoQuickFarm(StageType.CALYX_CRIMSON, BUTTON, CouponPlan()) == (12, True)
 
 
+@pytest.mark.parametrize(("wanted", "power", "result"), [
+    (2, 300, (2, True)), (None, 20, (2, True)), (30, 300, (24, False))])
+def test_AnUnreadPowerAfterTheFarmingStillCountsWhatWasFarmed(openGame, monkeypatch, wanted, power, result):
+    game = openGame(StageType.CALYX_GOLD, 950, power)
+    monkeypatch.setattr(QuickFarmModule.PowerCheck, "ReadPower", lambda: None if game.farms else game.power)
+    assert QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan(True), wanted) == result
+    assert "could not be read" in GlobalReport.Dump()
+
+
 def test_AnUnreadFirstCountIsReadAgain(openGame, monkeypatch):
     game = openGame(StageType.CALYX_GOLD, 950, 50)
     counts = [None, 950, 945]
@@ -351,7 +361,8 @@ def test_ASavedStageDoneWithCouponsIsNotFought(run):
     assert done == []
 
 
-def test_TheCouponsAreUsedFromTheStagesRowAndTheGuideIsLeft(stageDB, monkeypatch):
+def test_TheCouponsAreUsedFromTheStagesRowAndTheGuideIsLeft(stageDB, gameScreen, monkeypatch):
+    gameScreen(np.zeros((1440, 3440, 4), np.uint8))
     done = []
     monkeypatch.setattr(StageSelect, "_OpenStageList", classmethod(lambda cls, typeID: done.append(("list", typeID))))
     monkeypatch.setattr(Guide, "LocateStageButtons", classmethod(lambda cls, typeID, stageID: 700 + stageID))
