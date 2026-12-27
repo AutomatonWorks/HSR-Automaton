@@ -7,6 +7,7 @@ from hsr_automaton.dailies import Assignments as AssignmentsModule
 from hsr_automaton.dailies import Mail as MailModule
 from hsr_automaton.dailies import Notices as NoticesModule
 from hsr_automaton.dailies import SupportCharacter as SupportCharacterModule
+from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.MacroSuites import MacroSuites
@@ -124,6 +125,7 @@ def phone(host, monkeypatch):
     monkeypatch.setattr(NoticesModule, "Sleep", lambda _ms: None)
     monkeypatch.setattr(Notice, "_ResolveTab", classmethod(lambda cls, tab: fake.claimed.append(tab) or True))
     monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments, followPower: (False, False)))
+    monkeypatch.setattr(BattlePass, "Claim", classmethod(lambda cls: None))
     yield fake
     GlobalReport.Clear()
 
@@ -190,7 +192,8 @@ def test_OnlyAnOpenPowerCardOutsideAFollowedRunEndsInTheGuide(phone, monkeypatch
         lambda cls, withAssignments, followPower: (False, followPower and hasPowerCard)))
     endsInGuide = hasPowerCard and (not isFollowed)
     assert MacroSuites.DoDailies() is endsInGuide
-    assert len(backs) == (0 if endsInGuide else 1)
+    # before and after the Battle Pass, then at the end
+    assert len(backs) == (2 if endsInGuide else 3)
 
 
 def test_AnErrorInTheClaimsEndsInTheGame(phone, monkeypatch):
@@ -201,8 +204,49 @@ def test_AnErrorInTheClaimsEndsInTheGame(phone, monkeypatch):
     monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(Fail))
     monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(True))
     assert not MacroSuites.DoDailies()
-    assert backs == [True]
+    assert backs == [True] * 3
     assert _Report()[0][:2] == ("no phone", "error")
+
+
+@pytest.mark.parametrize("isFailing", [False, True])
+def test_TheBattlePassComesFirstAndItsErrorStopsNothing(phone, monkeypatch, isFailing):
+    done = []
+
+    def Claim(cls):
+        done.append("battle pass")
+        if isFailing:
+            raise RuntimeError("no battle pass")
+
+    monkeypatch.setattr(BattlePass, "Claim", classmethod(Claim))
+    monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(lambda followPower: done.append("phone")))
+    MacroSuites.DoDailies()
+    assert done == ["battle pass", "phone"]
+    assert [item[1] for item in _Report()] == (["error"] if isFailing else [])
+
+
+@pytest.mark.parametrize("failing", range(6))
+def test_OneFailedClaimLeavesTheOthers(phone, monkeypatch, failing):
+    done = []
+    backs = []
+    steps = ((Assignments, "ClaimMarked", True), (Mail, "ClaimAllMail", None), (SupportCharacter, "ClaimRewards", None),
+             (Achievements, "ClaimAchievements", None), (Notice, "ResolveNotices", None),
+             (Dailies, "DoDailies", (False, True)))
+    for index, (owner, name, result) in enumerate(steps):
+        def Claim(*args, index=index, result=result):
+            done.append(index)
+            if index == failing:
+                raise RuntimeError("no screen")
+            return result
+
+        monkeypatch.setattr(owner, name, Claim)
+    monkeypatch.setattr(Assignments, "ClaimAfterDailies", lambda: done.append("after"))
+    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(len(done)))
+    assert MacroSuites._ClaimPhoneAndTraining(True) is (failing != 5)
+    # the assignments are only looked at again when their own claim failed
+    assert done == [*range(6), *(["after"] if (failing == 0) else [])]
+    # to the game right after the failed one, the others share the phone visit
+    assert backs == [failing + 1]
+    assert [item[:2] for item in _Report()] == [("no screen", "error")]
 
 
 def test_TheRewardScreenAfterTheMailIsClosed(phone, monkeypatch):

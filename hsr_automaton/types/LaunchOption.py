@@ -26,10 +26,10 @@ class LaunchOption(LaunchOptionCore):
         DAILIES: {"label": "Do dailies", "lock": Lock.DAILIES,
             "tip": "Starts HSR, logs in and claims your Battle Pass, mail, and daily missions."},
         DAILIES_ENERGY: {"needsStage": True, "notWorking": True, "label": "Do dailies and Trailblaze Power",
-            "tip": lambda *_: ("Starts HSR, logs in, does your dailies, then uses all Trailblaze Power.\n"
+            "tip": lambda *_: ("Starts HSR, logs in, uses all Trailblaze Power, then does your dailies.\n"
                 "Currently configured auto-farm stage: " + LaunchOption.SelectedPresetStage())},
         EVERYTHING: {"needsStage": True, "notWorking": True, "label": "Do everything",
-            "tip": lambda *_: ("Starts HSR, logs in, does your dailies, then uses all Trailblaze Power.\n"
+            "tip": lambda *_: ("Starts HSR, logs in, uses all Trailblaze Power, then does your dailies.\n"
                 "Currently configured auto-farm stage: " + LaunchOption.SelectedPresetStage())},
     }
 

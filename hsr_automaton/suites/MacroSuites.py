@@ -43,14 +43,16 @@ def _RunPart(part) -> None:
     _BackToGame()
 
 
-# The part's result, or None after an error. Stays on the screen the part ended on.
-def _TryPart(part):
+# The part's result, or None after an error. Stays on the screen the part ended on, unless an error leads to the game.
+def _TryPart(part, backOnError=False):
     try:
         return part()
     except Exception as e:
         Logger.Log(str(e), LogLevel.ERROR)
         Logger.Log(traceback.format_exc(), LogLevel.ERROR)
         GlobalReport.AddError(e)
+        if backOnError:
+            _BackToGame()
         return None
 
 
@@ -117,28 +119,33 @@ class MacroSuites:
         # The phone opens from the game, and Handle context starts in any menu
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
         StatusOverlay.Step(Locale.Get("step.assignments"))
-        claimedInPhone = Assignments.ClaimMarked()
+        claimedInPhone = _TryPart(Assignments.ClaimMarked, True)
         StatusOverlay.Step(Locale.Get("step.mail"))
-        Mail.ClaimAllMail(False)
+        _TryPart(lambda: Mail.ClaimAllMail(False), True)
         StatusOverlay.Step(Locale.Get("step.support_rewards"))
-        SupportCharacter.ClaimRewards(False)
+        _TryPart(lambda: SupportCharacter.ClaimRewards(False), True)
         StatusOverlay.Step(Locale.Get("step.achievements"))
-        Achievements.ClaimAchievements(False)
+        _TryPart(lambda: Achievements.ClaimAchievements(False), True)
         StatusOverlay.Step(Locale.Get("step.notices"))
-        Notice.ResolveNotices()
+        _TryPart(Notice.ResolveNotices, True)
 
         StatusOverlay.Step(Locale.Get("step.dailies"))
-        checkedInGuide, endsInGuide = Dailies.DoDailies(True, followPower)
+        training = _TryPart(lambda: Dailies.DoDailies(True, followPower), True)
+        checkedInGuide, endsInGuide = training or (False, False)
         if not (claimedInPhone or checkedInGuide):
             # opens the phone only for finished dailies, which never end in the guide
             Assignments.ClaimAfterDailies()
         return endsInGuide
 
-    # The phone and daily training. An open "Consume 120 Trailblaze Power" card is followed to the Build Target in the
-    # guide; True then. Else it ends in the game.
+    # The Battle Pass, the phone and daily training. An open "Consume 120 Trailblaze Power" card is followed to the Build
+    # Target in the guide; True then. Else it ends in the game.
     @classmethod
     def DoDailies(cls) -> bool:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
+        # Handle context starts in any menu
+        _BackToGame()
+        StatusOverlay.Step(Locale.Get("step.battle_pass"))
+        _RunPart(BattlePass.Claim)
         # the queue's next step starts from the game
         followPower = not RemoteRuns.IsFollowed()
         endsInGuide = bool(_TryPart(lambda: cls._ClaimPhoneAndTraining(followPower)))
