@@ -292,6 +292,38 @@ def test_AScreenThatNeverShowsLocksNothing(phone, monkeypatch):
     assert _Report() == [("Assignments", "failed", "its screen did not open")]
 
 
+FAILED = ("Assignments", "failed", "its screen did not open")
+
+
+@pytest.mark.parametrize(("missedIn", "card", "expected"), [
+    ("phone", Assignments.NOT_SEEN, FAILED),
+    ("phone", Assignments.CARD_DONE, ("Assignments", "locked", "already claimed")),
+    ("phone", Assignments.EMPTY, None),
+    ("guide", Assignments.NOT_SEEN, FAILED),
+    ("", Assignments.NOT_SEEN, NOTHING[0]),
+])
+def test_AScreenMissedInThePhoneOrTheGuideFailsUnlessALaterTryGotIn(phone, monkeypatch, missedIn, card, expected):
+    def DoDailies(cls, withAssignments, followPower):
+        if missedIn == "guide":
+            assert Assignments.ClaimOpened() == Assignments.NOT_SEEN
+        monkeypatch.setattr(Dailies, "_CheckAssignmentsCard", classmethod(lambda cls: card))
+        return Dailies._ClaimTraining(True), False
+
+    # left over from an earlier run
+    monkeypatch.setattr(Assignments, "screenMissed", True)
+    monkeypatch.setattr("yorha.vision.PixelGroup.AnyOf.Wait", lambda *_args, **_kwargs: False)
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(DoDailies))
+    monkeypatch.setattr(Dailies, "_ClaimCards", classmethod(lambda cls, _ms: False))
+    monkeypatch.setattr(Dailies, "_ClaimRewards", classmethod(lambda cls: False))
+    monkeypatch.setattr("hsr_automaton.dailies.Dailies.Guide.Open", lambda: None)
+    monkeypatch.setattr("hsr_automaton.dailies.Dailies.Guide.ClickOnTab", lambda _tab: None)
+    if missedIn == "phone":
+        phone.marks = {Game.Phone.ASSIGNMENTS_EX}
+        phone.lostClick = True
+    MacroSuites._ClaimPhoneAndTraining()
+    assert [item for item in _Report() if (item[0] == "Assignments")] == ([expected] if expected else [])
+
+
 def test_ClaimedAssignmentsAreNotOpenedAgainAfterTheDailies(phone):
     phone.iconLit = False
     Lock.UpdateLock(Lock.DAILIES)

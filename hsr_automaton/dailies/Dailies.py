@@ -104,6 +104,9 @@ class Dailies:
             # their card is done now, it only has to show up again
             claimed = cls._ClaimCards(2000) or claimed
         claimed = cls._ClaimRewards() or claimed
+        if found == Assignments.CARD_DONE:
+            # claimed already, whatever the phone missed
+            Assignments.screenMissed = False
         if found == Assignments.EMPTY:
             # only now, the rewards can finish the dailies
             Assignments.LockAfterDailies()

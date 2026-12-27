@@ -31,6 +31,9 @@ class Assignments:
     NOT_SEEN = "not seen"
     CARD_DONE = "card done"
 
+    # The last try of this run was clicked but its screen never showed
+    screenMissed = False
+
     @classmethod
     def _CheckAssignments(cls):
         isUnclaimedAfterDailies = cls._IsUnclaimedAfterDailies()
@@ -66,7 +69,8 @@ class Assignments:
 
         # Waits until the "Claim Rewards" button or the text in its place is visible
         screen = AnyOf(cls.CLAIM_ALL, cls.NO_REWARDS)
-        if not screen.Wait(6000):
+        cls.screenMissed = not screen.Wait(6000)
+        if cls.screenMissed:
             Logger.Log("The assignments screen did not show.", LogLevel.ERROR)
             return cls.NOT_SEEN
         if screen.matched is cls.NO_REWARDS:
@@ -82,6 +86,7 @@ class Assignments:
     # phone. True when claimed.
     @classmethod
     def ClaimMarked(cls) -> bool:
+        cls.screenMissed = False
         if not cls._CheckAssignments():
             return False
         found = cls.ClaimOpened()
@@ -96,6 +101,8 @@ class Assignments:
     def ClaimAfterDailies(cls) -> None:
         if cls._IsUnclaimedAfterDailies():
             cls.ClaimAssignments()
+        elif cls.screenMissed:
+            GlobalReport.AddItem("failed", Report.ASSIGNMENTS, Report.SCREEN_NOT_OPENED)
         else:
             cls._ReportNothingClaimed(Lock.IsLocked(Lock.ASSIGNMENTS))
 
