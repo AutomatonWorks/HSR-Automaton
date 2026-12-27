@@ -3,6 +3,8 @@ import traceback
 from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs, RunStageSelect
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
+from automaton_commons.remote.RemoteRuns import RemoteRuns
+from automaton_commons.remote.Uninterruptible import Uninterruptible
 from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -35,16 +37,27 @@ def _BackToGame() -> None:
         GlobalReport.AddError(navErr)
 
 
-# Also after a failed combat, else the account loses its target. Ends in the game.
-def _RestoreBuildingTarget() -> None:
+# Runs one part of a chain: an error goes into the report and the next part starts from the game.
+def _RunPart(part) -> None:
+    _TryPart(part)
+    _BackToGame()
+
+
+# The part's result, or None after an error. Stays on the screen the part ended on.
+def _TryPart(part):
     try:
-        StatusOverlay.Step(Locale.Get("step.building_target"))
-        BuildingTarget.Restore()
+        return part()
     except Exception as e:
         Logger.Log(str(e), LogLevel.ERROR)
         Logger.Log(traceback.format_exc(), LogLevel.ERROR)
         GlobalReport.AddError(e)
-    _BackToGame()
+        return None
+
+
+# Also after a failed combat, else the account loses its target. Ends in the game.
+def _RestoreBuildingTarget() -> None:
+    StatusOverlay.Step(Locale.Get("step.building_target"))
+    _RunPart(BuildingTarget.Restore)
 
 
 class MacroSuites:
@@ -97,15 +110,14 @@ class MacroSuites:
         StatusOverlay.Step(Locale.Get("step.handle_context"))
         cls.DoDailies()
 
-    # Daily training with its assignments card, then the rest in one visit to the phone. Ends in the game.
+    # Everything claimed in one visit to the phone, then daily training with its assignments card. followPower goes on
+    # to the Build Target in that same guide visit; True when it ends there.
     @staticmethod
-    def _ClaimGuideAndPhone() -> None:
-        StatusOverlay.Step(Locale.Get("step.dailies"))
-        checkedInGuide = Dailies.DoDailies(True)
-
-        if not checkedInGuide:
-            StatusOverlay.Step(Locale.Get("step.assignments"))
-            Assignments.ClaimAssignments(False)
+    def _ClaimPhoneAndTraining(followPower: bool = False) -> bool:
+        # The phone opens from the game, and Handle context starts in any menu
+        BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+        StatusOverlay.Step(Locale.Get("step.assignments"))
+        claimedInPhone = Assignments.ClaimMarked()
         StatusOverlay.Step(Locale.Get("step.mail"))
         Mail.ClaimAllMail(False)
         StatusOverlay.Step(Locale.Get("step.support_rewards"))
@@ -115,27 +127,43 @@ class MacroSuites:
         StatusOverlay.Step(Locale.Get("step.notices"))
         Notice.ResolveNotices()
 
-    # Chains the daily missions, everything claimed in the phone and the Battle Pass, then returns to the game.
-    @staticmethod
-    def DoDailies() -> None:
+        StatusOverlay.Step(Locale.Get("step.dailies"))
+        checkedInGuide, endsInGuide = Dailies.DoDailies(True, followPower)
+        if not (claimedInPhone or checkedInGuide):
+            # opens the phone only for finished dailies, which never end in the guide
+            Assignments.ClaimAfterDailies()
+        return endsInGuide
+
+    # The phone and daily training. An open "Consume 120 Trailblaze Power" card is followed to the Build Target in the
+    # guide; True then. Else it ends in the game.
+    @classmethod
+    def DoDailies(cls) -> bool:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
-
-        try:
-            # The guide only opens from the game, and Handle context starts in any menu
-            BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-            MacroSuites._ClaimGuideAndPhone()
-            StatusOverlay.Step(Locale.Get("step.battle_pass"))
-            BattlePass.Claim()
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-        finally:
+        # the queue's next step starts from the game
+        followPower = not RemoteRuns.IsFollowed()
+        endsInGuide = bool(_TryPart(lambda: cls._ClaimPhoneAndTraining(followPower)))
+        if not endsInGuide:
             _BackToGame()
-
         Logger.Log("----------------------------Finished DoDailies!-----------------------------", LogLevel.DEBUG)
+        return endsInGuide
 
-    # DoDailies, then the saved stage.
+    # The fights finish daily training cards and Battle Pass missions, so both are claimed after them, also after a
+    # failed combat. One stretch: the manager's time limit would otherwise close the app before the claims.
+    @classmethod
+    def _FightThenClaim(cls, fight) -> None:
+        def Combat():
+            StatusOverlay.Step(Locale.Get("step.combat"))
+            BuildingTarget.Deselect()
+            fight()
+
+        with Uninterruptible("Farming and dailies"):
+            _RunPart(Combat)
+            _RestoreBuildingTarget()
+            _RunPart(cls._ClaimPhoneAndTraining)
+            StatusOverlay.Step(Locale.Get("step.battle_pass"))
+            _RunPart(BattlePass.Claim)
+
+    # The saved stage, then the claims.
     # Runs all Trailblaze Power on the account's preset stage (set by the
     # stage picker the preset launch modes open, read via PresetStageIDs).
     @classmethod
@@ -158,25 +186,11 @@ class MacroSuites:
         GlobalReport.ChangeStart(Report.SelectedCombat(1))
         GlobalReport.SetHeader(Report.CombatHeader(1))
 
-        try:
-            # Pre Combat
-            cls.DoDailies()
-
-            # Combat
-            StatusOverlay.Step(Locale.Get("step.combat"))
-            BuildingTarget.Deselect()
-            StageSelect.OrchestratorUntilExhausted()
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-        finally:
-            _BackToGame()
-            _RestoreBuildingTarget()
-            GlobalReport.AddItem("info", Report.MACRO, macroDetail)
-            if withEndScreen:
-                Game.EndScreen()
-                GlobalReport.EndReport()
+        cls._FightThenClaim(StageSelect.OrchestratorUntilExhausted)
+        GlobalReport.AddItem("info", Report.MACRO, macroDetail)
+        if withEndScreen:
+            Game.EndScreen()
+            GlobalReport.EndReport()
 
         Logger.Log("----------------------------Finished DoDailiesEnergyPreset!-----------------", LogLevel.DEBUG)
         return True
@@ -194,8 +208,8 @@ class MacroSuites:
     # Macros that utilize a GUI
     # ==========================
 
-    # Reads the energy from the guide, picks any stage type in the picker (RunStageSelect), then dailies,
-    # the combat (StageSelect.Orchestrator) and the Battle Pass.
+    # Reads the energy from the guide, picks any stage type in the picker (RunStageSelect), then
+    # the combat (StageSelect.Orchestrator) and the claims.
     @classmethod
     def DoDailiesEnergy(cls):
 
@@ -226,19 +240,7 @@ class MacroSuites:
                 GlobalReport.ChangeStart(Report.SelectedCombat())
                 GlobalReport.SetHeader(Report.CombatHeader())
 
-                # Pre Combat
-                cls._ClaimGuideAndPhone()
-
-                # Combat
-                StatusOverlay.Step(Locale.Get("step.combat"))
-                BuildingTarget.Deselect()
-                StageSelect.Orchestrator()
-                BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-
-                # Post Combat
-                _RestoreBuildingTarget()
-                StatusOverlay.Step(Locale.Get("step.battle_pass"))
-                BattlePass.Claim()
+                cls._FightThenClaim(StageSelect.Orchestrator)
 
                 # End
                 Game.EndScreen()

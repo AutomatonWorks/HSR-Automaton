@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from automaton_commons.libs.OcrResult import Rect
+from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.dailies import Dailies as DailiesModule
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.Dailies import Dailies
@@ -101,6 +102,61 @@ def test_AClaimedCardHasNoGo(page, card):
     assert Dailies._FindGoButton("Dispatch") is None
 
 
+@pytest.fixture
+def visit(page, monkeypatch):
+    """What happens to the guide in one DoDailies, with the power card second."""
+    steps = []
+    monkeypatch.setattr(DailiesModule.LibOCR, "LocateCardBlock", lambda *args: (
+        steps.append(args[-1]) or Rect(TEXT_X[1], 664, 300, 150)))
+    monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: steps.append("back to game"))
+    monkeypatch.setattr(Guide, "Open", classmethod(lambda cls: steps.append("open")))
+    monkeypatch.setattr(Guide, "ClickOnTab", classmethod(lambda cls, _tab: None))
+    monkeypatch.setattr(Guide, "ClickToTab", classmethod(
+        lambda cls, button, tab: steps.append((round(button.GetCoords()[0], -1), tab))))
+    monkeypatch.setattr(Guide, "ClickOnStageType", classmethod(lambda cls, option: steps.append(("option", option))))
+    page.Go(0)
+    return steps
+
+
+FOLLOWED = [(1460, GuideTab.SURVIVAL_INDEX), ("option", SurvivalIndexOption.BUILD_TARGET)]
+
+
+def test_ThePowerCardIsFollowedInTheSameGuideVisit(page, visit):
+    page.Go(1)
+    assert Dailies.DoDailies(False, True) == (False, True)
+    assert visit == ["open", "Consume 120", *FOLLOWED]
+
+
+def test_APowerCardWithoutGoEndsInTheGame(page, visit):
+    assert Dailies.DoDailies(False, True) == (False, False)
+    assert visit == ["open", "Consume 120", "back to game", "back to game"]
+
+
+def test_OnlyDoDailiesFollowsThePowerCard(page, visit):
+    page.Go(1)
+    assert Dailies.DoDailies() == (False, False)
+    assert visit == ["open", "back to game", "back to game"]
+
+
+def test_DailiesFinishedInThisVisitDoNotFollowThePowerCard(page, visit):
+    page.Go(1)
+    page.Mark(4)
+    assert Dailies.DoDailies(False, True) == (False, False)
+    assert Lock.IsHeld(Lock.DAILIES)
+    assert visit == ["open", "back to game", "back to game"]
+
+
+def test_ABuildTargetThatDoesNotOpenEndsInTheGame(page, visit, monkeypatch):
+    def Fail(cls, _option):
+        raise RuntimeError("no option")
+
+    page.Go(1)
+    monkeypatch.setattr(Guide, "ClickOnStageType", classmethod(Fail))
+    assert Dailies.DoDailies(False, True) == (False, False)
+    assert visit[-1] == "back to game"
+    assert "no option" in [item["name"] for item in GlobalReport.message]
+
+
 @pytest.mark.parametrize("found", [Assignments.CLAIMED, Assignments.EMPTY, Assignments.NOT_SEEN])
 @pytest.mark.parametrize("onPage", [True, False])
 def test_AnOpenCardIsAlwaysCheckedAndReportedOnce(page, card, monkeypatch, onPage, found):
@@ -164,10 +220,11 @@ def test_ACardThatIsNoLongerInFrontLocksTheAssignments(page, card, monkeypatch, 
     assert Lock.IsHeld(Lock.ASSIGNMENTS) == locks
 
 
-@pytest.mark.parametrize("dailiesDone", [False, True])
-@pytest.mark.parametrize(("withAssignments", "locked", "opened"), [
-    (True, False, [True]), (True, True, []), (False, False, [])])
-def test_UnclaimedAssignmentsOpenTheGuideWithoutAnyMark(page, monkeypatch, withAssignments, locked, opened, dailiesDone):
+@pytest.mark.parametrize(("withAssignments", "locked", "dailiesDone", "opened"), [
+    (True, False, True, [True]), (True, False, False, [True]),
+    (True, True, False, [False]), (False, False, False, [False]),
+    (True, True, True, []), (False, False, True, [])])
+def test_OpenDailiesOrAssignmentsOpenTheGuideWithoutAnyMark(page, monkeypatch, withAssignments, locked, dailiesDone, opened):
     calls = []
     monkeypatch.setattr(DailiesModule, "IsInScreen", lambda *_: True)
     monkeypatch.setattr(DailiesModule, "BackToScreen", lambda *_: True)
@@ -178,5 +235,5 @@ def test_UnclaimedAssignmentsOpenTheGuideWithoutAnyMark(page, monkeypatch, withA
     if dailiesDone:
         Lock.UpdateLock(Lock.DAILIES)
     monkeypatch.setattr(Dailies, "_ClaimTraining", classmethod(lambda cls, assignmentsDue: calls.append(assignmentsDue) or True))
-    assert Dailies.DoDailies(withAssignments) is bool(opened)
+    assert Dailies.DoDailies(withAssignments) == (bool(opened), False)
     assert calls == opened

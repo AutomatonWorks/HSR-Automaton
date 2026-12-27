@@ -78,6 +78,34 @@ class Assignments:
         GlobalReport.AddItem("done", Report.ASSIGNMENTS)
         return cls.CLAIMED
 
+    # The phone visit before the guide: only what the phone already shows, the guide's card does the rest. Stays in the
+    # phone. True when claimed.
+    @classmethod
+    def ClaimMarked(cls) -> bool:
+        if not cls._CheckAssignments():
+            return False
+        found = cls.ClaimOpened()
+        if found == cls.EMPTY:
+            cls.LockAfterDailies()
+        Game.BackToPhone()
+        return found == cls.CLAIMED
+
+    # After the guide, when neither the phone nor the card gave anything: the phone opens again only when the dailies
+    # are done by now.
+    @classmethod
+    def ClaimAfterDailies(cls) -> None:
+        if cls._IsUnclaimedAfterDailies():
+            cls.ClaimAssignments()
+        else:
+            cls._ReportNothingClaimed(Lock.IsLocked(Lock.ASSIGNMENTS))
+
+    @staticmethod
+    def _ReportNothingClaimed(wasLocked: bool) -> None:
+        if wasLocked:
+            GlobalReport.AddItem("locked", Report.ASSIGNMENTS, Report.ALREADY_CLAIMED)
+        else:
+            GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
+
     @classmethod
     def ClaimAssignments(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimAssignments Start", LogLevel.DEBUG)
@@ -92,10 +120,8 @@ class Assignments:
             if found != cls.CLAIMED:
                 GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        elif wasLocked:
-            GlobalReport.AddItem("locked", Report.ASSIGNMENTS, Report.ALREADY_CLAIMED)
         else:
-            GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
+            cls._ReportNothingClaimed(wasLocked)
 
         # Go back to InGame or Phone
         if leaveMenus:

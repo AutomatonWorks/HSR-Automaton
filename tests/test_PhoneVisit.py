@@ -8,6 +8,7 @@ from hsr_automaton.dailies import Mail as MailModule
 from hsr_automaton.dailies import Notices as NoticesModule
 from hsr_automaton.dailies import SupportCharacter as SupportCharacterModule
 from hsr_automaton.dailies.Dailies import Dailies
+from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.ui_navigation import Game as GameModule
 from hsr_automaton.ui_navigation.Game import Game
@@ -122,7 +123,7 @@ def phone(host, monkeypatch):
         monkeypatch.setattr(module, "Click", fake.Click)
     monkeypatch.setattr(NoticesModule, "Sleep", lambda _ms: None)
     monkeypatch.setattr(Notice, "_ResolveTab", classmethod(lambda cls, tab: fake.claimed.append(tab) or True))
-    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: None))
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments, followPower: (False, False)))
     yield fake
     GlobalReport.Clear()
 
@@ -133,39 +134,75 @@ def _Report():
 
 STEPS = ("Assignments", "Mail", "Support rewards", "Achievements", "Notices")
 NOTHING = [(name, "nothing", "nothing to claim") for name in STEPS]
+# Without a mark the assignments are only decided after the guide
+NOTHING_IN_ORDER = [*NOTHING[1:], NOTHING[0]]
 
 
 def test_ALitIconWithNothingMarkedOpensThePhoneOnce(phone):
-    MacroSuites._ClaimGuideAndPhone()
+    MacroSuites._ClaimPhoneAndTraining()
     assert phone.opened == 1
     assert phone.claimed == []
     assert phone.screen is Game.UI.CHARA_ICON
-    assert _Report() == NOTHING
+    assert _Report() == NOTHING_IN_ORDER
 
 
 def test_AnIconWithoutAMarkLeavesThePhoneClosed(phone):
     phone.iconLit = False
-    MacroSuites._ClaimGuideAndPhone()
+    MacroSuites._ClaimPhoneAndTraining()
     assert phone.opened == 0
-    assert _Report() == NOTHING
+    assert _Report() == NOTHING_IN_ORDER
 
 
 def test_LockedAssignmentsDoNotOpenThePhoneEither(phone):
     phone.iconLit = False
     Lock.UpdateLock(Lock.ASSIGNMENTS)
-    MacroSuites._ClaimGuideAndPhone()
+    MacroSuites._ClaimPhoneAndTraining()
     assert phone.opened == 0
-    assert _Report() == [("Assignments", "locked", "already claimed"), *NOTHING[1:]]
+    assert _Report() == [*NOTHING[1:], ("Assignments", "locked", "already claimed")]
 
 
 def test_EverythingMarkedIsClaimedInOneVisit(phone):
     phone.marks = set(WINDOWS) | set(SUPPORT_MARKS)
-    MacroSuites._ClaimGuideAndPhone()
+    MacroSuites._ClaimPhoneAndTraining()
     assert phone.opened == 1
     assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, SupportCharacter.GIFT, Achievements.CLAIM_ALL,
                              Notice.NOTICES_TAB, Notice.NEWS_TAB]
     assert phone.screen is Game.UI.CHARA_ICON
     assert _Report() == [(name, "done", "") for name in STEPS]
+
+
+def test_DailiesFinishedInTheGuideOpenTheAssignmentsAfterIt(phone, monkeypatch):
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(
+        lambda cls, withAssignments, followPower: (bool(Lock.UpdateLock(Lock.DAILIES)), False)))
+    MacroSuites._ClaimPhoneAndTraining()
+    assert phone.claimed == [Assignments.CLAIM_ALL]
+    assert phone.screen is Game.UI.CHARA_ICON
+    assert _Report() == [*NOTHING[1:], ("Assignments", "done", "")]
+
+
+@pytest.mark.parametrize("isFollowed", [False, True])
+@pytest.mark.parametrize("hasPowerCard", [False, True])
+def test_OnlyAnOpenPowerCardOutsideAFollowedRunEndsInTheGuide(phone, monkeypatch, isFollowed, hasPowerCard):
+    backs = []
+    monkeypatch.setattr(MacroSuitesModule.RemoteRuns, "IsFollowed", lambda: isFollowed)
+    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(True))
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(
+        lambda cls, withAssignments, followPower: (False, followPower and hasPowerCard)))
+    endsInGuide = hasPowerCard and (not isFollowed)
+    assert MacroSuites.DoDailies() is endsInGuide
+    assert len(backs) == (0 if endsInGuide else 1)
+
+
+def test_AnErrorInTheClaimsEndsInTheGame(phone, monkeypatch):
+    def Fail(followPower):
+        raise RuntimeError("no phone")
+
+    backs = []
+    monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(Fail))
+    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(True))
+    assert not MacroSuites.DoDailies()
+    assert backs == [True]
+    assert _Report()[0][:2] == ("no phone", "error")
 
 
 def test_TheRewardScreenAfterTheMailIsClosed(phone, monkeypatch):
@@ -182,8 +219,8 @@ def test_TheRewardScreenAfterTheMailIsClosed(phone, monkeypatch):
 def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch, ignored):
     Lock.UpdateLock(Lock.ASSIGNMENTS)
     Lock.SetIgnored(Lock.ASSIGNMENTS, ignored)
-    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments: True))
-    MacroSuites._ClaimGuideAndPhone()
+    monkeypatch.setattr(Dailies, "DoDailies", classmethod(lambda cls, withAssignments, followPower: (True, False)))
+    MacroSuites._ClaimPhoneAndTraining()
     assert _Report() == NOTHING[1:]
 
 

@@ -53,7 +53,8 @@ def dialogs(stageDB, monkeypatch):
 def macroRun(dialogs, monkeypatch):
     """What the whole macro did, with the game navigation replaced."""
     done = []
-    for owner, name in ((MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Dailies, "DoDailies"),
+    for owner, name in ((MacroSuitesModule.Assignments, "ClaimMarked"),
+                        (MacroSuitesModule.Assignments, "ClaimAfterDailies"),
                         (MacroSuitesModule.Mail, "ClaimAllMail"), (MacroSuitesModule.Notice, "ResolveNotices"),
                         (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
@@ -61,6 +62,8 @@ def macroRun(dialogs, monkeypatch):
                         (MacroSuitesModule.BuildingTarget, "Deselect"),
                         (MacroSuitesModule.BuildingTarget, "Restore")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
+    monkeypatch.setattr(MacroSuitesModule.Dailies, "DoDailies",
+                        lambda *args: done.append("DoDailies") or (False, False))
     monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar",
                         lambda: done.append("ReadPowerBar") or (None, None))
     monkeypatch.setattr(Replenish, "ReadFuel", lambda reserved: done.append("ReadFuel"))
@@ -126,8 +129,21 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 
 def test_ARemoteRunFightsItsPickAndEndsCompleted(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
-    assert macroRun[:-1] == [*POWER_READ, "DoDailies", "ClaimAssignments", "ClaimAllMail", "ClaimRewards", "ClaimAchievements",
-                             "ResolveNotices", "Deselect", (StageType.CALYX_GOLD, 3), ("fights", 24, 25), "Restore", "Claim", "completed"]
+    assert macroRun[:-1] == [*POWER_READ, "Deselect", (StageType.CALYX_GOLD, 3), ("fights", 24, 25), "Restore",
+                             "ClaimMarked", "ClaimAllMail", "ClaimRewards", "ClaimAchievements", "ResolveNotices",
+                             "DoDailies", "ClaimAfterDailies", "Claim", "completed"]
+    assert dialogs == []
+
+
+def test_AFightThatStopsStillClaimsTheDailies(dialogs, macroRun, monkeypatch):
+    def Fail(cls, *args):
+        raise RuntimeError("unknown screen")
+
+    monkeypatch.setattr(StageSelectModule.StageSelect, "RunFights", classmethod(Fail))
+    _RunAs(PICK, MacroSuites.DoDailiesEnergy)
+    assert "DoDailies" in macroRun
+    assert macroRun[-3:-1] == ["Claim", "error"]
+    assert "unknown screen" in macroRun[-1]
     assert dialogs == []
 
 

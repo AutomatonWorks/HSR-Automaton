@@ -8,6 +8,7 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNa
 from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.LauncherCore import LauncherCore
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.State import State
@@ -49,16 +50,21 @@ class LauncherSuites(LauncherCore):
             return
 
         # Doing DoDailies
+        endsInGuide = False
         try:
             GlobalReport.Clear()
-            MacroSuites.DoDailies()
+            endsInGuide = MacroSuites.DoDailies()
         except Exception as e:
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)
             GlobalReport.AddError(e)
         finally:
-            cls._BackToGame()
-            Game.EndScreen()
+            if endsInGuide:
+                # the open guide is the end screen
+                FileHelper.WriteEndStatus(GlobalReport.EndStatus("completed"))
+            else:
+                cls._BackToGame()
+                Game.EndScreen()
             GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ONLY + Report.ENTER_GAME)
             GlobalReport.EndReport()
         Logger.Log("----------------------Finished PlayGameDailies (via EnterGame)------------------", LogLevel.DEBUG)

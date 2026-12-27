@@ -1,7 +1,8 @@
-"""The preset run travels to the account's stage after the dailies, ends back in the game and reports once."""
+"""The preset run fights on the account's stage, claims the dailies after it and reports once."""
 
 import pytest
 
+from automaton_commons.remote import Uninterruptible
 from hsr_automaton.suites import LauncherSuites as LauncherSuitesModule
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.LauncherSuites import LauncherSuites
@@ -20,7 +21,8 @@ def steps(stageDB, monkeypatch):
     done = []
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(MacroSuitesModule, "PresetStageIDs", lambda: [StageType.CALYX_GOLD, 3])
-    monkeypatch.setattr(MacroSuites, "DoDailies", staticmethod(lambda: done.append("dailies")))
+    monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(lambda: done.append("dailies")))
+    monkeypatch.setattr(MacroSuitesModule.BattlePass, "Claim", classmethod(lambda cls: done.append("battle pass")))
     monkeypatch.setattr(BuildingTarget, "Deselect", classmethod(lambda cls: done.append("deselect target")))
     monkeypatch.setattr(BuildingTarget, "Restore", classmethod(lambda cls: done.append("restore target")))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
@@ -60,11 +62,12 @@ def Items(status):
 
 
 BACK = ["back to game", "restore target", "back to game"]
-TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("fights", 24, None), *BACK]
-FAILED_TRAVEL = ["dailies", "deselect target", *BACK]
+CLAIMS = ["dailies", "back to game", "battle pass", "back to game"]
+TRAVEL = ["deselect target", (StageType.CALYX_GOLD, 3), ("fights", 24, None), *BACK, *CLAIMS]
+FAILED_TRAVEL = ["deselect target", *BACK, *CLAIMS]
 
 
-def test_ThePresetRunTravelsToItsStageAfterTheDailies(steps):
+def test_ThePresetRunClaimsTheDailiesAfterItsFights(steps):
     assert MacroSuites.DoDailiesEnergyPreset()
     assert steps == [*TRAVEL, "end screen: completed", "report"]
     assert [item["detail"] for item in Items("info")] == [Report.DAILIES_ENERGY_PRESET]
@@ -83,7 +86,7 @@ def test_ATargetThatCannotBeRestoredIsReported(steps, monkeypatch):
 
     monkeypatch.setattr(BuildingTarget, "Restore", classmethod(Fail))
     assert MacroSuites.DoDailiesEnergyPreset()
-    assert steps[-3:] == ["back to game", "end screen: error", "report"]
+    assert steps[-7:] == ["back to game", *CLAIMS, "end screen: error", "report"]
     assert [item["name"] for item in Items("error")] == ["no portrait"]
 
 
@@ -93,8 +96,26 @@ def test_AFightThatStopsIsReportedAndTheTargetComesBack(steps, monkeypatch):
 
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights", classmethod(Fail))
     assert MacroSuites.DoDailiesEnergyPreset()
-    assert steps[-5:] == [*BACK, "end screen: error", "report"]
+    assert steps[-9:] == [*BACK, *CLAIMS, "end screen: error", "report"]
     assert [item["name"] for item in Items("error")] == ["unknown screen"]
+
+
+def test_TheManagerCannotCloseTheAppBetweenTheFightsAndTheDailies(steps, monkeypatch):
+    busy = []
+    monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining",
+                        staticmethod(lambda: busy.append(Uninterruptible.Busy())))
+    MacroSuites.DoDailiesEnergyPreset()
+    assert busy == ["Farming and dailies"]
+    assert Uninterruptible.Busy() is None
+
+
+def test_ClaimsThatFailDoNotSkipTheBattlePass(steps, monkeypatch):
+    def Fail():
+        raise RuntimeError("no phone")
+
+    monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(Fail))
+    assert MacroSuites.DoDailiesEnergyPreset()
+    assert steps[-4:] == ["battle pass", "back to game", "end screen: error", "report"]
 
 
 def test_WithoutEndScreenTheReportIsLeftToTheCaller(steps):

@@ -93,9 +93,9 @@ CONF = IniFile(
             Key("AccountSelectorHK", "+Home"),
             r"""
                 ### Combo macros ###
-                DoDailies = "Assignments + Mail + Support rewards + Achievements + Notices + Battle Pass + Dailies".
-                DoDailiesEnergy = "DoDailies + combat" via a GUI selection.
-                DoDailiesEnergyPreset = "DoDailies + combat" on the saved stage, without the picker.""",
+                DoDailies = "Assignments + Mail + Support rewards + Achievements + Notices + Dailies".
+                DoDailiesEnergy = "Combat + DoDailies + Battle Pass" via a GUI selection.
+                DoDailiesEnergyPreset = "Combat + DoDailies + Battle Pass" on the saved stage, without the picker.""",
             Key("DoDailiesHK", "F7"),
             Key("DoDailiesEnergyHK", "F8"),
             Key("DoDailiesEnergyPresetHK", "~Alt & F8"),

@@ -10,7 +10,7 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScre
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from hsr_automaton.Constants import GuideTab
+from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
@@ -53,40 +53,44 @@ class Dailies:
     VISIBLE_CARDS = 4
     MARK_GONE_MS = 1000
 
-    # withAssignments also claims the assignments, through their card. True when their screen was seen.
+    # withAssignments also claims the assignments, through their card. followPower goes on to the Build Target through
+    # the power card. Returns whether the assignments screen was seen, and whether it ends on the Build Target.
     @classmethod
-    def DoDailies(cls, withAssignments: bool = False) -> bool:
+    def DoDailies(cls, withAssignments: bool = False, followPower: bool = False) -> tuple[bool, bool]:
         Logger.Log(" +++ DoDailies Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("dailies.step_checking"))
         isDailiesUnlocked = Lock.IsUnlocked(Lock.DAILIES)
         assignmentsDue = withAssignments and Lock.IsUnlocked(Lock.ASSIGNMENTS)
         assignmentsChecked = False
-        guideCheck = False
-        if IsInScreen(Game.UI.CHARA_ICON, 25):
-            guideCheck = Game.GuideEXChecker(25)
-            if not (guideCheck or assignmentsDue):
-                cls._ReportNothingClaimed()
-                Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
-                return False
+        endsInGuide = False
+        # dailies finished by hand leave no mark: only the guide shows that they are done and can be locked
+        needsGuide = isDailiesUnlocked or assignmentsDue
+        if (not needsGuide) and IsInScreen(Game.UI.CHARA_ICON, 25):
+            needsGuide = Game.GuideEXChecker(25)
 
-        if guideCheck or isDailiesUnlocked or assignmentsDue:
+        if needsGuide:
             try:
                 assignmentsChecked = cls._ClaimTraining(assignmentsDue)
+                endsInGuide = followPower and cls._FollowPowerCard()
+                if not endsInGuide:
+                    StatusOverlay.Step(Locale.Get("step.back_to_game"))
+                    BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
             except Exception as e:
                 Logger.Log(str(e), LogLevel.ERROR)
                 Logger.Log(traceback.format_exc(), LogLevel.ERROR)
                 GlobalReport.AddError(e)
             finally:
-                try:
-                    BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-                except ScreenNavError as navErr:
-                    GlobalReport.AddError(navErr)
+                if not endsInGuide:
+                    try:
+                        BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+                    except ScreenNavError as navErr:
+                        GlobalReport.AddError(navErr)
         else:
             cls._ReportNothingClaimed()
         Logger.Log(" +++ DoDailies End", LogLevel.DEBUG)
-        return assignmentsChecked
+        return assignmentsChecked, endsInGuide
 
-    # True when the assignments screen was seen through its card, with or without rewards.
+    # Stays in the guide. True when the assignments screen was seen through its card, with or without rewards.
     @classmethod
     def _ClaimTraining(cls, assignmentsDue: bool = False) -> bool:
         StatusOverlay.Step(Locale.Get("dailies.step_claiming"))
@@ -110,8 +114,6 @@ class Dailies:
             GlobalReport.AddItem("done", Report.DAILIES)
         else:
             cls._ReportNothingClaimed()
-        StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
         return found in (Assignments.CLAIMED, Assignments.EMPTY)
 
     # Finished cards stand first, and the next one moves up after each claim.
@@ -149,6 +151,19 @@ class Dailies:
             GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
         Guide.BackToGuide()
         return found
+
+    # Follows the Go of the "Consume 120 Trailblaze Power" card to the Build Target. False when it has none.
+    @classmethod
+    def _FollowPowerCard(cls) -> bool:
+        if Lock.IsHeld(Lock.DAILIES):
+            return False
+        goButton = cls._FindGoButton(Locale.Get("dailies.power"))
+        if goButton is None:
+            return False
+        StatusOverlay.Step(Locale.Get("step.building_target"))
+        Guide.ClickToTab(goButton, GuideTab.SURVIVAL_INDEX)
+        Guide.ClickOnStageType(SurvivalIndexOption.BUILD_TARGET)
+        return True
 
     # The Go button under the card whose text holds `text`. A card that is already claimed has none.
     @classmethod

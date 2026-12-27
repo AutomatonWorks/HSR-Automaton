@@ -54,6 +54,7 @@ class Guide:
     NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
     HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
+    BUTTON_TAB_MS = 2000  # a card's Go took 885 ms, and a second click would land in the new tab
     TAB_ATTEMPTS = 3
     ENTER_RETRY_MS = 2000  # long enough that a slow stage screen does not get the second click
     ENTER_TIMEOUT_MS = 10000
@@ -109,6 +110,13 @@ class Guide:
                 return
             Logger.Log(f"Tab {tab} lost its highlight, clicking again", LogLevel.DEBUG)
         raise RuntimeError(f"Could not select guide tab {tab}")
+
+    # Clicks a button in the guide that leads to another tab
+    @classmethod
+    def ClickToTab(cls, button, tab):
+        ClickUntil(button, cls._SelectedTab(tab), cls.BUTTON_TAB_MS, 0, cls.CLICK_TIMEOUT_MS)
+        WaitGone(cls._OtherTab(tab), cls.HIGHLIGHT_MS)
+        Sleep(SETTLE_MS)
 
     @classmethod
     def _SelectedTab(cls, tab):

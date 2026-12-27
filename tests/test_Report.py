@@ -183,7 +183,8 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
     for owner, name in ((MacroSuitesModule.BuildingTarget, "Deselect"),
                         (MacroSuitesModule.BuildingTarget, "Restore"),
-                        (MacroSuitesModule.Assignments, "ClaimAssignments"), (MacroSuitesModule.Mail, "ClaimAllMail"),
+                        (MacroSuitesModule.Assignments, "ClaimMarked"),
+                        (MacroSuitesModule.Assignments, "ClaimAfterDailies"), (MacroSuitesModule.Mail, "ClaimAllMail"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
                         (MacroSuitesModule.Notice, "ResolveNotices"),
@@ -208,3 +209,18 @@ def test_TheLaunchedDailiesNameTheirMacro(host, endReports, monkeypatch):
     suites.PlayGameDailies()
     assert [report["items"] for report in endReports] == [
         [{"status": "info", "name": "Macro", "detail": "Do dailies (+ EnterGame)"}]]
+
+
+@pytest.mark.parametrize(("endsInGuide", "expected"), [
+    (True, ["status completed"]), (False, ["back to game", "end screen"])])
+def test_TheLaunchedDailiesKeepTheGuideTheyEndIn(host, endReports, monkeypatch, endsInGuide, expected):
+    done = []
+    suites = LauncherSuitesModule.LauncherSuites
+    monkeypatch.setattr(suites, "EnterGameOrEnd", lambda: True)
+    monkeypatch.setattr(suites, "_BackToGame", lambda: done.append("back to game"))
+    monkeypatch.setattr(Game, "EndScreen", lambda *args: done.append("end screen"))
+    monkeypatch.setattr(LauncherSuitesModule.FileHelper, "WriteEndStatus", lambda status: done.append(f"status {status}"))
+    monkeypatch.setattr(LauncherSuitesModule.MacroSuites, "DoDailies", lambda: endsInGuide)
+
+    suites.PlayGameDailies()
+    assert done == expected
