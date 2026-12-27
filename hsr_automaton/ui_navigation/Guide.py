@@ -80,6 +80,12 @@ class Guide:
         Resolution.QHD: [1631, 596, 2330, 1178, Offset.NONE],
     })
 
+    # On the boss picture: the middle of the screen is on the rewards, which scroll sideways
+    SCROLL_SPOT_ECHO = PixelDef("", Position.C, AspectRatio.U, "Guide.SCROLL_SPOT_ECHO", {
+        Resolution.FHD: [1114, 540, Offset.NONE],
+        Resolution.QHD: [1499, 720, Offset.NONE],
+    })
+
     # ======================
     # Basic Opening/Closing
     # ======================
@@ -176,7 +182,6 @@ class Guide:
     # Stage Navigation within Survival Index
     # =======================================
 
-    # TODO: Doesnt work for Echo of War
     @classmethod
     def ClickOnStage(cls, selectedTypeID, selectedStageID):
         Logger.Log("---> ClickOnStage Start", LogLevel.DEBUG)
@@ -197,8 +202,9 @@ class Guide:
             else Offset.GUIDE_STAGE_BTN_Y.Get()
 
         # 1. get into a position where scrolling is possible asap to save time
-        center = GetGameCenter()
-        MouseMove(center[0], center[1], 0)
+        scrollSpot = cls.SCROLL_SPOT_ECHO.Require().GetCoords() if (selectedTypeID == StageType.ECHO_OF_WAR) \
+            else GetGameCenter()
+        MouseMove(scrollSpot[0], scrollSpot[1], 0)
         Sleep(500)
 
         # 2. Scrolling

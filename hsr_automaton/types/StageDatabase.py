@@ -35,7 +35,7 @@ class StageDatabase(StageDatabaseCore):
         if typeID == StageType.STAGNANT_SHADOW:
             return 8
         if typeID == StageType.ECHO_OF_WAR:
-            return 3
+            return Lock.ECHO_OF_WAR_MAX
         return 6
 
     # =========================
@@ -54,11 +54,11 @@ class StageDatabase(StageDatabaseCore):
                                                 self.MaxAttemptsCap, 1)
         return min(self.GetMaxAttemptsByType(typeID), cap) if cap else self.GetMaxAttemptsByType(typeID)
 
-    # Echo of War tops out at its weekly attempts.
+    # Echo of War tops out at the attempts left this week.
     def GetEnergyRange(self, typeID) -> list[int]:
         if typeID == StageType.ECHO_OF_WAR:
             step = self.GetEnergyStepByType(typeID)
-            return [step, step * self.GetMaxAttemptsByType(typeID)]
+            return [step, step * max(1, self._EchoAttemptsLeft())]
         return super().GetEnergyRange(typeID)
 
     def GetDefaultEnergy(self, typeID) -> int:
@@ -70,6 +70,16 @@ class StageDatabase(StageDatabaseCore):
         if (typeID == StageType.ECHO_OF_WAR) and Lock.IsLocked(Lock.ECHO_OF_WAR):
             return Locale.Get("stage_select.weekly_limit")
         return ""
+
+    def EnergyNote(self, typeID) -> str:
+        if typeID != StageType.ECHO_OF_WAR:
+            return ""
+        return (Locale.Get("stage_select.attempts_left").replace("{left}", str(self._EchoAttemptsLeft()))
+                .replace("{max}", str(Lock.ECHO_OF_WAR_MAX)))
+
+    @staticmethod
+    def _EchoAttemptsLeft() -> int:
+        return Lock.ECHO_OF_WAR_MAX - Lock.count(Lock.ECHO_OF_WAR)
 
     def GetOcrLocationByID(self, typeID, stageID) -> str:
         """Calyx names repeat across stages, so the game's location line under the name tells them apart.

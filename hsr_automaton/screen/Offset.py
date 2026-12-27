@@ -91,6 +91,16 @@ class Offset:
         Resolution.FHD: 44,
         Resolution.QHD: 58
     })
+    # How far down everything above Challenge stands when only one attempt is possible: the slider is gone then
+    NO_SLIDER = OffsetDef({
+        Resolution.FHD: 100,
+        Resolution.QHD: 134
+    })
+    # The same with no attempt left: the refill switch is gone too
+    NO_ATTEMPTS = OffsetDef({
+        Resolution.FHD: 138,
+        Resolution.QHD: 185
+    })
     # From one card of Daily Training to the next
     DAILY_CARD = OffsetDef({
         Resolution.FHD: 335,

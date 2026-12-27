@@ -8,6 +8,7 @@ class Lock(LockCore):
     DAILIES = "Dailies"
     ASSIGNMENTS = "Assignments"
     ECHO_OF_WAR = "EchoOfWar"
+    ECHO_OF_WAR_MAX = 3
     COUPONS = "Coupons"
     # held while this week's coupons are being used up
     COUPONS_IN_USE = "CouponsInUse"
@@ -15,7 +16,8 @@ class Lock(LockCore):
     DEFINITIONS = [
         LockDef(DAILIES),
         LockDef(ASSIGNMENTS),
-        LockDef(ECHO_OF_WAR, LockDef.WEEKLY),
+        # no cooldown, so only the third attempt of the week locks it
+        LockDef(ECHO_OF_WAR, LockDef.COOLDOWN, {"hours": 0, "quota": ECHO_OF_WAR_MAX, "quotaPeriod": LockDef.WEEKLY}),
         LockDef(COUPONS, LockDef.WEEKLY),
         LockDef(COUPONS_IN_USE, LockDef.WEEKLY, {"internal": True}),
     ]

@@ -153,7 +153,8 @@ class PowerCheck:
         """(how many numbers, all their digits in a row) of a line with an icon before each number, None when unread.
         `word` is a text of the same screen that reads as wordPattern: next to it the OCR no longer skips a short number."""
         numbers = cls._NumbersBetweenIcons(pixels)
-        if not numbers:
+        # while the line is not there yet, whatever stands in its place is far wider than numbers
+        if (not numbers) or (sum(number.shape[1] for number in numbers) > (pixels.shape[1] // 3)):
             return None
         height = max(pixels.shape[0], word.shape[0])
         gap = np.tile(pixels[0, 0], (pixels.shape[0], Offset.DIGIT_GAP.Get(), 1))

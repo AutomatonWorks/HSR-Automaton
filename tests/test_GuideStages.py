@@ -5,8 +5,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from hsr_automaton.stage_select import StageSelect as StageSelectModule
-from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation import Guide as GuideModule
 from hsr_automaton.ui_navigation.Guide import Guide
@@ -101,16 +99,3 @@ def test_AnEnterThatNeverWorksSaysThatTheGuideIsStillOpen(enter):
     enter.closesAt = 0
     with pytest.raises(RuntimeError, match="IPC_ICON still present"):
         Guide.ClickOnStage(StageType.STAGNANT_SHADOW, 1)
-
-
-@pytest.mark.parametrize("start", ["Orchestrator", "OrchestratorUntilExhausted"])
-def test_EchoOfWarStopsBeforeTheGuideIsOpened(stageDB, monkeypatch, start):
-    shown = []
-    monkeypatch.setattr(StageSelectModule.GlobalReport, "AlertOrError", shown.append)
-    monkeypatch.setattr(StageSelect, "_OpenStageList", classmethod(lambda cls, typeID: shown.append("guide")))
-    state = SimpleNamespace(GetStageTypeID=lambda: StageType.ECHO_OF_WAR, GetStageID=lambda: 1,
-                            GetAttempts=lambda: 3, GetRuns=lambda: [90], GetQuickFarm=lambda: None)
-    monkeypatch.setattr(StageSelectModule.State, "GetInstance", classmethod(lambda cls: state))
-    getattr(StageSelect, start)()
-    assert len(shown) == 1
-    assert "Echo of War is not automated yet" in shown[0]

@@ -7,6 +7,7 @@ from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
+from hsr_automaton.stage_select.EchoAttempts import EchoAttempts
 from hsr_automaton.stage_select.StageRefill import StageRefill
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
@@ -44,9 +45,6 @@ class StageSelect(StageRefill):
         selectedRuns = gameState.GetRuns()
         firstRunPower = selectedRuns[0]
 
-        if cls._IsNotAutomated(selectedTypeID):
-            return
-
         stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID)
         stageName = StageDatabase.GetInstance().GetNameByID(selectedTypeID, selectedStageID)
         Logger.Log(f"Combat for: {stageName}({selectedStageID}) in {stageTypeName}({selectedTypeID}) is being done.",
@@ -59,7 +57,8 @@ class StageSelect(StageRefill):
         if isDone and (gameState.GetRefillBudget().IsEmpty() or (farmed >= selectedAttempts) or IsHeld()):
             return
 
-        cls.SelectStage(selectedTypeID, selectedStageID)
+        if not cls.SelectStage(selectedTypeID, selectedStageID):
+            return
         # the first run is a full one unless it is the only one
         attemptsPerRun = firstRunPower // StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
         cls.RunFights(selectedTypeID, attemptsPerRun, selectedAttempts - farmed)
@@ -73,22 +72,16 @@ class StageSelect(StageRefill):
         selectedStageID = int(gameState.GetStageID())
         stageDB = StageDatabase.GetInstance()
 
-        if cls._IsNotAutomated(selectedTypeID):
+        if not StageTypeDatabase.GetInstance().PresetAllowed(selectedTypeID):
+            GlobalReport.AlertOrError(Locale.Get("stage_select.preset_echo_of_war"))
             return
 
         if cls.RunQuickFarm(selectedTypeID, selectedStageID)[1]:
             return
 
-        cls.SelectStage(selectedTypeID, selectedStageID)
+        if not cls.SelectStage(selectedTypeID, selectedStageID):
+            return
         cls.RunFights(selectedTypeID, stageDB.UnitsPerRun(selectedTypeID, selectedStageID))
-
-    # TODO: Echo of War: its row in the guide, its attempts and its weekly lock
-    @staticmethod
-    def _IsNotAutomated(selectedTypeID) -> bool:
-        if selectedTypeID != StageType.ECHO_OF_WAR:
-            return False
-        GlobalReport.AlertOrError(Locale.Get("stage_select.echo_of_war_unavailable"))
-        return True
 
     # Fights from the stage screen until the wanted attempts are done, None means all the power covers
     @classmethod
@@ -105,10 +98,13 @@ class StageSelect(StageRefill):
                 Battle.WaitForResult()
                 attemptsDone += attempts
                 GlobalReport.AddCombatRun(attempts)
+                if selectedTypeID == StageType.ECHO_OF_WAR:
+                    EchoAttempts.AddUsed(attempts)
                 nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, wantedAttempts,
                                                                        attemptsDone)
-                # only the stage screen shows what a refill takes
-                if (nextAttempts > 0) and (nextAttempts == attempts) and (not isRefillNeeded):
+                # only the stage screen shows what a refill takes and what is left of the week
+                isStageScreenNeeded = isRefillNeeded or (selectedTypeID == StageType.ECHO_OF_WAR)
+                if (nextAttempts > 0) and (nextAttempts == attempts) and (not isStageScreenNeeded):
                     PostBattle.OneMoreTime()
                     continue
                 PostBattle.Exit()
@@ -127,6 +123,8 @@ class StageSelect(StageRefill):
     @classmethod
     def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone) -> tuple[int, bool]:
         nextAttempts = cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone)
+        if selectedTypeID == StageType.ECHO_OF_WAR:
+            nextAttempts = min(nextAttempts, EchoAttempts.Left())
         if nextAttempts == 0:
             return 0, False
         if IsHeld():
@@ -163,25 +161,36 @@ class StageSelect(StageRefill):
     @classmethod
     def PrepareRun(cls, selectedTypeID, wantedAttempts) -> int:
         StatusOverlay.Step(Locale.Get("stage_select.step_attempts"))
-        cls.RequireStageScreen(selectedTypeID)
+        hasSlider = True
+        if selectedTypeID == StageType.ECHO_OF_WAR:
+            left = EchoAttempts.CheckStage()
+            if left == 0:
+                return cls._CannotRun("stage_select.no_echo_attempts")
+            wantedAttempts = min(wantedAttempts, left)
+            # the last attempt of the week has nothing to set
+            hasSlider = (left > 1)
+        if hasSlider:
+            cls.RequireStageScreen(selectedTypeID)
         if (selectedTypeID == StageType.ORNAMENT_EXTRACTION) and (not cls.HasSaveFile()):
             return cls._CannotRun("stage_select.no_save_file")
 
         affordable = cls.AffordableAttempts(selectedTypeID)
         refilledAttempts = cls.RefillAttempts(selectedTypeID, wantedAttempts, affordable)
         if refilledAttempts > affordable:
-            cls.EnableQuickRefill(selectedTypeID)
-            cls.SelectAttempts(selectedTypeID, refilledAttempts)
-            cls.TakeRefill(selectedTypeID, refilledAttempts)
+            cls.EnableQuickRefill(selectedTypeID, hasSlider)
+            if hasSlider:
+                cls.SelectAttempts(selectedTypeID, refilledAttempts)
+            cls.TakeRefill(selectedTypeID, refilledAttempts, hasSlider)
             return refilledAttempts
 
-        cls.DisableQuickRefill()
+        cls.DisableQuickRefill(hasSlider)
         if affordable == 0:
             return cls._CannotRun("stage_select.no_power")
         if affordable < wantedAttempts:
             Logger.Log(f"Only {affordable} of {wantedAttempts} attempts are covered by the current power.", LogLevel.WARN)
         attempts = min(wantedAttempts, affordable)
-        cls.SelectAttempts(selectedTypeID, attempts)
+        if hasSlider:
+            cls.SelectAttempts(selectedTypeID, attempts)
         return attempts
 
     @staticmethod
@@ -194,12 +203,17 @@ class StageSelect(StageRefill):
     # =======================================
     # SelectStage
     # =======================================
+    # False when the stage cannot be run: the reason is in the report then
     @classmethod
-    def SelectStage(cls, selectedTypeID, selectedStageID):
+    def SelectStage(cls, selectedTypeID, selectedStageID) -> bool:
         Logger.Log("--> SelectStage Start", LogLevel.INFO)
         cls._OpenStageList(selectedTypeID)
+        if (selectedTypeID == StageType.ECHO_OF_WAR) and (EchoAttempts.CheckList() == 0):
+            cls._CannotRun("stage_select.no_echo_attempts")
+            return False
         Guide.ClickOnStage(selectedTypeID, selectedStageID)
         Logger.Log("<-- SelectStage End", LogLevel.DEBUG)
+        return True
 
     @classmethod
     def _OpenStageList(cls, selectedTypeID):

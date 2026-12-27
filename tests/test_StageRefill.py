@@ -93,9 +93,9 @@ def play(stageDB, monkeypatch):
         monkeypatch.setattr(StageLoadoutModule, "ClickWhile", lambda button, *args: game.Click(button))
         monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(lambda cls, typeID: None))
         monkeypatch.setattr(StageSelect, "_LitRefillSwitch",
-                            classmethod(lambda cls: (raised if game.RaisedBy() else switch) if game.isOn else None))
+                            classmethod(lambda cls, hasSlider: (raised if game.RaisedBy() else switch) if game.isOn else None))
         monkeypatch.setattr(StageSelect, "LocateAttempts", classmethod(lambda cls, typeID: (game.count, game.RaisedBy())))
-        monkeypatch.setattr(StageSelect, "ReadCostLine", classmethod(lambda cls, typeID, attempts: game.Shown()))
+        monkeypatch.setattr(StageSelect, "ReadCostLine", classmethod(lambda cls, typeID, attempts, hasSlider: game.Shown()))
         monkeypatch.setattr(PowerCheck, "ReadPower", lambda: game.power)
         monkeypatch.setattr(PowerCheck, "ReadPowerBar", lambda: (game.power, game.reserved))
         monkeypatch.setattr(PowerCheck, "ReadImmersifiers", lambda: 0)

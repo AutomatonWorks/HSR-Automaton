@@ -51,7 +51,7 @@ def openStage(stageDB, monkeypatch):
         monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(lambda cls, typeID: None))
         monkeypatch.setattr(StageSelect, "HasSaveFile", classmethod(lambda cls: stage.saveFile))
         monkeypatch.setattr(StageSelect, "DisableQuickRefill",
-                            classmethod(lambda cls: setattr(stage, "refillOn", False)))
+                            classmethod(lambda cls, hasSlider: setattr(stage, "refillOn", False)))
         monkeypatch.setattr(StageLoadoutModule.PowerCheck, "ReadPower", lambda: stage.power)
         monkeypatch.setattr(StageLoadoutModule.PowerCheck, "ReadImmersifiers", lambda: stage.immersifiers)
         return stage

@@ -296,10 +296,10 @@ def test_ThePickersToggleStartsOff(stageDB):
     assert typeDB.ExtraJson(typeDB.GetById(StageType.CAVERN_OF_CORROSION)) == {}
 
 
-def test_OrnamentAndEchoAreSentAsNotWorking(stageDB):
+def test_OrnamentIsSentAsNotWorking(stageDB):
     typeDB = StageTypeDatabase.GetInstance()
     notWorking = [entry.id for entry in typeDB.GetAll() if "notWorking" in typeDB.ExtraJson(entry)]
-    assert notWorking == [StageType.ORNAMENT_EXTRACTION, StageType.ECHO_OF_WAR]
+    assert notWorking == [StageType.ORNAMENT_EXTRACTION]
 
 
 @pytest.mark.parametrize(("reply", "choice"), [({"quickFarm": 1}, True), ({"quickFarm": 0}, False)])
@@ -333,7 +333,7 @@ def run(stageDB, monkeypatch):
     """The steps of a combat run after the coupons, which leave what the test says."""
     done = []
     monkeypatch.setattr(State, "_instance", None)
-    monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, *ids: done.append("travel")))
+    monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, *ids: done.append("travel") or True))
     monkeypatch.setattr(StageSelect, "RunFights",
                         classmethod(lambda cls, typeID, perRun, wanted=None: done.append((perRun, wanted))))
     gameState = State.GetInstance()

@@ -26,7 +26,7 @@ def steps(stageDB, monkeypatch):
     monkeypatch.setattr(BuildingTarget, "Deselect", classmethod(lambda cls: done.append("deselect target")))
     monkeypatch.setattr(BuildingTarget, "Restore", classmethod(lambda cls: done.append("restore target")))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
-                        classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+                        classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID)) or True))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights",
                         classmethod(lambda cls, typeID, perRun, wanted=None: done.append(("fights", perRun, wanted))))

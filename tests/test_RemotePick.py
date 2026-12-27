@@ -69,7 +69,7 @@ def macroRun(dialogs, monkeypatch):
     monkeypatch.setattr(Replenish, "ReadFuel", lambda reserved: done.append("ReadFuel"))
     monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
-                        classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
+                        classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID)) or True))
     monkeypatch.setattr(StageSelectModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "RunFights",
                         classmethod(lambda cls, typeID, perRun, wanted=None: done.append(("fights", perRun, wanted))))

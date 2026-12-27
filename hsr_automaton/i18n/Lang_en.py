@@ -2,6 +2,8 @@ class Lang_en:
     STRINGS = {
         "ocr.guide_enter": "Enter",
         "ocr.attempts": "Attempts",
+        "ocr.power_refill": "Power Refill",
+        "ocr.echo_claims": "This week's reward claims",
         "ocr.replenish_power": "Replenish Trailblaze Power",
         "ocr.start_challenge": "Start Challenge",
         "ocr.challenge_completed": "Challenge Completed",
@@ -38,7 +40,7 @@ class Lang_en:
         "login.stopped.version_update": "The game has to be updated in its launcher.",
         "login.stopped.unknown_screen": "The login stopped at an unknown screen: {path}",
 
-        "stage_select.echo_of_war_unavailable": "Echo of War is not automated yet: no Trailblaze Power was spent.",
+        "stage_select.preset_echo_of_war": "The saved stage can't be an Echo of War: no Trailblaze Power was spent.",
         "battle.step_starting": "Starting the fight",
         "battle.step_team": "Selecting the team",
         "battle.step_fighting": "Fighting",
@@ -47,6 +49,8 @@ class Lang_en:
         "battle.auto_stays_off": "Auto-battle could not be turned on, check its key in the game keys.",
         "battle.unknown_screen": "The combat stopped on an unknown screen, see {path}",
         "stage_select.weekly_limit": "Weekly Limit Reached",
+        "stage_select.attempts_left": "{left} of {max} attempts left this week",
+        "stage_select.no_echo_attempts": "No Echo of War attempts are left this week: the run can't be done.",
 
         "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
         "reminder.bounty.PlanarFissure": "Planar Fissure: Planar Ornament drops boosted",

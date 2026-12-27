@@ -29,6 +29,12 @@ class StageRefill(StageLoadout):
         Resolution.QHD: [2200, 1197, 3340, 1248, Offset.NONE],
     })
 
+    # The end of "Quick Trailblaze Power Refill", where it stands without a slider
+    REFILL_LABEL = PixelDef("", Position.R, AspectRatio.U, "StageRefill.REFILL_LABEL", {
+        Resolution.FHD: [2301, 903, 2446, 933, Offset.NONE],
+        Resolution.QHD: [3094, 1205, 3288, 1245, Offset.NONE],
+    })
+
     # The most attempts up to wanted whose refill the budget covers, coveredAttempts when it helps with none
     @classmethod
     def RefillAttempts(cls, typeID, wantedAttempts, coveredAttempts) -> int:
@@ -48,13 +54,13 @@ class StageRefill(StageLoadout):
 
     # Takes the refill of the attempts that are set out of the budget, once the game shows exactly that. Challenge spends it.
     @classmethod
-    def TakeRefill(cls, typeID, attempts) -> None:
+    def TakeRefill(cls, typeID, attempts, hasSlider=True) -> None:
         budget = State.GetInstance().GetRefillBudget()
         shown = takes = power = None
         for _ in range(cls.COST_READS):
             # read again each time: the power grows while the run waits
             power, reserved = PowerCheck.ReadPowerBar()
-            shown = cls.ReadCostLine(typeID, attempts)
+            shown = cls.ReadCostLine(typeID, attempts, hasSlider)
             if (power is not None) and (reserved is not None):
                 takes = RefillBudget.GameTakes(cls._MissingPower(typeID, attempts, power), reserved)
                 if cls._IsSameCost(shown, (power, *takes)) and budget.Covers(*takes):
@@ -65,12 +71,14 @@ class StageRefill(StageLoadout):
             Sleep(250)
         raise RuntimeError(f"The refill would cost {shown} instead of {(power, takes)}, planned was {budget}.")
 
-    # The control is raised while the line shows, so "Attempts: 5" stands there too
+    # The control is raised while the line shows, so "Attempts: 5" stands there too, or the switch's label without a slider
     @classmethod
-    def ReadCostLine(cls, typeID, attempts):
-        word = cls._AreaPixels(cls._Layout(typeID).COUNT_AREA, Offset.COST_LINE.Get())
-        return PowerCheck.ReadIconLine(cls._AreaPixels(cls.COST_LINE), word,
-                                       re.escape(Locale.Get("ocr.attempts")) + rf"\W*{attempts}")
+    def ReadCostLine(cls, typeID, attempts, hasSlider=True):
+        wordArea = cls._Layout(typeID).COUNT_AREA if hasSlider else cls.REFILL_LABEL
+        wordPattern = (re.escape(Locale.Get("ocr.attempts")) + rf"\W*{attempts}") if hasSlider \
+            else (re.escape(Locale.Get("ocr.power_refill")) + r"\W*")
+        return PowerCheck.ReadIconLine(cls._AreaPixels(cls.COST_LINE), cls._AreaPixels(wordArea, Offset.COST_LINE.Get()),
+                                       wordPattern)
 
     @staticmethod
     def _AreaPixels(areaDef, raisedBy=0):

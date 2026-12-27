@@ -86,6 +86,14 @@ class StageLoadout:
             Resolution.FHD: [2466, 775, Offset.NONE],
             Resolution.QHD: [3315, 1033, Offset.NONE],
         })
+        QUICK_REFILL_NO_SLIDER = PixelDef("0xFFC870", Position.R, AspectRatio.U, "Toggle.QUICK_REFILL_NO_SLIDER", {
+            Resolution.FHD: [2466, 918, Offset.NONE],
+            Resolution.QHD: [3315, 1225, Offset.NONE],
+        })
+        QUICK_REFILL_NO_SLIDER_RAISED = PixelDef("0xFFC870", Position.R, AspectRatio.U, "Toggle.QUICK_REFILL_NO_SLIDER_RAISED", {
+            Resolution.FHD: [2466, 874, Offset.NONE],
+            Resolution.QHD: [3315, 1167, Offset.NONE],
+        })
 
     class SaveFile:
         MISSING_AREA = PixelDef("", Position.L, AspectRatio.U, "SaveFile.MISSING_AREA", {
@@ -101,7 +109,8 @@ class StageLoadout:
     @classmethod
     def RequireStageScreen(cls, typeID) -> None:
         start = TickCount()
-        while (TickCount() - start) < cls.SCREEN_TIMEOUT_MS:
+        # Echo of War was waited for by its weekly attempts
+        while (typeID != StageType.ECHO_OF_WAR) and ((TickCount() - start) < cls.SCREEN_TIMEOUT_MS):
             if cls.Attempts.PLUS.Wait(200) or cls.Attempts.PLUS_RAISED.Wait(25):
                 break
         cls.ReadAttempts(typeID)
@@ -117,8 +126,8 @@ class StageLoadout:
 
     # Off, so a run spends only the power that is there and never a refill.
     @classmethod
-    def DisableQuickRefill(cls) -> None:
-        switch = cls._LitRefillSwitch()
+    def DisableQuickRefill(cls, hasSlider=True) -> None:
+        switch = cls._LitRefillSwitch(hasSlider)
         if switch is None:
             Logger.Log("Quick Trailblaze Power Refill is already off.", LogLevel.DEBUG)
             return
@@ -127,18 +136,25 @@ class StageLoadout:
 
     # Then the game refills what the attempts lack, so only for attempts inside the refill budget
     @classmethod
-    def EnableQuickRefill(cls, typeID) -> None:
-        if cls._LitRefillSwitch() is not None:
+    def EnableQuickRefill(cls, typeID, hasSlider=True) -> None:
+        if cls._LitRefillSwitch(hasSlider) is not None:
             Logger.Log("Quick Trailblaze Power Refill is already on.", LogLevel.DEBUG)
             return
-        Click(cls._At(cls.Toggle.QUICK_REFILL, cls.LocateAttempts(typeID)[1]))
-        if cls._LitRefillSwitch() is None:
+        if hasSlider:
+            Click(cls._At(cls.Toggle.QUICK_REFILL, cls.LocateAttempts(typeID)[1]))
+        else:
+            Click(cls.Toggle.QUICK_REFILL_NO_SLIDER)
+        if cls._LitRefillSwitch(hasSlider) is None:
             raise RuntimeError("Quick Trailblaze Power Refill could not be turned on.")
         Logger.Log("Quick Trailblaze Power Refill was turned on.", LogLevel.INFO)
 
     @classmethod
-    def _LitRefillSwitch(cls):
-        for switch, waitMs in ((cls.Toggle.QUICK_REFILL, 500), (cls.Toggle.QUICK_REFILL_RAISED, 25)):
+    def _LitRefillSwitch(cls, hasSlider=True):
+        if hasSlider:
+            places = ((cls.Toggle.QUICK_REFILL, 500), (cls.Toggle.QUICK_REFILL_RAISED, 25))
+        else:
+            places = ((cls.Toggle.QUICK_REFILL_NO_SLIDER, 500), (cls.Toggle.QUICK_REFILL_NO_SLIDER_RAISED, 25))
+        for switch, waitMs in places:
             if switch.Wait(waitMs):
                 return switch
         return None

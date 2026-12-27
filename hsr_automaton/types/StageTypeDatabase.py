@@ -19,13 +19,17 @@ class StageType:
 
 
 # Red in the pickers; take a type out once it works.
-NOT_WORKING_TYPES = (StageType.ORNAMENT_EXTRACTION, StageType.ECHO_OF_WAR)
+NOT_WORKING_TYPES = (StageType.ORNAMENT_EXTRACTION,)
 
 
 class StageTypeDatabase(StageTypeDatabaseCore):
     def AllowsQuickFarm(self, typeID) -> bool:
         """True when the game lets coupons replace this type's fights."""
         return self.GetById(typeID).quickFarm
+
+    # The weekly attempts are only spent on a boss someone picked
+    def PresetAllowed(self, typeID) -> bool:
+        return typeID != StageType.ECHO_OF_WAR
 
     def ExtraJson(self, typeEntry) -> dict:
         extra = {}
