@@ -23,6 +23,7 @@ def gameState(stageDB, monkeypatch):
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(StageSelectCore, "State", State)
     monkeypatch.setattr(StageSelectLogic, "SaveState", lambda: None)
+    State.GetInstance().SetOcrTrailblazePower(300)
     return State.GetInstance()
 
 

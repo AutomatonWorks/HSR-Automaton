@@ -23,6 +23,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.ui_navigation.Navigation import Back
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
+from hsr_automaton.utils.power.RefillPlan import RefillBudget
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
@@ -147,6 +148,8 @@ class MacroSuites:
             Logger.Log("Preset stage not configured, aborting.", LogLevel.ERROR)
             GlobalReport.AlertOrError(Locale.Get("preset.not_configured"))
             return False
+        # no window asks here, so nothing is refilled
+        gameState.SetRefillBudget(RefillBudget())
         gameState.SetStageTypeID(ids[0])
         gameState.SetStageID(ids[1])
 
@@ -204,8 +207,11 @@ class MacroSuites:
         startTime = TickCount()
         try:
             Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
-            readPower = PowerCheck.ReadPower()
+            readPower, reservedPower = PowerCheck.ReadPowerBar()
             gameState.SetOcrTrailblazePower(readPower)
+            gameState.SetReservedPower(reservedPower)
+            # the refill window reads it when it opens
+            gameState.SetOwnedFuel(None)
             # 0 leaves the picker's amount empty
             gameState.SetTrailblazePower(0 if (readPower is None) else readPower)
 

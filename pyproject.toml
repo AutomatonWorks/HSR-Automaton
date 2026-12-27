@@ -21,7 +21,7 @@ build-backend = "setuptools.build_meta"
 version = { file = "hsr_automaton/VERSION" }
 
 [tool.setuptools.package-data]
-hsr_automaton = ["VERSION", ".img/*"]
+hsr_automaton = ["VERSION", ".img/*", ".img/refill/*"]
 
 [dependency-groups]
 dev = [

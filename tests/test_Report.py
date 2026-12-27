@@ -190,7 +190,7 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "OpenOnTab")):
         monkeypatch.setattr(owner, name, lambda *args: None)
-    monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPower", lambda: 250)
+    monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar", lambda: (250, 19))
 
     MacroSuitesModule.MacroSuites.DoDailiesEnergy()
     assert len(endReports) == 1

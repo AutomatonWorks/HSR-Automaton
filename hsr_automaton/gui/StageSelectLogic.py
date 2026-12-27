@@ -6,9 +6,11 @@ from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
+from hsr_automaton.gui.RefillModal import AskRefill
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
+from hsr_automaton.utils.power.RefillPlan import RefillBudget
 from yorha import TargetError
 
 # highest amount the manager's picker sends
@@ -60,8 +62,14 @@ class StageSelectHooks(StageSelectHooksCore):
         stageDB = StageDatabase.GetInstance()
         gameState.SetStageTypeID(typeID)
         gameState.SetStageID(stageID)
-        power = stageDB.RoundEnergy(amount, typeID)
-        gameState.SetTrailblazePower(power)
+        gameState.SetRefillBudget(RefillBudget())
+        gameState.SetTrailblazePower(stageDB.RoundEnergy(amount, typeID))
+        # nobody could answer the refill window on a remote pick
+        if preview and (not AskRefill(lambda chosen: stageDB.RoundEnergy(chosen, typeID))):
+            Logger.Log("<---- ProcessStageSelection End (refill cancelled)", LogLevel.DEBUG)
+            return False
+
+        power = gameState.GetTrailblazePower()
         gameState.SetAttempts(power // stageDB.GetEnergyStepByType(typeID))
         gameState.SetMaxAttempts(stageDB.UnitsPerRun(typeID, stageID))
         gameState.SetRuns(stageDB.SplitEnergy(power, typeID, stageID))

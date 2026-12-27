@@ -10,7 +10,7 @@ from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
-from yorha import Sleep
+from yorha import Sleep, TickCount
 
 # =======================================
 # The attempts control of an opened stage: what must be set before pressing Challenge
@@ -24,12 +24,19 @@ class StageLoadout:
     SCREEN_TIMEOUT_MS = 10000
     # fewer steps than this are clicked on - and + right away
     SLIDER_MIN_STEPS = 3
+    # the control moves when the cost line appears or goes, so clicks can miss it once
+    STEP_ROUNDS = 3
 
     class Attempts:
         # Lit while the count can still grow. One point fits both layouts.
         PLUS = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.PLUS", {
             Resolution.FHD: [2461, 891, Offset.NONE],
             Resolution.QHD: [3308, 1188, Offset.NONE],
+        })
+        # The same above the cost line, which shows what a quick refill takes
+        PLUS_RAISED = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.PLUS_RAISED", {
+            Resolution.FHD: [2461, 847, Offset.NONE],
+            Resolution.QHD: [3308, 1130, Offset.NONE],
         })
 
         # Calyx, Stagnant Shadow, Cavern of Corrosion
@@ -72,8 +79,12 @@ class StageLoadout:
     class Toggle:
         # The yellow of the "Quick Trailblaze Power Refill" switch while it is on. One point fits both layouts.
         QUICK_REFILL = PixelDef("0xFFC870", Position.R, AspectRatio.U, "Toggle.QUICK_REFILL", {
-            Resolution.FHD: [2462, 823, Offset.NONE],
-            Resolution.QHD: [3310, 1098, Offset.NONE],
+            Resolution.FHD: [2466, 818, Offset.NONE],
+            Resolution.QHD: [3315, 1091, Offset.NONE],
+        })
+        QUICK_REFILL_RAISED = PixelDef("0xFFC870", Position.R, AspectRatio.U, "Toggle.QUICK_REFILL_RAISED", {
+            Resolution.FHD: [2466, 775, Offset.NONE],
+            Resolution.QHD: [3315, 1033, Offset.NONE],
         })
 
     class SaveFile:
@@ -89,7 +100,10 @@ class StageLoadout:
     # + is off when only one attempt is possible, so the count decides
     @classmethod
     def RequireStageScreen(cls, typeID) -> None:
-        cls.Attempts.PLUS.Wait(cls.SCREEN_TIMEOUT_MS)
+        start = TickCount()
+        while (TickCount() - start) < cls.SCREEN_TIMEOUT_MS:
+            if cls.Attempts.PLUS.Wait(200) or cls.Attempts.PLUS_RAISED.Wait(25):
+                break
         cls.ReadAttempts(typeID)
 
     @classmethod
@@ -104,18 +118,37 @@ class StageLoadout:
     # Off, so a run spends only the power that is there and never a refill.
     @classmethod
     def DisableQuickRefill(cls) -> None:
-        if not cls.Toggle.QUICK_REFILL.Wait(500):
+        switch = cls._LitRefillSwitch()
+        if switch is None:
             Logger.Log("Quick Trailblaze Power Refill is already off.", LogLevel.DEBUG)
             return
-        ClickWhile(cls.Toggle.QUICK_REFILL, cls.Toggle.QUICK_REFILL, 1000)
+        ClickWhile(switch, switch, 1000)
         Logger.Log("Quick Trailblaze Power Refill was turned off.", LogLevel.INFO)
 
+    # Then the game refills what the attempts lack, so only for attempts inside the refill budget
     @classmethod
-    def AffordableAttempts(cls, typeID) -> int:
+    def EnableQuickRefill(cls, typeID) -> None:
+        if cls._LitRefillSwitch() is not None:
+            Logger.Log("Quick Trailblaze Power Refill is already on.", LogLevel.DEBUG)
+            return
+        Click(cls._At(cls.Toggle.QUICK_REFILL, cls.LocateAttempts(typeID)[1]))
+        if cls._LitRefillSwitch() is None:
+            raise RuntimeError("Quick Trailblaze Power Refill could not be turned on.")
+        Logger.Log("Quick Trailblaze Power Refill was turned on.", LogLevel.INFO)
+
+    @classmethod
+    def _LitRefillSwitch(cls):
+        for switch, waitMs in ((cls.Toggle.QUICK_REFILL, 500), (cls.Toggle.QUICK_REFILL_RAISED, 25)):
+            if switch.Wait(waitMs):
+                return switch
+        return None
+
+    @classmethod
+    def AffordableAttempts(cls, typeID, refillPower=0) -> int:
         power = PowerCheck.ReadPower()
         if power is None:
             raise RuntimeError("The Trailblaze Power could not be read on the stage screen.")
-        attempts = power // StageDatabase.GetInstance().GetEnergyStepByType(typeID)
+        attempts = (power + refillPower) // StageDatabase.GetInstance().GetEnergyStepByType(typeID)
         # an Immersifier pays for a whole attempt and is spent before any power
         if typeID == StageType.ORNAMENT_EXTRACTION:
             attempts += PowerCheck.ReadImmersifiers()
@@ -125,21 +158,25 @@ class StageLoadout:
     def SelectAttempts(cls, typeID, neededAttempts) -> None:
         Logger.Log(f"--> SelectAttempts Start ({neededAttempts})", LogLevel.DEBUG)
         layout = cls._Layout(typeID)
-        selectedAttempts = cls.ReadAttempts(typeID)
+        selectedAttempts, raisedBy = cls.LocateAttempts(typeID)
 
         # 1. one click on the slider instead of up to 23 on +
         if abs(neededAttempts - selectedAttempts) >= cls.SLIDER_MIN_STEPS:
-            Click(cls.SliderPoint(typeID, neededAttempts))
+            x, y = cls.SliderPoint(typeID, neededAttempts)
+            Click([x, y - raisedBy])
             Sleep(250)
-            selectedAttempts = cls.ReadAttempts(typeID)
+            selectedAttempts, raisedBy = cls.LocateAttempts(typeID)
 
         # 2. the rest with - and +
-        changeAttemptsBy = neededAttempts - selectedAttempts
-        if changeAttemptsBy != 0:
+        for _ in range(cls.STEP_ROUNDS):
+            changeAttemptsBy = neededAttempts - selectedAttempts
+            if changeAttemptsBy == 0:
+                break
+            button = cls._At(cls.Attempts.PLUS if (changeAttemptsBy > 0) else layout.MINUS, raisedBy)
             for _ in range(abs(changeAttemptsBy)):
-                Click(cls.Attempts.PLUS if (changeAttemptsBy > 0) else layout.MINUS, 100)
+                Click(button, 100)
             Sleep(250)
-            selectedAttempts = cls.ReadAttempts(typeID)
+            selectedAttempts, raisedBy = cls.LocateAttempts(typeID)
 
         if selectedAttempts != neededAttempts:
             raise RuntimeError(f"Attempts are at {selectedAttempts} but should be {neededAttempts}")
@@ -156,18 +193,36 @@ class StageLoadout:
         x = first[0] + (((last[0] - first[0]) * (attempts - 1)) / (maxAttempts - 1))
         return [round(x), first[1]]
 
+    @staticmethod
+    def _At(button, raisedBy):
+        if raisedBy == 0:
+            return button
+        x, y = button.Require().GetCoords()
+        return [x, y - raisedBy]
+
     @classmethod
     def ReadAttempts(cls, typeID) -> int:
+        return cls.LocateAttempts(typeID)[0]
+
+    # How far up the control can stand
+    @staticmethod
+    def _Raises() -> tuple:
+        return 0, Offset.COST_LINE.Get()
+
+    # The count and how far the control is raised
+    @classmethod
+    def LocateAttempts(cls, typeID) -> tuple[int, int]:
         area = cls._Layout(typeID).COUNT_AREA.Require()
         topLeft = area.GetTopLeftCoords()
         bottomRight = area.GetBottomRightCoords()
         pattern = re.escape(Locale.Get("ocr.attempts")) + r"\W*(\d{1,2})(?!\d)"
         for _ in range(cls.COUNT_READS):
-            result = LibOCR.Scan(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1],
-                                 pattern, cls.COUNT_TRANSFORMS)
-            count = re.search(pattern, result.text) if result else None
-            if count:
-                Logger.Log(f"Attempts read: {count.group(1)}", LogLevel.VERBOSE)
-                return int(count.group(1))
+            for raisedBy in cls._Raises():
+                result = LibOCR.Scan(topLeft[0], topLeft[1] - raisedBy, bottomRight[0] - topLeft[0],
+                                     bottomRight[1] - topLeft[1], pattern, cls.COUNT_TRANSFORMS)
+                count = re.search(pattern, result.text) if result else None
+                if count:
+                    Logger.Log(f"Attempts read: {count.group(1)}, raised by {raisedBy}", LogLevel.VERBOSE)
+                    return int(count.group(1)), raisedBy
             Sleep(250)
         raise RuntimeError("The attempts of the stage could not be read.")

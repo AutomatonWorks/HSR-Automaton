@@ -7,7 +7,7 @@ from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
-from hsr_automaton.stage_select.StageLoadout import StageLoadout
+from hsr_automaton.stage_select.StageRefill import StageRefill
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
@@ -28,7 +28,7 @@ _OPTION_OF_TYPE = {
 }
 
 
-class StageSelect(StageLoadout):
+class StageSelect(StageRefill):
 
     # =======================================
     # StageTypeSelect
@@ -55,7 +55,8 @@ class StageSelect(StageLoadout):
                    LogLevel.INFO)
 
         farmed, isDone = cls.RunQuickFarm(selectedTypeID, selectedStageID, selectedAttempts, gameState.GetQuickFarm())
-        if isDone:
+        # coupons only farm what the power covers, the planned refill is still to be fought
+        if isDone and (gameState.GetRefillBudget().IsEmpty() or (farmed >= selectedAttempts) or IsHeld()):
             return
 
         cls.SelectStage(selectedTypeID, selectedStageID)
@@ -104,8 +105,10 @@ class StageSelect(StageLoadout):
                 Battle.WaitForResult()
                 attemptsDone += attempts
                 GlobalReport.AddCombatRun(attempts)
-                nextAttempts = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone)
-                if (nextAttempts > 0) and (nextAttempts == attempts):
+                nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, wantedAttempts,
+                                                                       attemptsDone)
+                # only the stage screen shows what a refill takes
+                if (nextAttempts > 0) and (nextAttempts == attempts) and (not isRefillNeeded):
                     PostBattle.OneMoreTime()
                     continue
                 PostBattle.Exit()
@@ -120,19 +123,24 @@ class StageSelect(StageLoadout):
     def _NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone) -> int:
         return attemptsPerRun if (wantedAttempts is None) else min(attemptsPerRun, wantedAttempts - attemptsDone)
 
-    # On the result screen, which shows the power that is left. 0 ends the farming.
+    # On the result screen, which shows the power that is left. 0 ends the farming. Also whether that needs a refill.
     @classmethod
-    def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone) -> int:
+    def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone) -> tuple[int, bool]:
         nextAttempts = cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone)
         if nextAttempts == 0:
-            return 0
+            return 0, False
         if IsHeld():
             Logger.Log(f"--- Run time limit reached: stopping after {attemptsDone} attempts", LogLevel.WARN)
-            return 0
+            return 0, False
         affordable = cls.AffordableAttempts(selectedTypeID)
+        budget = State.GetInstance().GetRefillBudget()
+        if (affordable < nextAttempts) and (not budget.IsEmpty()):
+            refilled = min(nextAttempts, cls.AffordableAttempts(selectedTypeID, budget.Power()))
+            if refilled > affordable:
+                return refilled, True
         if (affordable < nextAttempts) and (wantedAttempts is not None):
             Logger.Log(f"Only {affordable} of {nextAttempts} attempts are covered by the current power.", LogLevel.WARN)
-        return min(nextAttempts, affordable)
+        return min(nextAttempts, affordable), False
 
     # Farms the stage with coupons where the game allows it. choice is the picker's toggle, None lets the lock decide.
     # Returns the attempts farmed and whether nothing is left to fight.
@@ -159,8 +167,15 @@ class StageSelect(StageLoadout):
         if (selectedTypeID == StageType.ORNAMENT_EXTRACTION) and (not cls.HasSaveFile()):
             return cls._CannotRun("stage_select.no_save_file")
 
-        cls.DisableQuickRefill()
         affordable = cls.AffordableAttempts(selectedTypeID)
+        refilledAttempts = cls.RefillAttempts(selectedTypeID, wantedAttempts, affordable)
+        if refilledAttempts > affordable:
+            cls.EnableQuickRefill(selectedTypeID)
+            cls.SelectAttempts(selectedTypeID, refilledAttempts)
+            cls.TakeRefill(selectedTypeID, refilledAttempts)
+            return refilledAttempts
+
+        cls.DisableQuickRefill()
         if affordable == 0:
             return cls._CannotRun("stage_select.no_power")
         if affordable < wantedAttempts:

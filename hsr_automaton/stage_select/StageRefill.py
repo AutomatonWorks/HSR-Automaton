@@ -1,0 +1,92 @@
+import re
+
+from automaton_commons.i18n.Locale import Locale
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.stage_select.StageLoadout import StageLoadout
+from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.State import State
+from hsr_automaton.utils.power.PowerCheck import PowerCheck
+from hsr_automaton.utils.power.RefillPlan import RefillBudget
+from hsr_automaton.utils.reporting.Report import GlobalReport
+from yorha import Sleep
+
+# =======================================
+# The game's Quick Trailblaze Power Refill, kept inside the budget of the refill window
+# =======================================
+
+
+class StageRefill(StageLoadout):
+    COST_READS = 4
+
+    # Inside the frame above Challenge: "power reserve Fuel", each behind its icon
+    COST_LINE = PixelDef("", Position.R, AspectRatio.U, "StageRefill.COST_LINE", {
+        Resolution.FHD: [1630, 898, 2485, 936, Offset.NONE],
+        Resolution.QHD: [2200, 1197, 3340, 1248, Offset.NONE],
+    })
+
+    # The most attempts up to wanted whose refill the budget covers, coveredAttempts when it helps with none
+    @classmethod
+    def RefillAttempts(cls, typeID, wantedAttempts, coveredAttempts) -> int:
+        budget = State.GetInstance().GetRefillBudget()
+        if budget.IsEmpty() or (wantedAttempts <= coveredAttempts):
+            return coveredAttempts
+        power, reserved = PowerCheck.ReadPowerBar()
+        if (power is None) or (reserved is None):
+            Logger.Log(f"No refill: power {power}, reserve {reserved}", LogLevel.ERROR)
+            GlobalReport.AddItem("error", Locale.Get("stage_select.reserve_unread"))
+            return coveredAttempts
+        for attempts in range(wantedAttempts, coveredAttempts, -1):
+            if budget.Covers(*RefillBudget.GameTakes(cls._MissingPower(typeID, attempts, power), reserved)):
+                return attempts
+        Logger.Log(f"No refill: {budget} does not cover another attempt", LogLevel.WARN)
+        return coveredAttempts
+
+    # Takes the refill of the attempts that are set out of the budget, once the game shows exactly that. Challenge spends it.
+    @classmethod
+    def TakeRefill(cls, typeID, attempts) -> None:
+        budget = State.GetInstance().GetRefillBudget()
+        shown = takes = power = None
+        for _ in range(cls.COST_READS):
+            # read again each time: the power grows while the run waits
+            power, reserved = PowerCheck.ReadPowerBar()
+            shown = cls.ReadCostLine(typeID, attempts)
+            if (power is not None) and (reserved is not None):
+                takes = RefillBudget.GameTakes(cls._MissingPower(typeID, attempts, power), reserved)
+                if cls._IsSameCost(shown, (power, *takes)) and budget.Covers(*takes):
+                    budget.Take(*takes)
+                    GlobalReport.AddRefill(*takes)
+                    Logger.Log(f"Refill: {takes[0]} reserve and {takes[1]} Fuel, left {budget}", LogLevel.WARN)
+                    return
+            Sleep(250)
+        raise RuntimeError(f"The refill would cost {shown} instead of {(power, takes)}, planned was {budget}.")
+
+    # The control is raised while the line shows, so "Attempts: 5" stands there too
+    @classmethod
+    def ReadCostLine(cls, typeID, attempts):
+        word = cls._AreaPixels(cls._Layout(typeID).COUNT_AREA, Offset.COST_LINE.Get())
+        return PowerCheck.ReadIconLine(cls._AreaPixels(cls.COST_LINE), word,
+                                       re.escape(Locale.Get("ocr.attempts")) + rf"\W*{attempts}")
+
+    @staticmethod
+    def _AreaPixels(areaDef, raisedBy=0):
+        area = areaDef.Require()
+        left, top = area.GetTopLeftCoords()
+        right, bottom = area.GetBottomRightCoords()
+        return ScreenSnapshot.AreaPixels(left, top - raisedBy, right - left, bottom - top)
+
+    # What is 0 is left out
+    @staticmethod
+    def _IsSameCost(shown, expected) -> bool:
+        line = [count for count in expected if (count > 0)]
+        return shown == (len(line), "".join(map(str, line)))
+
+    @staticmethod
+    def _MissingPower(typeID, attempts, power) -> int:
+        immersifiers = PowerCheck.ReadImmersifiers() if (typeID == StageType.ORNAMENT_EXTRACTION) else 0
+        paidAttempts = max(0, attempts - immersifiers)
+        return max(0, (paidAttempts * StageDatabase.GetInstance().GetEnergyStepByType(typeID)) - power)

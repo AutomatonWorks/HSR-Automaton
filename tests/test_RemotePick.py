@@ -17,11 +17,12 @@ from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.power.Replenish import Replenish
 from hsr_automaton.utils.reporting.Report import GlobalReport
 
 MACRO = "do_dailies_energy"
 PICK = {"typeId": StageType.CALYX_GOLD, "stageId": 3, "amount": 255}
-POWER_READ = [("tab", GuideTab.SURVIVAL_INDEX), "ReadPower"]
+POWER_READ = [("tab", GuideTab.SURVIVAL_INDEX), "ReadPowerBar"]
 
 
 @pytest.fixture
@@ -58,9 +59,11 @@ def macroRun(dialogs, monkeypatch):
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
                         (MacroSuitesModule.BuildingTarget, "Deselect"),
-                        (MacroSuitesModule.BuildingTarget, "Restore"),
-                        (MacroSuitesModule.PowerCheck, "ReadPower")):
+                        (MacroSuitesModule.BuildingTarget, "Restore")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
+    monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar",
+                        lambda: done.append("ReadPowerBar") or (None, None))
+    monkeypatch.setattr(Replenish, "ReadFuel", lambda reserved: done.append("ReadFuel"))
     monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))

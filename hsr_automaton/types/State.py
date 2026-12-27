@@ -1,5 +1,6 @@
 from automaton_commons.types.StateCore import StateCore
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from hsr_automaton.utils.power.RefillPlan import RefillBudget
 
 
 # =========================================================================================
@@ -29,6 +30,10 @@ class State(StateCore):
         self.attempts = 0
         self.maxAttempts = 0
         self.quickFarm = None
+        self.ocrEnergy = None
+        self.reservedPower = None
+        self.ownedFuel = None
+        self.refillBudget = RefillBudget()
 
     # =========
     # Setters
@@ -57,6 +62,20 @@ class State(StateCore):
         """power: int read from the Guide, or None when the OCR failed"""
         self.SetOcrEnergy(power)
 
+    def SetReservedPower(self, power) -> None:
+        """power: Reserved Trailblaze Power read from the Guide, or None when unread"""
+        self.reservedPower = power
+        Logger.Log(f">> STATE - Reserved power set to: {self.reservedPower}", LogLevel.DEBUG)
+
+    def SetOwnedFuel(self, count) -> None:
+        """count: Fuel read from the Replenish dialog, or None when unread"""
+        self.ownedFuel = count
+        Logger.Log(f">> STATE - Fuel set to: {self.ownedFuel}", LogLevel.DEBUG)
+
+    def SetRefillBudget(self, budget: RefillBudget) -> None:
+        self.refillBudget = budget
+        Logger.Log(f">> STATE - Refill budget set to: {self.refillBudget}", LogLevel.DEBUG)
+
     # =========
     # Getters
     # =========
@@ -75,6 +94,15 @@ class State(StateCore):
 
     def GetOcrTrailblazePower(self):
         return self.GetOcrEnergy()
+
+    def GetReservedPower(self):
+        return self.reservedPower
+
+    def GetOwnedFuel(self):
+        return self.ownedFuel
+
+    def GetRefillBudget(self) -> RefillBudget:
+        return self.refillBudget
 
     # =========
     # Clearers

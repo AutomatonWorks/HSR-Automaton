@@ -341,7 +341,7 @@ def farm(stageDB, monkeypatch):
     def Run(power, perRun, wanted=None, isHeld=False):
         stage = _Stage(power)
         monkeypatch.setattr(StageSelect, "PrepareRun", classmethod(lambda cls, typeID, count: stage.Prepare(count)))
-        monkeypatch.setattr(StageSelect, "AffordableAttempts", classmethod(lambda cls, typeID: stage.power // 10))
+        monkeypatch.setattr(StageSelect, "AffordableAttempts", classmethod(lambda cls, typeID, refill=0: (stage.power + refill) // 10))
         monkeypatch.setattr(StageSelectModule, "IsHeld", lambda: isHeld)
         monkeypatch.setattr(Battle, "Start", classmethod(lambda cls: stage.steps.append("start")))
         monkeypatch.setattr(Battle, "WaitForResult", classmethod(lambda cls: stage.Win()))

@@ -148,12 +148,24 @@ class Report(ReportCore):
         self.combatRuns += 1
         self.combatAttempts += attempts
         self.combatEntry["status"] = "done"
-        self.combatEntry["detail"] = f"{Report.Runs(self.combatRuns)}, {Report.Attempts(self.combatAttempts)}"
+        parts = [Report.Runs(self.combatRuns), Report.Attempts(self.combatAttempts)]
+        if self.refilledPower > 0:
+            parts.append(f"{self.refilledPower} Reserved Trailblaze Power")
+        if self.refilledFuel > 0:
+            parts.append(f"{self.refilledFuel} Fuel")
+        self.combatEntry["detail"] = ", ".join(parts)
+
+    # Shown with the run it was for, once that is won
+    def AddRefill(self, reserved, fuel) -> None:
+        self.refilledPower += reserved
+        self.refilledFuel += fuel
 
     def _ResetCombat(self) -> None:
         self.combatEntry = None
         self.combatRuns = 0
         self.combatAttempts = 0
+        self.refilledPower = 0
+        self.refilledFuel = 0
 
     def Clear(self) -> None:
         super().Clear()

@@ -6,6 +6,7 @@ from automaton_commons.screen.capture import LibScreen
 from hsr_automaton.stage_select import StageLoadout as StageLoadoutModule
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.State import State
 from hsr_automaton.utils.reporting.Report import GlobalReport
 
 
@@ -40,12 +41,13 @@ def openStage(stageDB, monkeypatch):
     monkeypatch.setattr(LibScreen, "_GameWinTitle", lambda: "ahk_pid 1")
     monkeypatch.setattr(LibScreen, "WinGetClientPos", lambda title: (0, 0, 3440, 1440))
     monkeypatch.setattr(StageLoadoutModule, "Sleep", lambda ms: None)
+    monkeypatch.setattr(State, "_instance", None)
     GlobalReport.Clear()
 
     def Open(typeID):
         stage = _Stage(typeID, stageDB.GetMaxAttemptsByType(typeID))
         monkeypatch.setattr(StageLoadoutModule, "Click", stage.Click)
-        monkeypatch.setattr(StageSelect, "ReadAttempts", classmethod(lambda cls, typeID: stage.count))
+        monkeypatch.setattr(StageSelect, "LocateAttempts", classmethod(lambda cls, typeID: (stage.count, 0)))
         monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(lambda cls, typeID: None))
         monkeypatch.setattr(StageSelect, "HasSaveFile", classmethod(lambda cls: stage.saveFile))
         monkeypatch.setattr(StageSelect, "DisableQuickRefill",

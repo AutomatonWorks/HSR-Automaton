@@ -11,6 +11,7 @@ from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
+from hsr_automaton.utils.power import PowerCheck as PowerCheckModule
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
 
 
@@ -55,6 +56,77 @@ def test_APassWithoutTheSlashGivesWayToOneThatHasIt(readout):
 def test_AReadoutWithoutItsFractionIsUnread(readout, text):
     readout(lambda options: text)
     assert PowerCheck.ReadPower() is None
+
+
+@pytest.fixture
+def bar(gameScreen, monkeypatch):
+    """bar(words, reads): the band reads those (text, x) words, the joined line's passes read the texts in turn.
+    Returns the pixels each pass was given."""
+    monkeypatch.setattr(PowerCheckModule, "GetGameClientOrigin", lambda: [0, 0])
+    monkeypatch.setattr(PowerCheckModule, "ScreenScale", lambda: 1)
+
+    def Show(words, reads):
+        # every pixel holds its own x
+        pixels = np.zeros((1440, 3440, 4), np.uint8)
+        pixels[:, :, 0] = np.arange(3440) % 256
+        pixels[:, :, 1] = np.arange(3440) // 256
+        gameScreen(pixels)
+        line = [Word(text, Rect(left, 75, width, 25)) for text, left, width in words]
+        text = " ".join(word.text for word in line)
+        monkeypatch.setattr(LibOCR.LibOCR, "Scan", staticmethod(lambda *args: Result([Line(text, line)], text)))
+        given = []
+
+        def Recognize(image):
+            given.append(image)
+            return SimpleNamespace(text=reads[(len(given) - 1) % len(reads)])
+
+        monkeypatch.setattr(OCR, "Recognize", staticmethod(Recognize))
+        return given
+
+    return Show
+
+
+@pytest.mark.parametrize(("words", "reserve", "power"), [
+    # Build Target, then an option without the Immersifiers, then a fraction split into words
+    ([("10/300", 2868, 98), ("+", 2994, 19), ("0/12", 3124, 66)], (2645, 2749), (2855, 2971)),
+    ([("19", 2942, 27), ("10/300", 3092, 98)], (2869, 2973), (3079, 3195)),
+    ([("10", 2868, 30), ("/", 2905, 8), ("300", 2920, 46)], (2645, 2749), (2855, 2971)),
+])
+def test_TheReserveIsJoinedToThePowerWithoutTheIconBetweenThem(bar, words, reserve, power, monkeypatch):
+    bar(words, ["19 10/300"])
+    given = []
+    monkeypatch.setattr(PowerCheck, "_ClearLines", lambda pixels: given.append(pixels) or [pixels])
+    assert PowerCheck.ReadPowerBar() == (10, 19)
+    row = given[0][0].astype(int)
+    assert (row[:, 0] + (256 * row[:, 1])).tolist() == [*range(reserve[0], reserve[1] + 1), *range(power[0], power[1] + 1)]
+
+
+@pytest.mark.parametrize(("reads", "reserve"), [
+    (["19, 208 /300"], 19), (["o, 208/300"], 0), (["l 2081300"], 1),
+    (["2080 208/300"], 2080), (["0 208/300"], 0), (["2400 208 / 300"], 2400),
+    (["2080 208/300", "2080 208/300", "2030 208/300"], 2080),
+    (["2080 208/300", "2030 208/300"], None),
+    # nothing, over the cap, a cut off number, another power, both numbers merged
+    ([""], None), (["2401 208/300"], None), (["080 208/300"], None), (["2080 203/300"], None), (["2080208/300"], None),
+])
+def test_AFailedReserveNeverCostsThePower(bar, reads, reserve):
+    bar([("208/300", 2851, 115)], reads)
+    assert PowerCheck.ReadPowerBar() == (208, reserve)
+
+
+def test_TheRimOfTheIconIsGoneFromTheClearedLine():
+    line = np.full((32, 200, 4), (50, 46, 44, 255), np.uint8)
+    line[4:28, 80:95] = line[4:28, 120:135] = 210
+    line[4:28, 102:105] = (220, 120, 50, 255)
+    clear, twice = PowerCheck._ClearLines(line)
+    assert np.flatnonzero((clear[:, :, 0] > 20).any(axis=0)).tolist() == [*range(96, 111), *range(136, 151)]
+    assert twice.shape == (48, 2 * (55 + 32), 4)
+
+
+def test_WithoutThePowerNoReserveIsGuessed(bar):
+    given = bar([("2080", 2663, 67), ("208300", 2851, 110)], ["2080 208/300"])
+    assert PowerCheck.ReadPowerBar() == (None, None)
+    assert given == []
 
 
 @pytest.fixture
@@ -132,7 +204,7 @@ def pickerAmounts(stageDB, monkeypatch):
                                    stageDB.EnergyTypeJson(typeID)["defaultAmount"])
             return False
 
-        monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPower", lambda: power)
+        monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar", lambda: (power, 19))
         monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", Picker)
         MacroSuitesModule.MacroSuites.DoDailiesEnergy()
         return amounts
@@ -143,6 +215,7 @@ def pickerAmounts(stageDB, monkeypatch):
 def test_ThePickerOpensWithThePowerAndEchoOfWarKeepsItsWeeklyAttempts(pickerAmounts):
     assert pickerAmounts(208) == {StageType.CALYX_GOLD: (208, 208), StageType.ECHO_OF_WAR: (90, 90)}
     assert State.GetInstance().GetOcrTrailblazePower() == 208
+    assert State.GetInstance().GetReservedPower() == 19
 
 
 def test_AnUnreadPowerLeavesTheAmountEmptyInsteadOfTheLastOne(pickerAmounts):

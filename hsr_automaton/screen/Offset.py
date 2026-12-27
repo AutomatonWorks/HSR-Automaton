@@ -52,6 +52,40 @@ class Offset:
         Resolution.FHD: 13,
         Resolution.QHD: 17
     })
+    # The Reserved Trailblaze Power stands right-aligned in a box of fixed size: both ends of its digits' area,
+    # measured back from the first digit of the power
+    RESERVE_LEFT = OffsetDef({
+        Resolution.FHD: 167,
+        Resolution.QHD: 223
+    })
+    RESERVE_RIGHT = OffsetDef({
+        Resolution.FHD: 87,
+        Resolution.QHD: 118
+    })
+    # What is read around the power's own digits, clear of its icon and its +
+    POWER_PAD_LEFT = OffsetDef({
+        Resolution.FHD: 10,
+        Resolution.QHD: 13
+    })
+    POWER_PAD_RIGHT = OffsetDef({
+        Resolution.FHD: 4,
+        Resolution.QHD: 6
+    })
+    # From the end of the power to the middle of its +
+    POWER_REFILL = OffsetDef({
+        Resolution.FHD: 28,
+        Resolution.QHD: 37
+    })
+    # The space between two digits of the cost line
+    DIGIT_GAP = OffsetDef({
+        Resolution.FHD: 4,
+        Resolution.QHD: 5
+    })
+    # How far the cost line of a quick refill moves the attempts up
+    COST_LINE = OffsetDef({
+        Resolution.FHD: 44,
+        Resolution.QHD: 58
+    })
     # From one card of Daily Training to the next
     DAILY_CARD = OffsetDef({
         Resolution.FHD: 335,

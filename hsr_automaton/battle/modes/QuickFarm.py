@@ -80,6 +80,10 @@ class QuickFarm(StageLoadout):
     def _Layout(cls, typeID):
         return cls.Attempts
 
+    @staticmethod
+    def _Raises() -> tuple:
+        return (0,)
+
     # Farms with the coupons the plan allows. openButton is the stage's button in the guide, wantedAttempts None means
     # all the power covers. Returns the attempts farmed and whether nothing is left to fight.
     @classmethod

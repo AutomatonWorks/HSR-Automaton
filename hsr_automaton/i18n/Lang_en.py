@@ -2,6 +2,7 @@ class Lang_en:
     STRINGS = {
         "ocr.guide_enter": "Enter",
         "ocr.attempts": "Attempts",
+        "ocr.replenish_power": "Replenish Trailblaze Power",
         "ocr.start_challenge": "Start Challenge",
         "ocr.challenge_completed": "Challenge Completed",
         "ocr.no_save_file": "Please obtain Save File First",
@@ -98,6 +99,7 @@ class Lang_en:
         "stage_select.coupons_unread": "The Quick Farm coupons could not be read.",
         "stage_select.no_save_file": "Ornament Extraction needs a save file and this account has none: the run can't be done.",
         "stage_select.no_power": "Not enough Trailblaze Power for one attempt: the run can't be done.",
+        "stage_select.reserve_unread": "The Reserved Trailblaze Power could not be read: nothing was refilled.",
         "stage_select.abort_title": "Stage Select",
         "stage_select.abort_row": "Couldn't confirm '{name}' on screen after scrolling.",
         "stage_select.abort_enter": "Couldn't confirm the Enter button for '{name}'.",
@@ -156,6 +158,14 @@ class Lang_en:
         "gui.stage_select.units": "Attempts",
         "gui.stage_select.runs": "Runs",
         "gui.stage_select.quick_farm": "Quick Farm",
+
+        "gui.refill.title": "Trailblaze Power refill",
+        "gui.refill.power": "Trailblaze Power",
+        "gui.refill.reserved": "Reserved Trailblaze Power",
+        "gui.refill.fuel": "Fuel",
+        "gui.refill.reserve_first": "The game uses all Reserved Trailblaze Power before any Fuel.",
+        "gui.refill.left_over": "<b>{spare}</b> Trailblaze Power will be left over",
+        "gui.refill.runs": "{runs} attempts of {cost}",
 
         "gui.confirm.default_title": "Confirmation",
         "gui.confirm.notice_title": "Notice",
