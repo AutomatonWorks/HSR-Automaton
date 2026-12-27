@@ -60,8 +60,7 @@ class BuildingTarget:
     @classmethod
     def Deselect(cls) -> None:
         Logger.Log("---> DeselectBuildingTarget Start", LogLevel.DEBUG)
-        Guide.Open()
-        Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+        Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
 
         if cls.IsSelected():
             cls._OpenCatalog()
@@ -90,8 +89,7 @@ class BuildingTarget:
             return
 
         Logger.Log(f"---> RestoreBuildingTarget Start ({saved.names})", LogLevel.DEBUG)
-        Guide.Open()
-        Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+        Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
         if cls.IsSelected():
             Logger.Log("Another Building Target is set already, keeping it.", LogLevel.DEBUG)
             SavedTarget.Delete()

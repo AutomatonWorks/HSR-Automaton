@@ -121,7 +121,7 @@ def catalog(saves, monkeypatch):
     game = SimpleNamespace(target=None, pages=[_List()], page=0, dialog="", clicks=[], opened=0,
                            ignoredClicks=0)
 
-    def Open(cls):
+    def OpenOnTab(cls, tab):
         game.opened += 1
 
     def ScrollDown(cls, notches):
@@ -134,8 +134,7 @@ def catalog(saves, monkeypatch):
 
     monkeypatch.setattr("automaton_commons.screen.capture.LibScreen._GameWinTitle", lambda: "ahk_pid 1")
     monkeypatch.setattr("automaton_commons.screen.capture.LibScreen.WinGetClientPos", lambda title: (0, 0, 3440, 1440))
-    monkeypatch.setattr(BuildingTargetModule.Guide, "Open", classmethod(Open))
-    monkeypatch.setattr(BuildingTargetModule.Guide, "ClickOnTab", classmethod(lambda cls, tab: None))
+    monkeypatch.setattr(BuildingTargetModule.Guide, "OpenOnTab", classmethod(OpenOnTab))
     monkeypatch.setattr(BuildingTargetModule.Guide, "ScrollDown", classmethod(ScrollDown))
     monkeypatch.setattr(BuildingTargetModule, "Click", Click)
     monkeypatch.setattr(BuildingTargetModule, "Sleep", lambda ms: None)

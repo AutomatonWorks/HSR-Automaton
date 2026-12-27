@@ -203,8 +203,7 @@ class MacroSuites:
 
         startTime = TickCount()
         try:
-            Guide.Open()
-            Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
+            Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
             readPower = PowerCheck.ReadPower()
             gameState.SetOcrTrailblazePower(readPower)
             # 0 leaves the picker's amount empty

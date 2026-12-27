@@ -57,17 +57,24 @@ def test_AnOptionIsClickedOnce(guide):
     assert guide.clicks == 1
 
 
-@pytest.mark.parametrize(("wasOpen", "clicks"), [(True, 0), (False, 1)])
-def test_OnlyAGuideThatWasOpenKeepsItsSelectedTab(guide, wasOpen, clicks):
+def test_ASelectedTabIsNotClicked(guide):
     guide.Highlight(GuideTab.SURVIVAL_INDEX)
-    if wasOpen:
-        guide.Paint(*Guide.IPC_ICON.Get().GetCoords(), "0xB39F6E")
+    Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
+    assert guide.clicks == 0
+
+
+@pytest.mark.parametrize(("openedOn", "clicks"), [
+    (GuideTab.SURVIVAL_INDEX, 0), (GuideTab.DAILY_TRAINING, 1), (GuideTab.COSMIC_STRIFE, 1)])
+def test_AnOpeningGuideIsJudgedOnceItsTabsDiffer(guide, openedOn, clicks):
+    guide.Highlight(GuideTab.DAILY_TRAINING)
+    guide.Highlight(GuideTab.SURVIVAL_INDEX)
+    guide.onClick = lambda: guide.SelectOnly(GuideTab.SURVIVAL_INDEX)
+    Timer(0.3, guide.SelectOnly, (openedOn,)).start()
     Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
     assert guide.clicks == clicks
 
 
 def test_AnotherTabIsClickedInAnOpenGuide(guide):
-    guide.Paint(*Guide.IPC_ICON.Get().GetCoords(), "0xB39F6E")
     guide.Highlight(GuideTab.DAILY_TRAINING)
     guide.onClick = lambda: guide.SelectOnly(GuideTab.SURVIVAL_INDEX)
     Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)

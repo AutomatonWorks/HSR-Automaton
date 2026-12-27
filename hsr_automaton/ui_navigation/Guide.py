@@ -30,7 +30,7 @@ from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.hotkeys.Key import Key
 from hsr_automaton.utils.reporting.Report import GlobalReport
-from yorha import Sleep
+from yorha import Sleep, TickCount
 
 
 class Guide:
@@ -99,8 +99,7 @@ class Guide:
     def ClickOnTab(cls, tab):
         Logger.Log(f"+=+=+ ClickOnTab {tab} +=+=+", LogLevel.DEBUG)
         selectedTab = cls._SelectedTab(tab)
-        otherTab = cls._SelectedTab(GuideTab.DAILY_TRAINING if (tab != GuideTab.DAILY_TRAINING)
-                                    else GuideTab.SURVIVAL_INDEX)
+        otherTab = cls._OtherTab(tab)
         for _ in range(cls.TAB_ATTEMPTS):
             ClickUntil(selectedTab, selectedTab, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
             # while the guide opens every tab looks selected, so the highlight counts once another tab has lost its own
@@ -115,13 +114,32 @@ class Guide:
     def _SelectedTab(cls, tab):
         return GridCell(cls.GUIDE_TAB.Get(), tab, 1, Offset.GUIDE_TAB.Get(), 0)
 
-    # A selected tab is only left alone in a guide that was open before: while it opens, every tab looks selected
+    # A tab whose highlight shows whether the guide is still opening
+    @classmethod
+    def _OtherTab(cls, tab):
+        return cls._SelectedTab(GuideTab.DAILY_TRAINING if (tab != GuideTab.DAILY_TRAINING)
+                                else GuideTab.SURVIVAL_INDEX)
+
     @classmethod
     def OpenOnTab(cls, tab):
-        if IsInScreen(cls.IPC_ICON, 50, 10) and IsInScreen(cls._SelectedTab(tab), 50):
-            return
         cls.Open()
+        if cls._IsOnTab(tab):
+            Logger.Log(f"Guide is already on tab {tab}", LogLevel.DEBUG)
+            return
         cls.ClickOnTab(tab)
+
+    # While the guide opens every tab looks selected, so the highlights count once they differ and stay the same
+    @classmethod
+    def _IsOnTab(cls, tab) -> bool:
+        deadline = TickCount() + cls.HIGHLIGHT_MS
+        previous = None
+        while TickCount() < deadline:
+            highlights = (bool(IsInScreen(cls._SelectedTab(tab), 25)), bool(IsInScreen(cls._OtherTab(tab), 25)))
+            if (highlights == previous) and (highlights != (True, True)):
+                return highlights[0]
+            previous = highlights
+            Sleep(SETTLE_MS)
+        return False
 
     # =====================================
     # Option Navigation in SURVIVAL INDEX

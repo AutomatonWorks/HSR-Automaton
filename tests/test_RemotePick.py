@@ -21,7 +21,7 @@ from hsr_automaton.utils.reporting.Report import GlobalReport
 
 MACRO = "do_dailies_energy"
 PICK = {"typeId": StageType.CALYX_GOLD, "stageId": 3, "amount": 255}
-POWER_READ = ["Open", ("tab", GuideTab.SURVIVAL_INDEX), "ReadPower"]
+POWER_READ = [("tab", GuideTab.SURVIVAL_INDEX), "ReadPower"]
 
 
 @pytest.fixture
@@ -57,11 +57,11 @@ def macroRun(dialogs, monkeypatch):
                         (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
-                        (MacroSuitesModule.Guide, "Open"), (MacroSuitesModule.BuildingTarget, "Deselect"),
+                        (MacroSuitesModule.BuildingTarget, "Deselect"),
                         (MacroSuitesModule.BuildingTarget, "Restore"),
                         (MacroSuitesModule.PowerCheck, "ReadPower")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
-    monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: done.append(("tab", tab)))
+    monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
     monkeypatch.setattr(StageSelectModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))

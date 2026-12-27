@@ -120,8 +120,7 @@ def test_TheBandKeepsItsDistanceToTheRightEdge(gameScreen, size, corners):
 def pickerAmounts(stageDB, monkeypatch):
     """pickerAmounts(power) runs the macro with that reading and closes the picker; returns the amount per stage type."""
     monkeypatch.setattr(State, "_instance", None)
-    monkeypatch.setattr(MacroSuitesModule.Guide, "Open", lambda: None)
-    monkeypatch.setattr(MacroSuitesModule.Guide, "ClickOnTab", lambda tab: None)
+    monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: None)
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
 
     def OpenWith(power):
