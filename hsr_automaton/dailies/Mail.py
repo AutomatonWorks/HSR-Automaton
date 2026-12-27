@@ -43,6 +43,7 @@ class Mail:
             # Waits until the "Claim all" button is visible
             if cls.CLAIM_ALL.Wait(6000):
                 Click(cls.CLAIM_ALL, 300)
+                Game.EscapeRewardScreen()
                 GlobalReport.AddItem("done", Report.MAIL)
             else:
                 GlobalReport.AddItem("nothing", Report.MAIL, Report.NOTHING_TO_CLAIM)

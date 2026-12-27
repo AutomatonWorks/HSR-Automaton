@@ -168,6 +168,16 @@ def test_EverythingMarkedIsClaimedInOneVisit(phone):
     assert _Report() == [(name, "done", "") for name in STEPS]
 
 
+def test_TheRewardScreenAfterTheMailIsClosed(phone, monkeypatch):
+    monkeypatch.setitem(ACHIEVEMENT_PATH, Mail.CLAIM_ALL, Game.REWARDS_SCREEN)
+    monkeypatch.setitem(ACHIEVEMENT_PATH, Game.REWARDS_SCREEN, Mail.CLAIM_ALL)
+    phone.marks = {Game.Phone.MAIL_EX}
+    Mail.ClaimAllMail(False)
+    assert phone.closed == [Mail.CLAIM_ALL, Game.REWARDS_SCREEN]
+    assert phone.screen is Game.Phone.THREE_POINTS_ICON
+    assert _Report() == [("Mail", "done", "")]
+
+
 @pytest.mark.parametrize("ignored", [False, True])
 def test_AssignmentsClaimedInTheGuideAreNotReportedAgain(phone, monkeypatch, ignored):
     Lock.UpdateLock(Lock.ASSIGNMENTS)
