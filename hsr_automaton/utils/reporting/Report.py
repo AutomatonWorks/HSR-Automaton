@@ -2,6 +2,10 @@ from automaton_commons.utils.reporting.ReportCore import ReportCore
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
 
 
+class ScreenNotShown(RuntimeError):
+    """A claim whose screen never showed; the text is the detail of its failed line."""
+
+
 class Report(ReportCore):
     def __init__(self):
         super().__init__()
@@ -22,6 +26,9 @@ class Report(ReportCore):
     ALREADY_CLAIMED = "already claimed"
     NOTHING_TO_CLAIM = "nothing to claim"
     NOTICES_LEFT = "some notices left"
+    GAME_NOT_SHOWN = "the game screen did not show up"
+    SCREEN_NOT_OPENED = "its screen did not open"
+    REWARDS_NOT_SHOWN = "its rewards did not show up"
     NO_COUPONS_USED = "no coupons used"
     NO_RUNS_DONE = "no runs done"
 

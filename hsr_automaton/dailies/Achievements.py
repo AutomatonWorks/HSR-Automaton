@@ -10,7 +10,7 @@ from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
-from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report, ScreenNotShown
 
 
 class Achievements:
@@ -46,7 +46,9 @@ class Achievements:
     def _Check(cls) -> bool:
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
             # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
-            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+            if not IsInScreen(Game.UI.CHARA_ICON, 500):
+                raise ScreenNotShown(Report.GAME_NOT_SHOWN)
+            if not Game.PhoneEXChecker():
                 return False
             Game.OpenPhone()
 
@@ -61,14 +63,14 @@ class Achievements:
     def _ClaimOpened(cls) -> bool:
         if not WaitSettled([cls.TITLE_ICON, cls.CLAIM_ALL], 6000):
             Logger.Log("The achievements did not show a Claim All Rewards button.", LogLevel.ERROR)
-            return False
+            raise ScreenNotShown(Report.SCREEN_NOT_OPENED)
         if DryRun.Skip("achievements", cls.CLAIM_ALL):
             return False
         Click(cls.CLAIM_ALL, 300)
         if not (WaitSettled(cls.CONFIRM, cls.REWARD_LIST_MS, cls.CONFIRM_VARIATION)
                 and cls.REWARD_MARKER.IsOnScreen()):
             Logger.Log("The Achievement Rewards window did not show.", LogLevel.ERROR)
-            return False
+            raise ScreenNotShown(Report.REWARDS_NOT_SHOWN)
         ClickWhile(cls.CONFIRM, cls.CONFIRM, 300, cls.CONFIRM_VARIATION, cls.ANIMATION_MS, retryMs=1000)
         if WaitSettled(Game.REWARDS_SCREEN, cls.ANIMATION_MS):
             ClickWhile(Game.REWARDS_SCREEN, Game.REWARDS_SCREEN, 300, timeout=cls.ANIMATION_MS, retryMs=1000)
@@ -81,15 +83,19 @@ class Achievements:
     def ClaimAchievements(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimAchievements Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("achievements.step_opening"))
-        claimed = False
-        if cls._Check():
-            StatusOverlay.Step(Locale.Get("achievements.step_claiming"))
-            claimed = cls._ClaimOpened()
-            StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        if claimed:
-            GlobalReport.AddItem("done", Report.ACHIEVEMENTS)
-        else:
-            GlobalReport.AddItem("nothing", Report.ACHIEVEMENTS, Report.NOTHING_TO_CLAIM)
+        try:
+            claimed = False
+            if cls._Check():
+                StatusOverlay.Step(Locale.Get("achievements.step_claiming"))
+                claimed = cls._ClaimOpened()
+                StatusOverlay.Step(Locale.Get("step.back_to_game"))
+            if claimed:
+                GlobalReport.AddItem("done", Report.ACHIEVEMENTS)
+            else:
+                GlobalReport.AddItem("nothing", Report.ACHIEVEMENTS, Report.NOTHING_TO_CLAIM)
+        except ScreenNotShown as notShown:
+            Logger.Log(f"{Report.ACHIEVEMENTS}: {notShown}", LogLevel.ERROR)
+            GlobalReport.AddItem("failed", Report.ACHIEVEMENTS, str(notShown))
 
         # Go back to InGame or Phone
         if leaveMenus:

@@ -11,6 +11,7 @@ from hsr_automaton.ui_navigation.Game import Game
 
 DONE = [("Support rewards", "done", "")]
 NOTHING = [("Support rewards", "nothing", "nothing to claim")]
+NO_REWARDS_SHOWN = [("Support rewards", "failed", "its rewards did not show up")]
 
 
 @pytest.mark.parametrize("leaveMenus", [True, False])
@@ -35,7 +36,7 @@ def test_AnotherWindowIsNotReportedAsAReward(phone, monkeypatch):  # noqa: F811
     phone.marks = set(SUPPORT_MARKS)
     monkeypatch.setattr(SupportCharacter.REWARD_MARKER, "IsOnScreen", lambda: False)
     SupportCharacter.ClaimRewards()
-    assert _Report() == NOTHING
+    assert _Report() == NO_REWARDS_SHOWN
     assert phone.screen is Game.UI.CHARA_ICON
 
 

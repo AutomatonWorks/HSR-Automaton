@@ -81,12 +81,17 @@ class BattlePass:
 
                 StatusOverlay.Step(Locale.Get("step.back_to_game"))
                 BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
-                if claimed:
+                if not menuOpened:
+                    GlobalReport.AddItem("failed", Report.BATTLEPASS, Report.SCREEN_NOT_OPENED)
+                elif claimed:
                     GlobalReport.AddItem("done", Report.BATTLEPASS)
                 else:
                     GlobalReport.AddItem("nothing", Report.BATTLEPASS, Report.NOTHING_TO_CLAIM)
             else:
                 GlobalReport.AddItem("nothing", Report.BATTLEPASS, Report.NOTHING_TO_CLAIM)
+        else:
+            Logger.Log("The game screen did not show up, Battle Pass not checked.", LogLevel.ERROR)
+            GlobalReport.AddItem("failed", Report.BATTLEPASS, Report.GAME_NOT_SHOWN)
 
         Logger.Log(" +++ Claim BattlePass End", LogLevel.DEBUG)
 

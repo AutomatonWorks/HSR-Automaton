@@ -12,7 +12,7 @@ from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
-from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report, ScreenNotShown
 from yorha import TickCount
 
 
@@ -110,7 +110,9 @@ class Notice:
     def _CheckNotices(cls):
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
             # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
-            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+            if not IsInScreen(Game.UI.CHARA_ICON, 500):
+                raise ScreenNotShown(Report.GAME_NOT_SHOWN)
+            if not Game.PhoneEXChecker():
                 return False
             Game.OpenPhone()
     
@@ -224,22 +226,26 @@ class Notice:
     def ResolveNotices(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ResolveNotices Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("notice.step_opening"))
-        if cls._CheckNotices():
-            if IsInScreen(cls.BACKGROUND, 5000):
-                Logger.Log("Resolving all possible red exclamations marks.", LogLevel.DEBUG)
-                StatusOverlay.Step(Locale.Get("notice.step_claiming"))
-                # opening the tabs alone already clears many marks
-                Click(cls.NOTICES_EX, 300)
-                Click(cls.NEWS_EX, 300)
-                Sleep(300)
-                noticesClear = cls._ResolveTab(cls.NOTICES_TAB)
-                newsClear = cls._ResolveTab(cls.NEWS_TAB)
-                GlobalReport.AddItem("done", Report.NOTICES, "" if (noticesClear and newsClear) else Report.NOTICES_LEFT)
+        try:
+            if cls._CheckNotices():
+                if IsInScreen(cls.BACKGROUND, 5000):
+                    Logger.Log("Resolving all possible red exclamations marks.", LogLevel.DEBUG)
+                    StatusOverlay.Step(Locale.Get("notice.step_claiming"))
+                    # opening the tabs alone already clears many marks
+                    Click(cls.NOTICES_EX, 300)
+                    Click(cls.NEWS_EX, 300)
+                    Sleep(300)
+                    noticesClear = cls._ResolveTab(cls.NOTICES_TAB)
+                    newsClear = cls._ResolveTab(cls.NEWS_TAB)
+                    GlobalReport.AddItem("done", Report.NOTICES, "" if (noticesClear and newsClear) else Report.NOTICES_LEFT)
+                else:
+                    raise ScreenNotShown(Report.SCREEN_NOT_OPENED)
+                StatusOverlay.Step(Locale.Get("step.back_to_game"))
             else:
                 GlobalReport.AddItem("nothing", Report.NOTICES, Report.NOTHING_TO_CLAIM)
-            StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        else:
-            GlobalReport.AddItem("nothing", Report.NOTICES, Report.NOTHING_TO_CLAIM)
+        except ScreenNotShown as notShown:
+            Logger.Log(f"{Report.NOTICES}: {notShown}", LogLevel.ERROR)
+            GlobalReport.AddItem("failed", Report.NOTICES, str(notShown))
 
         # Go back to InGame or Phone
         if leaveMenus:

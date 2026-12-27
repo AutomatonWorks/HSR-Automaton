@@ -289,7 +289,7 @@ def test_AScreenThatNeverShowsLocksNothing(phone, monkeypatch):
     Lock.UpdateLock(Lock.DAILIES)
     Assignments.ClaimAssignments(False)
     assert not Lock.IsHeld(Lock.ASSIGNMENTS)
-    assert _Report() == NOTHING[:1]
+    assert _Report() == [("Assignments", "failed", "its screen did not open")]
 
 
 def test_ClaimedAssignmentsAreNotOpenedAgainAfterTheDailies(phone):

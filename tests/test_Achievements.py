@@ -11,6 +11,7 @@ from hsr_automaton.ui_navigation.Game import Game
 
 DONE = [("Achievements", "done", "")]
 NOTHING = [("Achievements", "nothing", "nothing to claim")]
+NO_REWARDS_SHOWN = [("Achievements", "failed", "its rewards did not show up")]
 
 
 @pytest.mark.parametrize("leaveMenus", [True, False])
@@ -35,7 +36,7 @@ def test_AnotherWindowIsNotReportedAsAClaim(phone, monkeypatch):  # noqa: F811
     monkeypatch.setattr(Achievements.REWARD_MARKER, "IsOnScreen", lambda: False)
     Achievements.ClaimAchievements()
     assert phone.closed == []
-    assert _Report() == NOTHING
+    assert _Report() == NO_REWARDS_SHOWN
     assert phone.screen is Game.UI.CHARA_ICON
 
 

@@ -117,7 +117,9 @@ class Assignments:
             found = cls.ClaimOpened()
             if found == cls.EMPTY:
                 cls.LockAfterDailies()
-            if found != cls.CLAIMED:
+            if found == cls.NOT_SEEN:
+                GlobalReport.AddItem("failed", Report.ASSIGNMENTS, Report.SCREEN_NOT_OPENED)
+            elif found != cls.CLAIMED:
                 GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
         else:

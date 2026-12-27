@@ -10,7 +10,7 @@ from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Navigation import LeaveMenus
-from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+from hsr_automaton.utils.reporting.Report import GlobalReport, Report, ScreenNotShown
 
 
 class SupportCharacter:
@@ -60,7 +60,9 @@ class SupportCharacter:
     def _Check(cls) -> bool:
         if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
             # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
-            if not (IsInScreen(Game.UI.CHARA_ICON, 500) and Game.PhoneEXChecker()):
+            if not IsInScreen(Game.UI.CHARA_ICON, 500):
+                raise ScreenNotShown(Report.GAME_NOT_SHOWN)
+            if not Game.PhoneEXChecker():
                 return False
             Game.OpenPhone()
 
@@ -70,7 +72,7 @@ class SupportCharacter:
         Click(Game.Phone.THREE_POINTS_ICON, 300)
         if not WaitSettled(Game.Phone.PROFILE_MENU, 5000, Game.Phone.PROFILE_MENU_VARIATION):
             Logger.Log("The menu of the three points did not show.", LogLevel.ERROR)
-            return False
+            raise ScreenNotShown(Report.SCREEN_NOT_OPENED)
         # the three points also stand for the other entries of their menu
         if not Game.ProfileEXChecker():
             return False
@@ -82,7 +84,7 @@ class SupportCharacter:
     def _ClaimGift(cls) -> bool:
         if not WaitSettled([cls.PROFILE_CLOSE, cls.PROFILE_TAB], 6000, cls.PROFILE_VARIATION):
             Logger.Log("The Trailblazer Profile did not show.", LogLevel.ERROR)
-            return False
+            raise ScreenNotShown(Report.SCREEN_NOT_OPENED)
         if not FindExclamation(cls.GIFT_EX, cls.GIFT_MS):
             Logger.Log("No support reward on the Trailblazer Profile.", LogLevel.DEBUG)
             return False
@@ -91,7 +93,7 @@ class SupportCharacter:
         Click(cls.GIFT, 300)
         if not (WaitSettled(cls.REWARD_PANEL, 5000) and cls.REWARD_MARKER.IsOnScreen()):
             Logger.Log("The Support Reward window did not show.", LogLevel.ERROR)
-            return False
+            raise ScreenNotShown(Report.REWARDS_NOT_SHOWN)
         ClickWhile(cls.REWARD_BLANK, cls.REWARD_PANEL, 300, cls.PANEL_VARIATION, retryMs=1000)
         return True
 
@@ -99,15 +101,19 @@ class SupportCharacter:
     def ClaimRewards(cls, leaveMenus: bool = True):
         Logger.Log(" ---> ClaimRewards SupportCharacter Start", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("support_rewards.step_opening"))
-        claimed = False
-        if cls._Check():
-            StatusOverlay.Step(Locale.Get("support_rewards.step_claiming"))
-            claimed = cls._ClaimGift()
-            StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        if claimed:
-            GlobalReport.AddItem("done", Report.SUPPORT_REWARDS)
-        else:
-            GlobalReport.AddItem("nothing", Report.SUPPORT_REWARDS, Report.NOTHING_TO_CLAIM)
+        try:
+            claimed = False
+            if cls._Check():
+                StatusOverlay.Step(Locale.Get("support_rewards.step_claiming"))
+                claimed = cls._ClaimGift()
+                StatusOverlay.Step(Locale.Get("step.back_to_game"))
+            if claimed:
+                GlobalReport.AddItem("done", Report.SUPPORT_REWARDS)
+            else:
+                GlobalReport.AddItem("nothing", Report.SUPPORT_REWARDS, Report.NOTHING_TO_CLAIM)
+        except ScreenNotShown as notShown:
+            Logger.Log(f"{Report.SUPPORT_REWARDS}: {notShown}", LogLevel.ERROR)
+            GlobalReport.AddItem("failed", Report.SUPPORT_REWARDS, str(notShown))
 
         # Go back to InGame or Phone
         if leaveMenus:

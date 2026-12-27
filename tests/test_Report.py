@@ -69,7 +69,8 @@ def screen(host, monkeypatch):
 DONE = "done"
 NOTHING = "nothing"
 LOCKED = "locked"
-DETAILS = {DONE: "", NOTHING: "nothing to claim", LOCKED: "already claimed"}
+FAILED = "failed"
+DETAILS = {DONE: "", NOTHING: "nothing to claim", LOCKED: "already claimed", FAILED: "its screen did not open"}
 
 
 def _Items(name, status):
@@ -87,13 +88,31 @@ IN_GAME = Game.UI.CHARA_ICON
     (NoticesModule.Notice.ResolveNotices, "Notices", "NoticeEXChecker", NoticesModule.Notice.BACKGROUND),
 ])
 @pytest.mark.parametrize(("hasDot", "opens", "status"), [
-    (True, True, DONE), (True, False, NOTHING), (False, False, NOTHING),
+    (True, True, DONE), (True, False, FAILED), (False, False, NOTHING),
 ])
 def test_APhoneDailyReportsOnceUnderItsOwnName(screen, run, name, dot, button, hasDot, opens, status):
     screen.visible = {PHONE} | ({button, NoticesModule.Notice.NEWS_SELECTED} if opens else set())
     screen.dots = {dot} if hasDot else set()
     run()
     assert GlobalReport.message == _Items(name, status)
+
+
+@pytest.mark.parametrize(("run", "name"), [
+    (MailModule.Mail.ClaimAllMail, "Mail"),
+    (NoticesModule.Notice.ResolveNotices, "Notices"),
+    (BattlePassModule.BattlePass.Claim, "BattlePass"),
+])
+def test_WithoutTheGameScreenADailyIsReportedAsFailed(screen, run, name):
+    run()
+    assert GlobalReport.message == [{"status": FAILED, "name": name, "detail": Report.GAME_NOT_SHOWN}]
+
+
+def test_ABattlePassThatDoesNotOpenIsReportedAsFailed(screen, monkeypatch):
+    screen.visible = {IN_GAME}
+    screen.dots = {"BattlePassEXChecker"}
+    monkeypatch.setattr(BattlePassModule.BattlePass, "Open", classmethod(lambda cls: False))
+    BattlePassModule.BattlePass.Claim()
+    assert GlobalReport.message == _Items("BattlePass", FAILED)
 
 
 def test_LockedAssignmentsAreReportedAsAlreadyClaimed(screen):
