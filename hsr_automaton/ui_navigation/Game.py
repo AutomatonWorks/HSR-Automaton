@@ -67,6 +67,10 @@ class Game(GameCore):
             Resolution.FHD: [2424, 317, Offset.NONE],
             Resolution.QHD: [3258, 423, Offset.NONE],
         })
+        ACHIEVEMENTS_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.ACHIEVEMENTS_EX", {
+            Resolution.FHD: [2424, 447, Offset.NONE],
+            Resolution.QHD: [3258, 596, Offset.NONE],
+        })
 
         # The three points and their menu
         THREE_POINTS_EX = PixelDef("", Position.R, AspectRatio.U, "Phone.THREE_POINTS_EX", {
@@ -126,6 +130,11 @@ class Game(GameCore):
     def AssignmentsEXChecker(cls, delay=200):
         Logger.Log("+=+=+ AssignmentsEXChecker +=+=+", LogLevel.DEBUG)
         return FindExclamation(cls.Phone.ASSIGNMENTS_EX, delay)
+
+    @classmethod
+    def AchievementsEXChecker(cls, delay=200):
+        Logger.Log("+=+=+ AchievementsEXChecker +=+=+", LogLevel.DEBUG)
+        return FindExclamation(cls.Phone.ACHIEVEMENTS_EX, delay)
 
     @classmethod
     def ThreePointsEXChecker(cls, delay=200):

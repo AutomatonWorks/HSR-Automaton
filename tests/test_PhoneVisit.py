@@ -2,6 +2,7 @@
 
 import pytest
 
+from hsr_automaton.dailies import Achievements as AchievementsModule
 from hsr_automaton.dailies import Assignments as AssignmentsModule
 from hsr_automaton.dailies import Mail as MailModule
 from hsr_automaton.dailies import Notices as NoticesModule
@@ -13,6 +14,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.reporting.Report import GlobalReport
 
+Achievements = AchievementsModule.Achievements
 Assignments = AssignmentsModule.Assignments
 Mail = MailModule.Mail
 Notice = NoticesModule.Notice
@@ -22,6 +24,13 @@ WINDOWS = {
     Game.Phone.ASSIGNMENTS_EX: Assignments.CLAIM_ALL,
     Game.Phone.MAIL_EX: Mail.CLAIM_ALL,
     Game.Phone.NOTICE_EX: Notice.BACKGROUND,
+    Game.Phone.ACHIEVEMENTS_EX: Achievements.CLAIM_ALL,
+}
+# The windows a claim of achievements leads through, back to the list without its button
+ACHIEVEMENT_PATH = {
+    Achievements.CLAIM_ALL: Achievements.CONFIRM,
+    Achievements.CONFIRM: Game.REWARDS_SCREEN,
+    Game.REWARDS_SCREEN: Achievements.TITLE_ICON,
 }
 # (screen, click) -> the next screen on the way to the support reward
 SUPPORT_PATH = {
@@ -48,6 +57,7 @@ class _Phone:
         self.lostClick = False
         self.opened = 0
         self.claimed = []
+        self.closed = []
 
     def Wait(self, pixel, *_args, **_kwargs):
         if pixel is Assignments.NO_REWARDS:
@@ -56,6 +66,8 @@ class _Phone:
             return False
         if pixel is SupportCharacter.PROFILE_TAB:
             return self.screen is SupportCharacter.PROFILE_CLOSE
+        if pixel is Achievements.TITLE_ICON:
+            return self.screen in (Achievements.CLAIM_ALL, Achievements.TITLE_ICON)
         return pixel is self.screen
 
     def HasMark(self, pixel, *_args, **_kwargs):
@@ -75,6 +87,9 @@ class _Phone:
                 self.claimed.append(pixel)
                 self.marks.difference_update(SUPPORT_MARKS)
             self.screen = SUPPORT_PATH[(self.screen, pixel)]
+        elif (pixel is self.screen) and (pixel in ACHIEVEMENT_PATH):
+            (self.claimed if (pixel is Achievements.CLAIM_ALL) else self.closed).append(pixel)
+            self.screen = ACHIEVEMENT_PATH[pixel]
         elif pixel is self.screen:
             self.claimed.append(pixel)
 
@@ -100,7 +115,10 @@ def phone(host, monkeypatch):
     monkeypatch.setattr(SupportCharacterModule, "FindExclamation", fake.HasMark)
     monkeypatch.setattr(SupportCharacterModule, "ClickWhile", fake.Click)
     monkeypatch.setattr(SupportCharacter.REWARD_MARKER, "IsOnScreen", lambda: True)
-    for module in (GameModule, AssignmentsModule, MailModule, NoticesModule, SupportCharacterModule):
+    monkeypatch.setattr(AchievementsModule, "ClickWhile", fake.Click)
+    monkeypatch.setattr(Achievements.REWARD_MARKER, "IsOnScreen", lambda: True)
+    for module in (GameModule, AchievementsModule, AssignmentsModule, MailModule, NoticesModule,
+                   SupportCharacterModule):
         monkeypatch.setattr(module, "Click", fake.Click)
     monkeypatch.setattr(NoticesModule, "Sleep", lambda _ms: None)
     monkeypatch.setattr(Notice, "_ResolveTab", classmethod(lambda cls, tab: fake.claimed.append(tab) or True))
@@ -113,7 +131,8 @@ def _Report():
     return [(item["name"], item["status"], item["detail"]) for item in GlobalReport.message]
 
 
-NOTHING = [(name, "nothing", "nothing to claim") for name in ("Assignments", "Mail", "Support rewards", "Notices")]
+STEPS = ("Assignments", "Mail", "Support rewards", "Achievements", "Notices")
+NOTHING = [(name, "nothing", "nothing to claim") for name in STEPS]
 
 
 def test_ALitIconWithNothingMarkedOpensThePhoneOnce(phone):
@@ -143,10 +162,10 @@ def test_EverythingMarkedIsClaimedInOneVisit(phone):
     phone.marks = set(WINDOWS) | set(SUPPORT_MARKS)
     MacroSuites._ClaimGuideAndPhone()
     assert phone.opened == 1
-    assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, SupportCharacter.GIFT, Notice.NOTICES_TAB,
-                             Notice.NEWS_TAB]
+    assert phone.claimed == [Assignments.CLAIM_ALL, Mail.CLAIM_ALL, SupportCharacter.GIFT, Achievements.CLAIM_ALL,
+                             Notice.NOTICES_TAB, Notice.NEWS_TAB]
     assert phone.screen is Game.UI.CHARA_ICON
-    assert _Report() == [(name, "done", "") for name in ("Assignments", "Mail", "Support rewards", "Notices")]
+    assert _Report() == [(name, "done", "") for name in STEPS]
 
 
 @pytest.mark.parametrize("ignored", [False, True])

@@ -8,6 +8,7 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNa
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.MacroStack import MacroStack
 from hsr_automaton.Constants import GuideTab
+from hsr_automaton.dailies.Achievements import Achievements
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
@@ -108,10 +109,12 @@ class MacroSuites:
         Mail.ClaimAllMail(False)
         StatusOverlay.Step(Locale.Get("step.support_rewards"))
         SupportCharacter.ClaimRewards(False)
+        StatusOverlay.Step(Locale.Get("step.achievements"))
+        Achievements.ClaimAchievements(False)
         StatusOverlay.Step(Locale.Get("step.notices"))
         Notice.ResolveNotices()
 
-    # Chains the daily missions, assignments, mail, support rewards, notices and the Battle Pass, then returns to the game.
+    # Chains the daily missions, everything claimed in the phone and the Battle Pass, then returns to the game.
     @staticmethod
     def DoDailies() -> None:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)

@@ -94,7 +94,7 @@ def test_KeybindsTabs(qapp, tmp_path):
 def test_KeybindsOfferHsrMacrosAndTheAccountSwitcher(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "NoticesHK", "AssignmentHK", "SupportCharacterHK",
-                "DivergentUniverseHK",
+                "AchievementsHK", "DivergentUniverseHK",
                 "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK",
                 "DoDailiesEnergyPresetHK", "Account0HK", "ExitGameHK", "RelogHK"):
         assert f"HotkeySettings.{key}" in editor._controls

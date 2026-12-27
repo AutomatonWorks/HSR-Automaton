@@ -130,6 +130,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 Hk("NoticesHK", "notices", "Notices"),
                 Hk("AssignmentHK", "assignments", "Assignments"),
                 Hk("SupportCharacterHK", "support_rewards", "Support rewards"),
+                Hk("AchievementsHK", "achievements", "Achievements"),
                 Hk("DivergentUniverseHK", "divergent_universe", "Divergent Universe"),
                 Hk("HandleContextHK", "contextual_macro", "Contextual macro"),
                 Hk("AutoWalkHK", "auto_walk", "Auto walk"),

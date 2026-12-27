@@ -13,6 +13,7 @@ class Report(ReportCore):
     ASSIGNMENTS = "Assignments"
     NOTICES = "Notices"
     SUPPORT_REWARDS = "Support rewards"
+    ACHIEVEMENTS = "Achievements"
     QUICK_FARM = "Quick Farm"
     MACRO = "Macro"
 

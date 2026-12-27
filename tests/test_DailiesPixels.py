@@ -4,6 +4,7 @@ import pytest
 
 from automaton_commons.screen.capture import LibScreen
 from automaton_commons.types.PixelDef import PixelDef
+from hsr_automaton.dailies.Achievements import Achievements
 from hsr_automaton.dailies.Assignments import Assignments
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
@@ -16,8 +17,8 @@ from hsr_automaton.ui_navigation.Guide import Guide
 from yorha.vision.PixelColor import PixelColor
 
 SIZES = [(3440, 1440), (2560, 1080), (2560, 1440), (1920, 1080), (1920, 1200), (2560, 1600), (3840, 2160)]
-HOLDERS = (Assignments, BattlePass, Dailies, Mail, Notice, SupportCharacter, Guide, BuildingTarget, Game, Game.UI,
-           Game.Phone)
+HOLDERS = (Achievements, Assignments, BattlePass, Dailies, Mail, Notice, SupportCharacter, Guide, BuildingTarget, Game,
+           Game.UI, Game.Phone)
 PIXELS = [pixel for holder in HOLDERS for pixel in vars(holder).values() if isinstance(pixel, PixelDef)]
 
 

@@ -35,6 +35,11 @@ def _SupportRewards():
     return SupportCharacter.ClaimRewards()
 
 
+def _Achievements():
+    from hsr_automaton.dailies.Achievements import Achievements
+    return Achievements.ClaimAchievements()
+
+
 def _Suites():
     from hsr_automaton.suites.MacroSuites import MacroSuites
     return MacroSuites
@@ -55,6 +60,7 @@ class MacroMenu(MacroMenuCore):
                 {"id": "battle_pass", "label": Locale.Get("macro.label.battle_pass"), "run": _BattlePass},
                 {"id": "assignments", "label": Locale.Get("macro.label.assignments"), "run": _Assignments},
                 {"id": "support_rewards", "label": Locale.Get("macro.label.support_rewards"), "run": _SupportRewards},
+                {"id": "achievements", "label": Locale.Get("macro.label.achievements"), "run": _Achievements},
             ]},
             {"title": Locale.Get("macro.section.combo"), "cols": 3, "items": [
                 {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"),
