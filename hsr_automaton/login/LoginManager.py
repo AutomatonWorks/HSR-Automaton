@@ -277,6 +277,37 @@ class LoginManager(LoginCore):
         Resolution.QHD: [1998, 976, Offset.NONE]
     })
 
+    # Daily Express Supply: flat spots of its emblem, the locomotive's lamp and two reds
+    SUPPLY_LAMP = PixelDef("0xB2DCEB", Position.C, AspectRatio.U, "Login.SUPPLY_LAMP", {
+        Resolution.FHD: [1187, 617, Offset.NONE],
+        Resolution.QHD: [1596, 823, Offset.NONE]
+    })
+    SUPPLY_RED_TOP = PixelDef("0xBA311F", Position.C, AspectRatio.U, "Login.SUPPLY_RED_TOP", {
+        Resolution.FHD: [1314, 430, Offset.NONE],
+        Resolution.QHD: [1766, 574, Offset.NONE]
+    })
+    SUPPLY_RED_SIDE = PixelDef("0x8F2118", Position.C, AspectRatio.U, "Login.SUPPLY_RED_SIDE", {
+        Resolution.FHD: [1398, 564, Offset.NONE],
+        Resolution.QHD: [1878, 752, Offset.NONE]
+    })
+    # its second step, a card with the Stellar Jade: the crystal, the outer stars and the bar behind the amount
+    SUPPLY_JADE = PixelDef("0xFFFFFF", Position.C, AspectRatio.U, "Login.SUPPLY_JADE", {
+        Resolution.FHD: [1287, 499, Offset.NONE],
+        Resolution.QHD: [1729, 665, Offset.NONE]
+    })
+    SUPPLY_STAR_LEFT = PixelDef("0xFFCF70", Position.C, AspectRatio.U, "Login.SUPPLY_STAR_LEFT", {
+        Resolution.FHD: [1246, 575, Offset.NONE],
+        Resolution.QHD: [1675, 766, Offset.NONE]
+    })
+    SUPPLY_STAR_RIGHT = PixelDef("0xFFCF70", Position.C, AspectRatio.U, "Login.SUPPLY_STAR_RIGHT", {
+        Resolution.FHD: [1313, 575, Offset.NONE],
+        Resolution.QHD: [1764, 767, Offset.NONE]
+    })
+    SUPPLY_AMOUNT_BAR = PixelDef("0x404040", Position.C, AspectRatio.U, "Login.SUPPLY_AMOUNT_BAR", {
+        Resolution.FHD: [1253, 589, Offset.NONE],
+        Resolution.QHD: [1684, 785, Offset.NONE]
+    })
+
     START_SCREEN = Near(START_EXIT, START_EXIT_RING)
     CLICK_SCREEN = Near(CLICK_EXIT, CLICK_EXIT_RING)
     LOGGED_OUT_SCREEN = Near(LOGGED_OUT_EXIT, LOGGED_OUT_EXIT_RING)
@@ -287,8 +318,11 @@ class LoginManager(LoginCore):
     RETURN_DIALOG = Near(RETURN_FOOTER, RETURN_BUTTON)
     PUZZLE_POPUP = Near(PUZZLE_STRIP, PUZZLE_HEADER, PUZZLE_BOTTOM)
     DIALOG = Near(DIALOG_FOOTER)
+    SUPPLY_EMBLEM = Near(SUPPLY_LAMP, SUPPLY_RED_TOP, SUPPLY_RED_SIDE)
+    SUPPLY_REWARD = Near(SUPPLY_JADE, SUPPLY_STAR_LEFT, SUPPLY_STAR_RIGHT, SUPPLY_AMOUNT_BAR)
 
     TITLE_SCREENS = (START_SCREEN, CLICK_SCREEN, LOGGED_OUT_SCREEN)
+    SUPPLY_SCREENS = (SUPPLY_EMBLEM, SUPPLY_REWARD)
     # what to click on each screen between a title screen and the empty login form
     LOGOUT_STEPS = (
         (SAVED_LOGIN_BOX, ANOTHER_ACCOUNT),
@@ -399,7 +433,7 @@ class LoginManager(LoginCore):
     @classmethod
     def BeginLogin(cls) -> bool:
         deadline = TickCount() + cls.LOGIN_SCREEN_MS
-        ready = AnyOf(cls.PUZZLE_POPUP, *cls._LoginScreens().members, cls.DIALOG)
+        ready = AnyOf(cls.PUZZLE_POPUP, *cls._LoginScreens().members, *cls.SUPPLY_SCREENS, cls.DIALOG)
         while (TickCount() < deadline) and ready.Wait(deadline - TickCount()):
             if ready.matched is not cls.DIALOG:
                 if ready.matched in cls.TITLE_SCREENS:
@@ -416,12 +450,14 @@ class LoginManager(LoginCore):
 
     @classmethod
     def AdvanceLogin(cls) -> None:
-        screens = cls._LoginScreens()
+        screens = AnyOf(*cls._LoginScreens().members, *cls.SUPPLY_SCREENS)
         screens.Wait(50, 0, False)
         cls.progress.Check(screens.matched)
         if screens.matched is cls.SAVED_LOGIN_BOX:
             Click(cls.START_SAVED_GAME)
         elif screens.matched is not cls.LOGIN_FORM:
+            if screens.matched in cls.SUPPLY_SCREENS:
+                Logger.Log("Claiming the daily Express Supply", LogLevel.DEBUG)
             Click(cls.VCR)
 
     # The dialogs share their look: only the text tells an update for the launcher from a download to retry.

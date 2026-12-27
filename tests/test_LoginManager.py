@@ -18,6 +18,9 @@ SCREENS = {
     "click": (game.CLICK_SCREEN, game.CLICK_EXIT, game.CLICK_EXIT_RING),
     "puzzle": (game.PUZZLE_POPUP, game.PUZZLE_STRIP, game.PUZZLE_HEADER, game.PUZZLE_BOTTOM),
     "dialog": (game.DIALOG, game.DIALOG_FOOTER),
+    "supply": (game.SUPPLY_EMBLEM, game.SUPPLY_LAMP, game.SUPPLY_RED_TOP, game.SUPPLY_RED_SIDE),
+    "supply_reward": (game.SUPPLY_REWARD, game.SUPPLY_JADE, game.SUPPLY_STAR_LEFT, game.SUPPLY_STAR_RIGHT,
+                      game.SUPPLY_AMOUNT_BAR),
 }
 
 
@@ -74,7 +77,8 @@ def test_ABlueEventPopupIsNoPuzzle(gameScreen):
 
 
 @pytest.mark.parametrize(("name", "expected"), [
-    ("form", []), ("saved", []), ("puzzle", []), ("start", [game.VCR]), ("click", [game.VCR])])
+    ("form", []), ("saved", []), ("puzzle", []), ("supply", []), ("supply_reward", []),
+    ("start", [game.VCR]), ("click", [game.VCR])])
 def test_BeginLoginOnlyClicksATitleScreen(gameScreen, clicks, name, expected):
     _ShowScreen(gameScreen, name)
     assert game.BeginLogin()
@@ -82,7 +86,8 @@ def test_BeginLoginOnlyClicksATitleScreen(gameScreen, clicks, name, expected):
 
 
 @pytest.mark.parametrize(("name", "expected"), [
-    ("form", []), ("saved", [game.START_SAVED_GAME]), ("start", [game.VCR]), ("dialog", [game.VCR])])
+    ("form", []), ("saved", [game.START_SAVED_GAME]), ("start", [game.VCR]), ("dialog", [game.VCR]),
+    ("supply", [game.VCR]), ("supply_reward", [game.VCR])])
 def test_AdvanceLoginClicksWhatTheScreenNeeds(gameScreen, clicks, name, expected):
     _ShowScreen(gameScreen, name)
     game.AdvanceLogin()
