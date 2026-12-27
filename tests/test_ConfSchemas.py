@@ -234,3 +234,15 @@ def test_NewConfOpensTheLaunchMenu(tmp_path):
     conf = tmp_path / "new.conf"
     Update(game_conf.CONF, conf, "HSR-Automaton")
     assert IniRead(conf, "General", "launchMode") == LaunchOption.LAUNCH_GUI
+
+
+def test_OldAccountsLoseTheReservedPowerSwitch(tmp_path):
+    accounts = tmp_path / "Accounts.ini"
+    accounts.write_text(
+        "[Meta]\nversion=1\n\n[Account0]\nuse_reserved_power=1\nmax_attempts_per_run=6\n"
+        "\n[Account1]\nuse_reserved_power=0\n",
+        encoding="utf-8",
+    )
+    Update(game_conf.ACCOUNTS, accounts, "HSR-Automaton")
+    assert "use_reserved_power" not in accounts.read_text(encoding="utf-8")
+    assert IniRead(accounts, "Account0", "max_attempts_per_run") == "6"

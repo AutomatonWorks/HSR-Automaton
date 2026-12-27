@@ -251,8 +251,6 @@ class Lang_en:
         "gui.account_settings.uid.help": "Checked in game before a run on this account.",
         "gui.account_settings.preset_stage_not_set": "not set",
         "gui.account_settings.preset_stage.label": "Stage",
-        "gui.account_settings.use_reserved_power.label": "Use Reserved Trailblaze Power",
-        "gui.account_settings.use_reserved_power.help": "Use Reserved Trailblaze Power if you are short of the amount you wanted.",
         "gui.account_settings.max_attempts_per_run.label": "Max attempts per run",
         "gui.account_settings.max_attempts_per_run.help": "Max amount of attempts used per run. Stage types with a lower limit keep theirs.",
         "gui.account_settings.end_screen.label": "End screen",

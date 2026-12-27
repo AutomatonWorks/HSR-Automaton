@@ -182,7 +182,7 @@ CONF = IniFile(
 
 
 ACCOUNTS = IniFile(
-    version=1,
+    version=2,
     header=r"""
         List of accounts that you want to use in the account switcher
 
@@ -194,7 +194,6 @@ ACCOUNTS = IniFile(
             Key("passwd", "", secret=True),
             Key("uid", ""),
             Key("Server", "europe"),
-            Key("use_reserved_power", 0),
             Key("max_attempts_per_run", 24),
             Key("end_screen", 0),
             Key("PresetModeSkipSelect", 0),
@@ -203,6 +202,10 @@ ACCOUNTS = IniFile(
         ], repeated=True),
         Section("Accounts", [Key("nextId", 0)]),
     ],
+    migrations={
+        # refills are planned per run in the stage picker now
+        2: [DeleteKey("Account*", "use_reserved_power")],
+    },
 )
 
 SAV = IniFile(

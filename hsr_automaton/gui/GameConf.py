@@ -248,10 +248,4 @@ def _RunGroup(At) -> SettingGroup:
         default=ACCOUNTS.Default("Account", "end_screen"),
         help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
     )
-    reservedPower = BoolSetting(
-        "use_reserved_power",
-        At("use_reserved_power.label", "Use Reserved Trailblaze Power"),
-        default=ACCOUNTS.Default("Account", "use_reserved_power"),
-        help=At("use_reserved_power.help", "Use Reserved Trailblaze Power if you are short of the amount you wanted."),
-    )
-    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [reservedPower])
+    return Group(At("group.run", "Run options"), [maxAttempts, endScreen])
