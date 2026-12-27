@@ -178,6 +178,7 @@ def test_AnotherCostThanPlannedStopsTheRun(play, shown):
     with pytest.raises(RuntimeError, match="refill would cost"):
         game.Prepare(6)
     assert (game.budget.reserved, game.budget.fuel) == (19, 3)
+    assert not game.isOn
 
 
 def test_AnUnreadReserveRefillsNothing(play, monkeypatch):
@@ -202,6 +203,15 @@ def test_TheRunsEndWhenTheBudgetDoes(play):
     game = play(65, 1000, RefillBudget(175))
     game.Fight(6, 18)
     assert game.steps == [(6, 65, 175, 0)]
+    assert not game.isOn
+
+
+@pytest.mark.parametrize("wanted", [6, 12])
+def test_TheSwitchIsOffAfterTheLastFight(play, wanted):
+    game = play(65, 19, RefillBudget(19, 7))
+    game.Fight(6, wanted)
+    assert len(game.steps) == (wanted // 6)
+    assert not game.isOn
 
 
 def test_AnEqualRunStartsFromTheResultOnlyWithoutARefill(play):

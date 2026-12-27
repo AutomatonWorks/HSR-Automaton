@@ -87,6 +87,7 @@ class StageSelect(StageRefill):
     @classmethod
     def RunFights(cls, selectedTypeID, attemptsPerRun, wantedAttempts=None) -> None:
         attemptsDone = 0
+        isRefillPlanned = not State.GetInstance().GetRefillBudget().IsEmpty()
         attempts = cls.PrepareRun(selectedTypeID, cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone))
         if attempts == 0:
             return
@@ -108,12 +109,28 @@ class StageSelect(StageRefill):
                     PostBattle.OneMoreTime()
                     continue
                 PostBattle.Exit()
-                if nextAttempts == 0:
-                    return
-                attempts = cls.PrepareRun(selectedTypeID, nextAttempts)
+                attempts = cls.PrepareRun(selectedTypeID, nextAttempts) if (nextAttempts > 0) else 0
                 if attempts == 0:
+                    if isRefillPlanned:
+                        cls._LeaveQuickRefillOff(selectedTypeID)
                     return
                 Battle.Start()
+
+    # On the stage screen after the last fight: the game remembers the switch for whoever plays next
+    @classmethod
+    def _LeaveQuickRefillOff(cls, selectedTypeID) -> None:
+        hasSlider = True
+        if selectedTypeID == StageType.ECHO_OF_WAR:
+            left = EchoAttempts.CheckStage()
+            hasSlider = (left != 1)
+            if left == 0:
+                # the switch is gone here, but it is the same one on every stage
+                BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+                selectedTypeID = StageType.CALYX_GOLD
+                cls.SelectStage(selectedTypeID, 1)
+        if hasSlider:
+            cls.RequireStageScreen(selectedTypeID)
+        cls.DisableQuickRefill(hasSlider)
 
     @staticmethod
     def _NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone) -> int:
@@ -177,10 +194,14 @@ class StageSelect(StageRefill):
         affordable = cls.AffordableAttempts(selectedTypeID)
         refilledAttempts = cls.RefillAttempts(selectedTypeID, wantedAttempts, affordable)
         if refilledAttempts > affordable:
-            cls.EnableQuickRefill(selectedTypeID, hasSlider)
-            if hasSlider:
-                cls.SelectAttempts(selectedTypeID, refilledAttempts)
-            cls.TakeRefill(selectedTypeID, refilledAttempts, hasSlider)
+            try:
+                cls.EnableQuickRefill(selectedTypeID, hasSlider)
+                if hasSlider:
+                    cls.SelectAttempts(selectedTypeID, refilledAttempts)
+                cls.TakeRefill(selectedTypeID, refilledAttempts, hasSlider)
+            except Exception:
+                cls.DisableQuickRefill(hasSlider)
+                raise
             return refilledAttempts
 
         cls.DisableQuickRefill(hasSlider)

@@ -119,8 +119,29 @@ def test_TheLastAttemptCanBeRefilled(game, monkeypatch):
         monkeypatch.setattr(StageSelect, name, classmethod(lambda cls, *args, step=name: game.steps.append((step, *args))))
     monkeypatch.setattr(StageRefillModule.PowerCheck, "ReadPowerBar", lambda: (14, 0))
     State.GetInstance().SetRefillBudget(RefillBudget(0, 1))
+    disabled = []
+    monkeypatch.setattr(StageSelect, "DisableQuickRefill", classmethod(lambda cls, hasSlider=True: disabled.append(hasSlider)))
+    monkeypatch.setattr(StageSelectModule, "BackToScreen", lambda *args: game.steps.append("game"))
     _Pick(1)
-    assert game.steps == ["list", "enter", ("EnableQuickRefill", ECHO, False), ("TakeRefill", ECHO, 1, False), "start", "exit"]
+    # with nothing left the stage has no switch, so another stage is opened for it
+    assert game.steps == ["list", "enter", ("EnableQuickRefill", ECHO, False), ("TakeRefill", ECHO, 1, False), "start", "exit",
+                          "game", "list", "enter"]
+    assert disabled == [True]
+
+
+@pytest.mark.parametrize(("left", "hasSlider"), [(3, True), (2, False)])
+def test_TheRefillGoesOffOnTheEchoStageWhileAttemptsAreLeft(game, monkeypatch, left, hasSlider):
+    game.left = left
+    game.power = 14
+    disabled = []
+    for name in ("EnableQuickRefill", "TakeRefill"):
+        monkeypatch.setattr(StageSelect, name, classmethod(lambda cls, *args: None))
+    monkeypatch.setattr(StageSelect, "DisableQuickRefill", classmethod(lambda cls, hasSlider=True: disabled.append(hasSlider)))
+    monkeypatch.setattr(StageRefillModule.PowerCheck, "ReadPowerBar", lambda: (14, 0))
+    State.GetInstance().SetRefillBudget(RefillBudget(0, 1))
+    _Pick(1)
+    assert game.steps == ["list", "enter", ("set", 1), "start", "exit"]
+    assert disabled == [hasSlider]
 
 
 def test_WithNothingLeftTheStageIsNotEntered(game):
