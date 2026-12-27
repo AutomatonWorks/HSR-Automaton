@@ -2,7 +2,7 @@ from automaton_commons.screen.input.GameInput import MouseClick, MouseMove
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from yorha import MouseGetPos
+from yorha import MouseGetPos, Sleep
 
 
 # The vertical menu on the left of Relic Details and Character Details: W and S move to the previous
@@ -13,6 +13,8 @@ class SideMenu:
     GOLD_VARIATION = 24
     # PixelDef.wait loops forever on 0.
     SEARCH_MS = 1
+    # The game reads the cursor once per frame: moved back sooner, the click lands where it came from.
+    CURSOR_BACK_MS = 40
 
     def __init__(self, name: str, marker, entries: list, hintAt) -> None:
         self.name = name
@@ -44,6 +46,7 @@ class SideMenu:
         mouseX, mouseY = MouseGetPos()
         coords = self.entries[target]["click"].GetCoords()
         MouseClick("left", coords[0], coords[1], 1, 0)
+        Sleep(SideMenu.CURSOR_BACK_MS)
         MouseMove(mouseX, mouseY, 0)
 
     def _CurrentIndex(self) -> int:

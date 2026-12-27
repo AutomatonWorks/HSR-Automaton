@@ -31,15 +31,22 @@ class FakeMouse:
         self.clicks = []
         self.moves = []
         self.wheels = []
+        self.log = []
 
     def Click(self, button, x, y, count, speed) -> None:
         self.clicks.append((button, x, y, speed))
+        self.log.append("click")
 
     def Move(self, x, y, speed) -> None:
         self.moves.append((x, y, speed))
+        self.log.append("move")
 
     def Wheel(self, flags, dx, dy, data, extra) -> None:
         self.wheels.append(data)
+        self.log.append("wheel")
+
+    def Sleep(self, ms) -> None:
+        self.log.append(ms)
 
 
 @pytest.fixture
@@ -49,6 +56,7 @@ def mouse(monkeypatch):
         monkeypatch.setattr(module, "MouseClick", fake.Click)
         monkeypatch.setattr(module, "MouseMove", fake.Move)
         monkeypatch.setattr(module, "MouseGetPos", lambda: fake.position)
+        monkeypatch.setattr(module, "Sleep", fake.Sleep)
     monkeypatch.setattr(CharacterSwitchModule.api, "mouseEvent", fake.Wheel)
     monkeypatch.setattr(ItemGridModule, "MouseClick", fake.Click)
     return fake
@@ -113,6 +121,17 @@ def test_SideMenuClicksTheNeighbourEntryAndPutsTheCursorBack(qolKeys, mouse, mon
     character.Keys()["i"]()
     assert mouse.clicks == [("left", 100, 40, 0), ("left", 100, 20, 0)]
     assert mouse.moves == [(5, 7, 0), (5, 7, 0)]
+
+
+def test_TheCursorGoesBackOnlyAfterTheGameSawTheClick(qolKeys, mouse, bubbles, monkeypatch):
+    _, character = DetailsMenus.All()
+    GoldOn(monkeypatch, character, 3)
+    character.Move(1)
+    RingAt(monkeypatch, [495, 30])
+    bubbles.Move(1)
+    bubbles.Move(-1)
+    wait = SideMenuModule.SideMenu.CURSOR_BACK_MS
+    assert mouse.log == ["click", wait, "move", "click", wait, "move", "move", "wheel", wait, "move"]
 
 
 def test_SideMenuStopsAtItsEnds(qolKeys, mouse, monkeypatch):

@@ -5,8 +5,9 @@ from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.keyhints.character.DetailsMenus import DetailsMenus
+from hsr_automaton.ui_navigation.keyhints.character.SideMenu import SideMenu
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from yorha import MouseGetPos
+from yorha import MouseGetPos, Sleep
 from yorha import Win32Api as api
 
 
@@ -73,6 +74,7 @@ class CharacterSwitch:
                    f"{_Round(clickX)},{slot2[1]}", LogLevel.VERYVERBOSE)
         mouseX, mouseY = MouseGetPos()
         MouseClick("left", clickX, slot2[1], 1, 0)
+        Sleep(SideMenu.CURSOR_BACK_MS)
         MouseMove(mouseX, mouseY, 0)
 
     # Wheel over the bar slides it. Q wheels up, E wheels down; flip WHEEL_DIRECTION if the game does the opposite.
@@ -81,6 +83,7 @@ class CharacterSwitch:
         MouseMove(slot2[0], slot2[1], 0)
         delta = -step * CharacterSwitch.WHEEL_DIRECTION * CharacterSwitch.WHEEL_DELTA * CharacterSwitch.WHEEL_NOTCHES
         api.mouseEvent(CharacterSwitch.MOUSEEVENTF_WHEEL, 0, 0, delta & 0xFFFFFFFF, 0)
+        Sleep(SideMenu.CURSOR_BACK_MS)
         MouseMove(mouseX, mouseY, 0)
 
 
