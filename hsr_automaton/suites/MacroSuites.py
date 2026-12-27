@@ -134,7 +134,7 @@ class MacroSuites:
 
         Logger.Log("----------------------------Finished DoDailies!-----------------------------", LogLevel.DEBUG)
 
-    # DoDailies, then the saved stage; its combat is still a placeholder alert.
+    # DoDailies, then the saved stage.
     # Runs all Trailblaze Power on the account's preset stage (set by the
     # stage picker the preset launch modes open, read via PresetStageIDs).
     @classmethod

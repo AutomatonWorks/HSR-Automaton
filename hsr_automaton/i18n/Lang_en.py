@@ -2,6 +2,8 @@ class Lang_en:
     STRINGS = {
         "ocr.guide_enter": "Enter",
         "ocr.attempts": "Attempts",
+        "ocr.start_challenge": "Start Challenge",
+        "ocr.challenge_completed": "Challenge Completed",
         "ocr.no_save_file": "Please obtain Save File First",
         "ocr.build_target_current": "Current build target set as {name}",
         "ocr.build_target_set": "Set {name} as the build target",
@@ -35,10 +37,11 @@ class Lang_en:
         "login.stopped.version_update": "The game has to be updated in its launcher.",
         "login.stopped.unknown_screen": "The login stopped at an unknown screen: {path}",
 
-        # placeholders until the combat lands
-        "preset.combat_placeholder": "Combat for: {stage} in {type} is being done.",
-        "stage_select.orchestrator_end": "The stage was opened, but combat is not automated yet: its Trailblaze Power was not spent.",
         "stage_select.echo_of_war_unavailable": "Echo of War is not automated yet: no Trailblaze Power was spent.",
+        "battle.step_starting": "Starting the fight",
+        "battle.step_fighting": "Fighting",
+        "battle.auto_stays_off": "Auto-battle could not be turned on, check its key in the game keys.",
+        "battle.unknown_screen": "The combat stopped on an unknown screen, see {path}",
         "stage_select.weekly_limit": "Weekly Limit Reached",
 
         "reminder.bounty.GardenOfPlenty": "Garden of Plenty: Calyx drops boosted",
@@ -266,6 +269,9 @@ class Lang_en:
         "gui.keybinds.guide": "Interastral Peace Guide",
         "gui.keybinds.bag": "Bag",
         "gui.keybinds.move_forward": "Move forward",
+        "gui.keybinds.section_battle_keys": "Game keys - In battle",
+        "gui.keybinds.battle_speed": "Battle speed",
+        "gui.keybinds.battle_auto": "Auto-battle",
         "gui.keybinds.do_training": "Do daily training",
         "gui.keybinds.mail": "Mail",
         "gui.keybinds.notices": "Notices",

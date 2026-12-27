@@ -59,6 +59,8 @@ CONF = IniFile(
             Key("interastral_peace_guide_key", "F4"),
             Key("bag_key", "b"),
             Key("move_forward_key", "w"),
+            Key("battle_speed_key", "b"),
+            Key("battle_auto_key", "v"),
             ModsToggleKey(),
         ]),
         Section("QoLKeys", QoLKeys()),

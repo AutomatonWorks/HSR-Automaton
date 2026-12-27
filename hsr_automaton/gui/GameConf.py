@@ -109,6 +109,11 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     def Gk(key: str, labelKey: str, labelDefault: str) -> Setting:
         return GameKeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("GameKeySettings", key))
 
+    # the game uses these keys for something else outside of a fight
+    def Bk(key: str, labelKey: str, labelDefault: str) -> Setting:
+        return GameKeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("GameKeySettings", key),
+                              conflictGroup="battle")
+
     def Hk(key: str, labelKey: str, labelDefault: str) -> Setting:
         return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
 
@@ -155,6 +160,12 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 [Gk("battlepass_key", "battle_pass", "Battle pass"),
                  Gk("interastral_peace_guide_key", "guide", "Interastral Peace Guide")],
                 [Gk("bag_key", "bag", "Bag"), Gk("move_forward_key", "move_forward", "Move forward")],
+            ),
+            GridSection(
+                "GameKeySettings",
+                Kt("section_battle_keys", "Game keys - In battle"),
+                [Bk("battle_speed_key", "battle_speed", "Battle speed"),
+                 Bk("battle_auto_key", "battle_auto", "Auto-battle")],
             ),
             ModsToggleSection(CONF, strings),
             columns=1,

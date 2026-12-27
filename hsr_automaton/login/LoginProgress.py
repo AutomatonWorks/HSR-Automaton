@@ -1,10 +1,6 @@
-import os
-
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.capture.LibScreen import GetGameClientSize
-from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from automaton_commons.utils.storage.FileHelper import FileHelper
+from hsr_automaton.utils.reporting.ScreenPicture import KeepPicture
 from yorha import TickCount
 
 
@@ -43,11 +39,6 @@ class LoginProgress:
 
     @classmethod
     def _KeepPicture(cls) -> str:
-        from PySide6.QtGui import QImage
-
-        width, height = GetGameClientSize()
-        frame = ScreenSnapshot.LiveArea(0, 0, width, height)
-        path = os.path.join(os.path.dirname(FileHelper.GetLogFileLocation()), cls.PICTURE)
-        QImage(frame.pixels.tobytes(), frame.width, frame.height, frame.width * 4, QImage.Format.Format_RGB32).save(path)
+        path = KeepPicture(cls.PICTURE)
         Logger.Log(f"Unknown screen during the login: {path}", LogLevel.ERROR)
         return path

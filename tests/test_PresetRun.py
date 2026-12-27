@@ -26,8 +26,8 @@ def steps(stageDB, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "SelectStage",
                         classmethod(lambda cls, typeID, stageID: done.append((typeID, stageID))))
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (0, False)))
-    monkeypatch.setattr(MacroSuitesModule.StageSelect, "PrepareRun",
-                        classmethod(lambda cls, typeID, attempts: done.append(("attempts", attempts)) or True))
+    monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights",
+                        classmethod(lambda cls, typeID, perRun, wanted=None: done.append(("fights", perRun, wanted))))
     monkeypatch.setattr(MacroSuitesModule.GlobalReport, "AlertOrError", lambda message: done.append("alert"))
     monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: done.append("back to game"))
     monkeypatch.setattr(MacroSuitesModule.Game, "EndScreen", classmethod(
@@ -60,7 +60,7 @@ def Items(status):
 
 
 BACK = ["back to game", "restore target", "back to game"]
-TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("attempts", 24), "alert", *BACK]
+TRAVEL = ["dailies", "deselect target", (StageType.CALYX_GOLD, 3), ("fights", 24, None), *BACK]
 FAILED_TRAVEL = ["dailies", "deselect target", *BACK]
 
 
@@ -87,10 +87,14 @@ def test_ATargetThatCannotBeRestoredIsReported(steps, monkeypatch):
     assert [item["name"] for item in Items("error")] == ["no portrait"]
 
 
-def test_ARemoteRunEndsAsAnErrorWithThePlaceholderInItsReport(steps, monkeypatch):
-    monkeypatch.setattr(GlobalReport, "AlertOrError", lambda message: GlobalReport.AddItem("error", message))
+def test_AFightThatStopsIsReportedAndTheTargetComesBack(steps, monkeypatch):
+    def Fail(cls, *args):
+        raise RuntimeError("unknown screen")
+
+    monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights", classmethod(Fail))
     assert MacroSuites.DoDailiesEnergyPreset()
-    assert steps[-2:] == ["end screen: error", "report"]
+    assert steps[-5:] == [*BACK, "end screen: error", "report"]
+    assert [item["name"] for item in Items("error")] == ["unknown screen"]
 
 
 def test_WithoutEndScreenTheReportIsLeftToTheCaller(steps):

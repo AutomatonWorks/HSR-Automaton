@@ -1,9 +1,11 @@
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.remote.Uninterruptible import Uninterruptible
+from automaton_commons.remote.Uninterruptible import IsHeld, Uninterruptible
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
+from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.stage_select.StageLoadout import StageLoadout
 from hsr_automaton.types.StageDatabase import StageDatabase
@@ -13,6 +15,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 from hsr_automaton.utils.reporting.Report import GlobalReport
+from yorha import Checkpoint
 
 # Survival Index option of each stage type, as the guide lists them
 _OPTION_OF_TYPE = {
@@ -56,15 +59,11 @@ class StageSelect(StageLoadout):
             return
 
         cls.SelectStage(selectedTypeID, selectedStageID)
-        # only the first run: the later ones start from the screen after a fight
-        firstAttempts = firstRunPower // StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
-        if not cls.PrepareRun(selectedTypeID, min(firstAttempts, selectedAttempts - farmed)):
-            return
+        # the first run is a full one unless it is the only one
+        attemptsPerRun = firstRunPower // StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
+        cls.RunFights(selectedTypeID, attemptsPerRun, selectedAttempts - farmed)
 
-        # nothing was farmed, so a manager run ends as an error
-        GlobalReport.AlertOrError(Locale.Get("stage_select.orchestrator_end"))
-
-    # The saved stage: as many attempts as the power covers, up to a full run
+    # The saved stage: as many attempts as the power covers
     @classmethod
     def OrchestratorUntilExhausted(cls):
         gameState = State.GetInstance()
@@ -80,14 +79,7 @@ class StageSelect(StageLoadout):
             return
 
         cls.SelectStage(selectedTypeID, selectedStageID)
-        if not cls.PrepareRun(selectedTypeID, stageDB.UnitsPerRun(selectedTypeID, selectedStageID)):
-            return
-
-        # TODO: combat
-        stageName = stageDB.GetNameByID(selectedTypeID, selectedStageID)
-        stageTypeName = StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID)
-        GlobalReport.AlertOrError(Locale.Get("preset.combat_placeholder").replace("{stage}", stageName)
-                                  .replace("{type}", stageTypeName))
+        cls.RunFights(selectedTypeID, stageDB.UnitsPerRun(selectedTypeID, selectedStageID))
 
     # TODO: Echo of War: its row in the guide, its attempts and its weekly lock
     @staticmethod
@@ -96,6 +88,51 @@ class StageSelect(StageLoadout):
             return False
         GlobalReport.AlertOrError(Locale.Get("stage_select.echo_of_war_unavailable"))
         return True
+
+    # Fights from the stage screen until the wanted attempts are done, None means all the power covers
+    @classmethod
+    def RunFights(cls, selectedTypeID, attemptsPerRun, wantedAttempts=None) -> None:
+        attemptsDone = 0
+        attempts = cls.PrepareRun(selectedTypeID, cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone))
+        if attempts == 0:
+            return
+        GlobalReport.StartCombat()
+        with Uninterruptible("Farming"):
+            Battle.Start()
+            while True:
+                Checkpoint()
+                Battle.WaitForResult()
+                attemptsDone += attempts
+                GlobalReport.AddCombatRun(attempts)
+                nextAttempts = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone)
+                if (nextAttempts > 0) and (nextAttempts == attempts):
+                    PostBattle.OneMoreTime()
+                    continue
+                PostBattle.Exit()
+                if nextAttempts == 0:
+                    return
+                attempts = cls.PrepareRun(selectedTypeID, nextAttempts)
+                if attempts == 0:
+                    return
+                Battle.Start()
+
+    @staticmethod
+    def _NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone) -> int:
+        return attemptsPerRun if (wantedAttempts is None) else min(attemptsPerRun, wantedAttempts - attemptsDone)
+
+    # On the result screen, which shows the power that is left. 0 ends the farming.
+    @classmethod
+    def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone) -> int:
+        nextAttempts = cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone)
+        if nextAttempts == 0:
+            return 0
+        if IsHeld():
+            Logger.Log(f"--- Run time limit reached: stopping after {attemptsDone} attempts", LogLevel.WARN)
+            return 0
+        affordable = cls.AffordableAttempts(selectedTypeID)
+        if (affordable < nextAttempts) and (wantedAttempts is not None):
+            Logger.Log(f"Only {affordable} of {nextAttempts} attempts are covered by the current power.", LogLevel.WARN)
+        return min(nextAttempts, affordable)
 
     # Farms the stage with coupons where the game allows it. choice is the picker's toggle, None lets the lock decide.
     # Returns the attempts farmed and whether nothing is left to fight.
@@ -114,12 +151,9 @@ class StageSelect(StageLoadout):
         return farmed, isDone
 
     # Sets the attempts of the opened stage, fewer than wanted when the power does not cover them.
-    # False when the stage cannot be run, the reason is in the report then.
+    # Returns the attempts set, 0 when the stage cannot be run: the reason is in the report then.
     @classmethod
-    def PrepareRun(cls, selectedTypeID, wantedAttempts) -> bool:
-        # TODO: Echo of War, together with its weekly lock
-        if selectedTypeID == StageType.ECHO_OF_WAR:
-            return True
+    def PrepareRun(cls, selectedTypeID, wantedAttempts) -> int:
         StatusOverlay.Step(Locale.Get("stage_select.step_attempts"))
         cls.RequireStageScreen(selectedTypeID)
         if (selectedTypeID == StageType.ORNAMENT_EXTRACTION) and (not cls.HasSaveFile()):
@@ -131,15 +165,16 @@ class StageSelect(StageLoadout):
             return cls._CannotRun("stage_select.no_power")
         if affordable < wantedAttempts:
             Logger.Log(f"Only {affordable} of {wantedAttempts} attempts are covered by the current power.", LogLevel.WARN)
-        cls.SelectAttempts(selectedTypeID, min(wantedAttempts, affordable))
-        return True
+        attempts = min(wantedAttempts, affordable)
+        cls.SelectAttempts(selectedTypeID, attempts)
+        return attempts
 
     @staticmethod
-    def _CannotRun(messageKey) -> bool:
+    def _CannotRun(messageKey) -> int:
         problem = Locale.Get(messageKey)
         Logger.Log(problem, LogLevel.ERROR)
         GlobalReport.AddItem("error", problem)
-        return False
+        return 0
 
     # =======================================
     # SelectStage

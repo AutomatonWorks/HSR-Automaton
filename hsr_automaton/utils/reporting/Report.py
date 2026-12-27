@@ -6,6 +6,7 @@ class Report(ReportCore):
     def __init__(self):
         super().__init__()
         self._ResetQuickFarm()
+        self._ResetCombat()
 
     DAILIES = "Dailies"
     BATTLEPASS = "BattlePass"
@@ -15,12 +16,14 @@ class Report(ReportCore):
     SUPPORT_REWARDS = "Support rewards"
     ACHIEVEMENTS = "Achievements"
     QUICK_FARM = "Quick Farm"
+    COMBAT = "Combat"
     MACRO = "Macro"
 
     ALREADY_CLAIMED = "already claimed"
     NOTHING_TO_CLAIM = "nothing to claim"
     NOTICES_LEFT = "some notices left"
     NO_COUPONS_USED = "no coupons used"
+    NO_RUNS_DONE = "no runs done"
 
     DAILIES_ENERGY = "Do dailies and Trailblaze Power"
     DAILIES_ENERGY_PRESET = "Do dailies and Trailblaze Power (saved stage)"
@@ -29,6 +32,10 @@ class Report(ReportCore):
     @staticmethod
     def Attempts(amount) -> str:
         return f"{amount} " + ("attempt" if (amount == 1) else "attempts")
+
+    @staticmethod
+    def Runs(amount) -> str:
+        return f"{amount} " + ("run" if (amount == 1) else "runs")
 
     @staticmethod
     def Coupons(amount) -> str:
@@ -131,9 +138,27 @@ class Report(ReportCore):
         self.quickFarmCoupons = 0
         self.couponsLeft = None
 
+    # The single Combat item, created when the first fight starts and updated in place
+    def StartCombat(self) -> None:
+        if self.combatEntry is None:
+            self.combatEntry = self.AddItem("nothing", Report.COMBAT, Report.NO_RUNS_DONE)
+
+    def AddCombatRun(self, attempts) -> None:
+        self.StartCombat()
+        self.combatRuns += 1
+        self.combatAttempts += attempts
+        self.combatEntry["status"] = "done"
+        self.combatEntry["detail"] = f"{Report.Runs(self.combatRuns)}, {Report.Attempts(self.combatAttempts)}"
+
+    def _ResetCombat(self) -> None:
+        self.combatEntry = None
+        self.combatRuns = 0
+        self.combatAttempts = 0
+
     def Clear(self) -> None:
         super().Clear()
         self._ResetQuickFarm()
+        self._ResetCombat()
 
 
 GlobalReport = Report()

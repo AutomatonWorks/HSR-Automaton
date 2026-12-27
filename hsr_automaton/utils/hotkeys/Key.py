@@ -22,3 +22,5 @@ class Key(KeyCore):
     Guide = _KeyProperty("interastral_peace_guide_key", "F4")
     Bag = _KeyProperty("bag_key", "b")
     MoveForward = _KeyProperty("move_forward_key", "w")
+    BattleSpeed = _KeyProperty("battle_speed_key", "b")
+    BattleAuto = _KeyProperty("battle_auto_key", "v")

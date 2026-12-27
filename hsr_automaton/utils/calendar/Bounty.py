@@ -4,7 +4,7 @@ from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 
 
 # x2/x3 drop-bonus events (the calendar's bounties and their "multiplier") and the stage types they boost.
-# Unlike ZZZ there is no farmed-today lock yet: the combat that would mark it is still a placeholder.
+# Unlike ZZZ there is no farmed-today lock yet: the combat does not mark one.
 class Bounty:
     RULES = {
         "GardenOfPlenty": [StageType.CALYX_GOLD, StageType.CALYX_CRIMSON],

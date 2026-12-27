@@ -1,0 +1,90 @@
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
+from automaton_commons.i18n.Locale import Locale
+from automaton_commons.LibCommon import Click
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.markers.OcrMarker import OcrMarker
+from automaton_commons.screen.window.GameFocus import KeepGameInFront
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.macros.DryRun import DryRun
+from hsr_automaton.battle.BattleScreen import BattleScreen
+from hsr_automaton.battle.LibBattle import BattleSettings
+from hsr_automaton.battle.PostBattle import PostBattle
+from hsr_automaton.screen.Offset import Offset
+from yorha import Sleep, TickCount
+
+# =======================================
+# A fight, from the stage screen to its result. The game's own auto plays it.
+# =======================================
+
+
+class Battle:
+    TEAM_TIMEOUT_MS = 15000
+    POLL_MS = 200
+    # Animations hid the bar for up to 13.5 s
+    LOST_MS = 120000
+    # a round that waited for the user counts as this much at most
+    ROUND_MAX_MS = 1000
+
+    CHALLENGE_BTN = PixelDef("", Position.R, AspectRatio.U, "Battle.CHALLENGE_BTN", {
+        Resolution.FHD: [2418, 983, Offset.NONE],
+        Resolution.QHD: [3250, 1310, Offset.NONE],
+    })
+    # On the team setup, which Challenge opens
+    START_CHALLENGE_BTN = PixelDef("0xF2F3F4", Position.R, AspectRatio.U, "Battle.START_CHALLENGE_BTN", {
+        Resolution.FHD: [2448, 983, Offset.NONE],
+        Resolution.QHD: [3290, 1310, Offset.NONE],
+    })
+    START_CHALLENGE_AREA = PixelDef("", Position.R, AspectRatio.U, "Battle.START_CHALLENGE_AREA", {
+        Resolution.FHD: [2205, 962, 2435, 1004, Offset.NONE],
+        Resolution.QHD: [2966, 1283, 3273, 1338, Offset.NONE],
+    })
+    START_CHALLENGE_TEXT = OcrMarker(START_CHALLENGE_AREA, "ocr.start_challenge")
+
+    # From the stage screen with its attempts set
+    @classmethod
+    def Start(cls) -> None:
+        Logger.Log("--> Battle.Start", LogLevel.DEBUG)
+        StatusOverlay.Step(Locale.Get("battle.step_starting"))
+        Click(cls.CHALLENGE_BTN)
+        # Start Challenge shows up under the mouse
+        BattleScreen.MouseAway()
+        if not cls._WaitForTeamSetup():
+            BattleScreen.StopOnUnknownScreen()
+        # the screen fades in
+        Sleep(500)
+        DryRun.End("start a fight that costs Trailblaze Power", cls.START_CHALLENGE_BTN)
+        BattleScreen.Press(cls.START_CHALLENGE_BTN)
+
+    @classmethod
+    def _WaitForTeamSetup(cls) -> bool:
+        start = TickCount()
+        while (TickCount() - start) < cls.TEAM_TIMEOUT_MS:
+            if (cls.START_CHALLENGE_BTN.Wait(cls.POLL_MS, BattleScreen.BUTTON_VARIATION)
+                    and cls.START_CHALLENGE_TEXT.IsOnScreen()):
+                return True
+            Sleep(cls.POLL_MS)
+        return False
+
+    # Keeps auto and x2 speed on until the result shows. Only the result ends a fight: animations hide everything else.
+    @classmethod
+    def WaitForResult(cls) -> None:
+        Logger.Log("--> Battle.WaitForResult", LogLevel.DEBUG)
+        StatusOverlay.Step(Locale.Get("battle.step_fighting"))
+        settings = BattleSettings()
+        lostMs = 0
+        roundAt = TickCount()
+        while True:
+            # a window over the game would hide it from the checks
+            KeepGameInFront()
+            now = TickCount()
+            lostMs += min(now - roundAt, cls.ROUND_MAX_MS)
+            roundAt = now
+            if settings.KeepOn():
+                lostMs = 0
+            elif PostBattle.IsResultScreen():
+                Logger.Log("<-- Battle.WaitForResult: won", LogLevel.INFO)
+                return
+            elif lostMs >= cls.LOST_MS:
+                BattleScreen.StopOnUnknownScreen()
+            Sleep(cls.POLL_MS)

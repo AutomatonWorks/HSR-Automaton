@@ -328,9 +328,8 @@ def run(stageDB, monkeypatch):
     done = []
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, *ids: done.append("travel")))
-    monkeypatch.setattr(StageSelect, "PrepareRun",
-                        classmethod(lambda cls, typeID, attempts: done.append(attempts) or True))
-    monkeypatch.setattr(StageSelectModule.GlobalReport, "AlertOrError", lambda message: done.append("combat"))
+    monkeypatch.setattr(StageSelect, "RunFights",
+                        classmethod(lambda cls, typeID, perRun, wanted=None: done.append((perRun, wanted))))
     gameState = State.GetInstance()
     gameState.SetStageTypeID(StageType.CALYX_GOLD)
     gameState.SetStageID(3)
@@ -345,8 +344,8 @@ def run(stageDB, monkeypatch):
 
 
 @pytest.mark.parametrize(("farmed", "isDone", "steps"), [
-    (0, False, ["travel", 24, "combat"]),
-    (10, False, ["travel", 15, "combat"]),
+    (0, False, ["travel", (24, 25)]),
+    (10, False, ["travel", (24, 15)]),
     (25, True, []),
 ])
 def test_APickedRunFightsOnlyWhatTheCouponsLeft(run, farmed, isDone, steps):
