@@ -18,14 +18,23 @@ class StageType:
     ECHO_OF_WAR = 6
 
 
+# Red in the pickers; take a type out once it works.
+NOT_WORKING_TYPES = (StageType.ORNAMENT_EXTRACTION, StageType.ECHO_OF_WAR)
+
+
 class StageTypeDatabase(StageTypeDatabaseCore):
     def AllowsQuickFarm(self, typeID) -> bool:
         """True when the game lets coupons replace this type's fights."""
         return self.GetById(typeID).quickFarm
 
-    # The picker's toggle always starts off: CouponPlan takes on as the user's choice.
     def ExtraJson(self, typeEntry) -> dict:
-        return {"quickFarm": 1, "quickFarmOn": 0} if typeEntry.quickFarm else {}
+        extra = {}
+        if typeEntry.quickFarm:
+            # The picker's toggle always starts off: CouponPlan takes on as the user's choice.
+            extra.update({"quickFarm": 1, "quickFarmOn": 0})
+        if typeEntry.id in NOT_WORKING_TYPES:
+            extra["notWorking"] = 1
+        return extra
 
     # =========================
     # Data load

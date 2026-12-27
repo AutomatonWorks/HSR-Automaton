@@ -296,6 +296,12 @@ def test_ThePickersToggleStartsOff(stageDB):
     assert typeDB.ExtraJson(typeDB.GetById(StageType.CAVERN_OF_CORROSION)) == {}
 
 
+def test_OrnamentAndEchoAreSentAsNotWorking(stageDB):
+    typeDB = StageTypeDatabase.GetInstance()
+    notWorking = [entry.id for entry in typeDB.GetAll() if "notWorking" in typeDB.ExtraJson(entry)]
+    assert notWorking == [StageType.ORNAMENT_EXTRACTION, StageType.ECHO_OF_WAR]
+
+
 @pytest.mark.parametrize(("reply", "choice"), [({"quickFarm": 1}, True), ({"quickFarm": 0}, False)])
 def test_ThePickersToggleReachesTheRun(stageDB, monkeypatch, reply, choice):
     seen = []
