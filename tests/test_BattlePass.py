@@ -1,4 +1,4 @@
-"""Opening the Battle Pass, with and without the intro of a new one, and its two mission tabs."""
+"""Opening the Battle Pass, with and without the intro of a new one, and claiming its missions."""
 
 import pytest
 
@@ -89,15 +89,13 @@ def test_AMenuThatNeverOpensIsNotClaimed(game):
     assert game.keys == BattlePass.OPEN_ATTEMPTS
 
 
-@pytest.mark.parametrize(("claimable", "claims"), [([True, True], 2), ([True, False], 1), ([False, False], 0)])
-def test_ThePeriodTabIsAlwaysOpenedBeforeTheWeekIsClaimed(host, monkeypatch, claimable, claims):
+@pytest.mark.parametrize("claimable", [True, False])
+def test_TheMissionsAreClaimedOnceFromThePeriodTab(host, monkeypatch, claimable):
     clicks = []
-    lists = iter(claimable)
     monkeypatch.setattr(BattlePassModule, "Click", lambda pixel, *_: clicks.append(pixel))
     monkeypatch.setattr(BattlePassModule, "FindExclamation", lambda pixel, *_: pixel is BattlePass.MISSIONS_EX)
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait",
-                        lambda pixel, *_: next(lists) if (pixel is BattlePass.MISSIONS_CLAIM_ALL) else True)
-    assert BattlePass._ClaimTabs() is any(claimable)
-    tabs = [pixel for pixel in clicks if (pixel is not BattlePass.MISSIONS_CLAIM_ALL)]
-    assert tabs == [BattlePass.MISSIONS_EX, BattlePass.PERIOD_MISSIONS, BattlePass.WEEK_MISSIONS]
-    assert clicks.count(BattlePass.MISSIONS_CLAIM_ALL) == (3 * claims)
+                        lambda pixel, *_: claimable if (pixel is BattlePass.MISSIONS_CLAIM_ALL) else True)
+    assert BattlePass._ClaimTabs() is claimable
+    claimClicks = [BattlePass.MISSIONS_CLAIM_ALL] * (3 if claimable else 0)
+    assert clicks == [BattlePass.MISSIONS_EX, BattlePass.PERIOD_MISSIONS, *claimClicks]
