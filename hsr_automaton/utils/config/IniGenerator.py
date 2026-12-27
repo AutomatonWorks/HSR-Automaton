@@ -195,6 +195,7 @@ ACCOUNTS = IniFile(
             Key("uid", ""),
             Key("Server", "europe"),
             Key("max_attempts_per_run", 24),
+            Key("DefaultTeam", 0),
             Key("end_screen", 0),
             Key("PresetModeSkipSelect", 0),
             Key("PresetModeStageTypeID", 0),

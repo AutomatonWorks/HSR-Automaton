@@ -10,6 +10,7 @@ from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.BattleScreen import BattleScreen
 from hsr_automaton.battle.LibBattle import BattleSettings
 from hsr_automaton.battle.PostBattle import PostBattle
+from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.screen.Offset import Offset
 from yorha import Sleep, TickCount
 
@@ -53,6 +54,7 @@ class Battle:
             BattleScreen.StopOnUnknownScreen()
         # the screen fades in
         Sleep(500)
+        TeamSetup.Select()
         DryRun.End("start a fight that costs Trailblaze Power", cls.START_CHALLENGE_BTN)
         BattleScreen.Press(cls.START_CHALLENGE_BTN)
 

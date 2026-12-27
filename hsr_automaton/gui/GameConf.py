@@ -238,6 +238,15 @@ def _RunGroup(At) -> SettingGroup:
             "Max amount of attempts used per run. Stage types with a lower limit keep theirs.",
         ),
     )
+    defaultTeam = NumberSetting(
+        "DefaultTeam",
+        At("default_team.label", "Team"),
+        default=ACCOUNTS.Default("Account", "DefaultTeam"), min=0, max=99,
+        help=At(
+            "default_team.help",
+            "Number of the team used for fights, as the game shows it. 0 keeps the team selected in the game.",
+        ),
+    )
     endScreen = ChoiceSetting(
         "end_screen",
         At("end_screen.label", "End screen"),
@@ -248,4 +257,4 @@ def _RunGroup(At) -> SettingGroup:
         default=ACCOUNTS.Default("Account", "end_screen"),
         help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
     )
-    return Group(At("group.run", "Run options"), [maxAttempts, endScreen])
+    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [defaultTeam])

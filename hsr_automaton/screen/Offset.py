@@ -76,6 +76,11 @@ class Offset:
         Resolution.FHD: 28,
         Resolution.QHD: 37
     })
+    # The width of one number in the team setup
+    TEAM_TAB = OffsetDef({
+        Resolution.FHD: 120,
+        Resolution.QHD: 160
+    })
     # The space between two digits of the cost line
     DIGIT_GAP = OffsetDef({
         Resolution.FHD: 4,

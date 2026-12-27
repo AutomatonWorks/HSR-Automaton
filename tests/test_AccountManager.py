@@ -14,6 +14,7 @@ def test_AccountFieldsAreLoginServerAndRunOptions(qapp, tmp_path):
         "Account0.uid",
         "Account0.max_attempts_per_run",
         "Account0.end_screen",
+        "Account0.DefaultTeam",
         "Account0.PresetModeSkipSelect",
     ]
     assert editor._controls["Account0.Server"].currentData() == "europe"
