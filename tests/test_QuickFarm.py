@@ -11,6 +11,7 @@ from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.modes import QuickFarm as QuickFarmModule
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
 from hsr_automaton.gui import StageSelectLogic
+from hsr_automaton.gui.ConfigPayload import LOCK_LIMITS
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.stage_select import StageLoadout as StageLoadoutModule
 from hsr_automaton.stage_select import StageSelect as StageSelectModule
@@ -18,7 +19,9 @@ from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Guide import Guide
+from hsr_automaton.utils.config.IniGenerator import ACCOUNTS
 from hsr_automaton.utils.locks.Lock import Lock
+from hsr_automaton.utils.power import CouponPlan as CouponPlanModule
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
@@ -271,6 +274,30 @@ def test_ADryRunStopsBeforeTheConfirm(openGame, monkeypatch):
     assert QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan()) == (0, False)
     assert game.farms == []
     assert game.window == "guide"
+
+
+@pytest.mark.parametrize(("start", "reserve", "coupons", "farms", "after"), [
+    # above the account's own start, down to its own reserve
+    ("500", "495", 501, [6], "locked"), ("500", "495", 500, [], "locked"), ("0", "0", 3, [3], "locked"),
+    # the cap as start never uses them
+    ("1000", "700", 1000, [], "locked"),
+    # invalid numbers are the defaults, never 0
+    ("abc", "", 950, [24, 6], "in use"), ("-1", "1001", 900, [], "locked"),
+])
+def test_TheAccountsNumbersDecide(openGame, monkeypatch, start, reserve, coupons, farms, after):
+    saved = {CouponPlan.WEEK_START_KEY: start, CouponPlan.RESERVE_KEY: reserve}
+    monkeypatch.setattr(CouponPlanModule.AccountSettings, "Read", lambda key, default="", account="": saved.get(key, default))
+    game = openGame(StageType.CALYX_GOLD, coupons, 300)
+    QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan())
+    assert game.farms == farms
+    assert Lock.IsHeld(Lock.COUPONS) == (after == "locked")
+    assert Lock.IsHeld(Lock.COUPONS_IN_USE) == (after == "in use")
+
+
+def test_TheMenuEditsTheNumbersTheRunReads():
+    schema = {key.name: key.default for section in ACCOUNTS.sections for key in section.keys}
+    for limit in LOCK_LIMITS[Lock.COUPONS]:
+        assert int(schema[limit["key"]]) == limit["default"]
 
 
 def test_TheLockDecidesUnlessThePickerWasAsked(stageDB):

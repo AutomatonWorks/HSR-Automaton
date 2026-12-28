@@ -212,6 +212,10 @@ class Lang_en:
         "gui.config_menu.lock_name.EchoOfWar": "Echo of War",
         "gui.config_menu.lock_name.Coupons": "Quick Farm coupons",
         "gui.config_menu.lock_name.CouponsInUse": "Using up Quick Farm coupons",
+        "gui.config_menu.lock_limit.CouponWeekStart": "Use coupons above: {value}...",
+        "gui.config_menu.lock_limit.CouponReserve": "Coupons to keep: {value}...",
+        "gui.config_menu.lock_limit_label.CouponWeekStart": "Use coupons in a week that starts above ({min} to {max}):",
+        "gui.config_menu.lock_limit_label.CouponReserve": "Coupons to keep ({min} to {max}):",
 
         "gui.about.window_title": "HSR Automaton | About",
         "gui.about.version": "Version {version}",

@@ -196,6 +196,8 @@ ACCOUNTS = IniFile(
             Key("Server", "europe"),
             Key("max_attempts_per_run", 24),
             Key("DefaultTeam", 0),
+            Key("CouponWeekStart", 900),
+            Key("CouponReserve", 700),
             Key("end_screen", 0),
             Key("PresetModeSkipSelect", 0),
             Key("PresetModeStageTypeID", 0),
