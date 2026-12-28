@@ -1,16 +1,14 @@
 import traceback
 
 from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
-from automaton_commons.gui.overlay.OverlayNotice import OverlayNotice
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
-from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.LauncherCore import LauncherCore
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from hsr_automaton.suites.MacroSuites import MacroSuites
-from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.suites.PresetNotice import PresetNotice
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
@@ -87,9 +85,7 @@ class LauncherSuites(LauncherCore):
         gameState.SetStageTypeID(sTypeID)
         gameState.SetStageID(stageID)
 
-        OverlayNotice.Show("[PresetMode] Selected Stage: " + OverlayNotice.ARROW + " "
-                           + StageDatabase.GetInstance().GetNameByID(sTypeID, stageID) + "\n\n"
-                           + Reminder.CheckReminders())
+        PresetNotice.Show(sTypeID, stageID, withEndScreen)
         if not cls._Enter():
             return False
 

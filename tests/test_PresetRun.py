@@ -45,8 +45,7 @@ def steps(stageDB, monkeypatch):
 def launcher(steps, monkeypatch):
     """The launcher around the same run, the game entered without playing it."""
     monkeypatch.setattr(LauncherSuitesModule, "PresetStageIDs", lambda: [StageType.CALYX_GOLD, 3])
-    monkeypatch.setattr(LauncherSuitesModule.OverlayNotice, "Show", lambda *args: None)
-    monkeypatch.setattr(LauncherSuitesModule.Reminder, "CheckReminders", lambda: "")
+    monkeypatch.setattr(LauncherSuitesModule.PresetNotice, "Show", lambda *args: None)
     monkeypatch.setattr(LauncherSuites, "_Enter", classmethod(lambda cls: True))
     return steps
 

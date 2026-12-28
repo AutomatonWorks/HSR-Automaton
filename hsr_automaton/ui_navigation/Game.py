@@ -167,9 +167,14 @@ class Game(GameCore):
         Logger.Log("No Battlepass currently available.", LogLevel.WARN)
         return None
 
+    # The account's end screen: 0 bag, 1 events
+    @staticmethod
+    def EndScreenChoice() -> int:
+        return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 0), 1)
+
     @classmethod
     def OpenEndScreen(cls) -> str:
-        endScreen = IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 0), 1)
+        endScreen = cls.EndScreenChoice()
 
         if endScreen == 1:
             SendKey(Key.Events)
