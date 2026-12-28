@@ -211,7 +211,9 @@ class StageSelect(StageRefill):
 
         cls.DisableQuickRefill(hasSlider)
         if attempts == 0:
-            return cls._CannotRun("stage_select.no_power")
+            Logger.Log("Not enough Trailblaze Power for one attempt.", LogLevel.INFO)
+            GlobalReport.LackPower()
+            return 0
         if covered < wantedAttempts:
             Logger.Log(f"Only {covered} of {wantedAttempts} attempts are covered by the current power.", LogLevel.WARN)
         if hasSlider:

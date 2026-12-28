@@ -112,7 +112,8 @@ def test_WithoutPowerForOneAttemptTheStageCannotRun(openStage):
     stage = openStage(StageType.CAVERN_OF_CORROSION)
     stage.power = 39
     assert not StageSelect.PrepareRun(StageType.CAVERN_OF_CORROSION, 6, 1)
-    assert "Not enough Trailblaze Power" in GlobalReport.Dump()
+    assert "not enough Trailblaze Power" in GlobalReport.Dump()
+    assert not GlobalReport.HasError()
     assert stage.clicks == []
 
 

@@ -163,6 +163,23 @@ def test_WithoutABudgetTheSwitchGoesOff(play, wanted):
     assert not game.isOn
 
 
+@pytest.mark.parametrize("power", [0, 39])
+def test_TooLittlePowerSpendsNothingAndIsNoError(play, power):
+    game = play(power, 19, RefillBudget())
+    game.Fight(6, None)
+    assert game.steps == []
+    assert GlobalReport.message == [
+        {"status": "nothing", "name": Report.COMBAT, "detail": "nothing spent, not enough Trailblaze Power"}]
+    assert GlobalReport.EndStatus("completed") == "completed"
+
+
+def test_PowerThatRunsOutKeepsTheRunsInTheReport(play):
+    game = play(39, 19, RefillBudget())
+    GlobalReport.AddCombatRun(6)
+    assert game.Prepare(6) == 0
+    assert [(item["status"], item["detail"]) for item in GlobalReport.message] == [("done", "1 run, 6 attempts")]
+
+
 def test_PowerThatIsEnoughNeedsNoRefill(play):
     game = play(240, 19, RefillBudget(19, 3))
     game.isOn = True

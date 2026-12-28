@@ -397,4 +397,4 @@ def test_TheManagersTimeLimitStopsAfterTheFight(farm):
 
 def test_AStageThatCannotRunStartsNoFight(farm):
     assert farm(5, 24) == []
-    assert "Not enough Trailblaze Power" in GlobalReport.Dump()
+    assert _Combat()["detail"] == Report.NOT_ENOUGH_POWER

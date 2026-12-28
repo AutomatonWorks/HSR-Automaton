@@ -113,7 +113,6 @@ class Lang_en:
         "stage_select.step_quick_farm": "Quick Farm with coupons",
         "stage_select.coupons_unread": "The Quick Farm coupons could not be read.",
         "stage_select.no_save_file": "Ornament Extraction needs a save file and this account has none: the run can't be done.",
-        "stage_select.no_power": "Not enough Trailblaze Power for one attempt: the run can't be done.",
         "stage_select.reserve_unread": "The Reserved Trailblaze Power could not be read: nothing was refilled.",
         "stage_select.abort_title": "Stage Select",
         "stage_select.abort_row": "Couldn't confirm '{name}' on screen after scrolling.",

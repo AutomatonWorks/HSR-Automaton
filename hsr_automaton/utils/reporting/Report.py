@@ -31,6 +31,7 @@ class Report(ReportCore):
     REWARDS_NOT_SHOWN = "its rewards did not show up"
     NO_COUPONS_USED = "no coupons used"
     NO_RUNS_DONE = "no runs done"
+    NOT_ENOUGH_POWER = "nothing spent, not enough Trailblaze Power"
     WITHOUT_SUPPORT = "without a support character"
 
     DAILIES_ENERGY = "Do dailies and Trailblaze Power"
@@ -170,6 +171,12 @@ class Report(ReportCore):
         if self.isSupportMissing:
             parts.append(Report.WITHOUT_SUPPORT)
         self.combatEntry["detail"] = ", ".join(parts)
+
+    # Too little power is no error. Runs that were won before it say enough.
+    def LackPower(self) -> None:
+        self.StartCombat()
+        if self.combatRuns == 0:
+            self.combatEntry["detail"] = Report.NOT_ENOUGH_POWER
 
     # After the runs that were won before it, if there are any
     def SkipCombat(self, problem) -> None:

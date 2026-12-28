@@ -109,7 +109,8 @@ def test_TheLastAttemptStillNeedsPower(game):
     game.power = 29
     _Pick(1)
     assert "start" not in game.steps
-    assert "Not enough Trailblaze Power" in GlobalReport.Dump()
+    assert "not enough Trailblaze Power" in GlobalReport.Dump()
+    assert not GlobalReport.HasError()
     assert Lock.IsUnlocked(Lock.ECHO_OF_WAR)
 
 
