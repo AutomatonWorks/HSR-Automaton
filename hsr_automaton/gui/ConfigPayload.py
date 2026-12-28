@@ -1,5 +1,6 @@
 from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
+from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui import GameConf
 from hsr_automaton.utils.calendar.Bounty import Bounty
@@ -7,6 +8,13 @@ from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 
 # ConfigPayload: the shared config block for show_launch/show_macro.
+
+# The account's keys behind the stage picker's team and support fields
+FIGHT_OPTIONS = {
+    "team_key": TeamSetup.KEY,
+    "support_key": SupportSetup.MODE_KEY,
+    "number_key": SupportSetup.NUMBER_KEY,
+}
 
 # The numbers of the coupon rule, edited in the lock's menu
 LOCK_LIMITS = {
@@ -37,6 +45,7 @@ def ConfigBlock() -> dict:
         "preset_badge": Bounty.Badge(Bounty.MaxMultiplier(activeBounties)),
         "placeholder": placeholder,
         "team_number_key": TeamSetup.KEY,
+        "fight_options": FIGHT_OPTIONS,
         "lock_limits": LOCK_LIMITS,
     }
     return ConfigBlockCore("HSR-Automaton", extras)

@@ -14,6 +14,7 @@ from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.BattleScreen import BattleScreen
 from hsr_automaton.battle.LibBattle import BattleSetting, BattleSettings, LibBattle
 from hsr_automaton.battle.PostBattle import PostBattle
+from hsr_automaton.battle.TeamSlots import TeamSlots
 from hsr_automaton.stage_select import StageSelect as StageSelectModule
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
@@ -208,6 +209,7 @@ def start(clock, monkeypatch):
 
     def Set(isTeamSetup):
         monkeypatch.setattr(Battle, "_WaitForTeamSetup", classmethod(lambda cls: isTeamSetup))
+        monkeypatch.setattr(TeamSlots, "WaitForCount", classmethod(lambda cls: 0))
         return clicks
 
     return Set

@@ -241,11 +241,33 @@ def _RunGroup(At) -> SettingGroup:
     defaultTeam = NumberSetting(
         "DefaultTeam",
         At("default_team.label", "Team"),
-        default=ACCOUNTS.Default("Account", "DefaultTeam"), min=0, max=99,
+        default=ACCOUNTS.Default("Account", "DefaultTeam"), min=0, max=12,
         help=At(
             "default_team.help",
             "Number of the team used for fights, as the game shows it. 0 keeps the team selected in the game.",
         ),
+    )
+    supportCharacter = ChoiceSetting(
+        "SupportCharacter",
+        At("support_character.label", "Support character"),
+        [
+            [0, At("support_character.option_none", "None")],
+            [1, At("support_character.option_replace", "Replace own")],
+            [2, At("support_character.option_number", "Number")],
+        ],
+        default=ACCOUNTS.Default("Account", "SupportCharacter"),
+        help=At(
+            "support_character.help",
+            "Character of another player used for fights. Replace own takes the first one that is also in your team, "
+            "Number the one at that place in the list.",
+        ),
+    )
+    supportNumber = NumberSetting(
+        "SupportNumber",
+        At("support_number.label", "Support number"),
+        default=ACCOUNTS.Default("Account", "SupportNumber"), min=1, max=9,
+        help=At("support_number.help", "Place in the game's support list, counted from the top."),
+        shownWhen=("SupportCharacter", 2), beside="SupportCharacter",
     )
     endScreen = ChoiceSetting(
         "end_screen",
@@ -257,4 +279,4 @@ def _RunGroup(At) -> SettingGroup:
         default=ACCOUNTS.Default("Account", "end_screen"),
         help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
     )
-    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [defaultTeam])
+    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [defaultTeam, supportCharacter, supportNumber])

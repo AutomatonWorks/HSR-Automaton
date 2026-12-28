@@ -10,7 +10,9 @@ from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.BattleScreen import BattleScreen
 from hsr_automaton.battle.LibBattle import BattleSettings
 from hsr_automaton.battle.PostBattle import PostBattle
+from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
+from hsr_automaton.battle.TeamSlots import TeamSlots
 from hsr_automaton.screen.Offset import Offset
 from yorha import Sleep, TickCount
 
@@ -55,15 +57,28 @@ class Battle:
         # the screen fades in
         Sleep(500)
         TeamSetup.Select()
+        emptySlots = TeamSlots.WaitForCount()
+        # a support fills one empty slot at most
+        if (emptySlots <= 1) and (SupportSetup.Mode() != SupportSetup.NONE):
+            SupportSetup.Pick(cls.IsTeamSetup, emptySlots == 0)
+            # also for a full team: the pick may have emptied a slot
+            emptySlots = TeamSlots.WaitForCount()
+        if emptySlots > 0:
+            TeamSlots.StopIncomplete(emptySlots)
         DryRun.End("start a fight that costs Trailblaze Power", cls.START_CHALLENGE_BTN)
         BattleScreen.Press(cls.START_CHALLENGE_BTN)
+
+    # An empty team has no Start Challenge, a wider Quick Lineup stands in its place
+    @classmethod
+    def IsTeamSetup(cls) -> bool:
+        return cls.START_CHALLENGE_TEXT.IsOnScreen() or (TeamSlots.CountEmpty() > 0)
 
     @classmethod
     def _WaitForTeamSetup(cls) -> bool:
         start = TickCount()
         while (TickCount() - start) < cls.TEAM_TIMEOUT_MS:
             if (cls.START_CHALLENGE_BTN.Wait(cls.POLL_MS, BattleScreen.BUTTON_VARIATION)
-                    and cls.START_CHALLENGE_TEXT.IsOnScreen()):
+                    and cls.IsTeamSetup()):
                 return True
             Sleep(cls.POLL_MS)
         return False

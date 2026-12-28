@@ -9,6 +9,7 @@ from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.MacroStack import MacroStack
+from hsr_automaton.battle.TeamSlots import TeamIncomplete
 from hsr_automaton.Constants import GuideTab
 from hsr_automaton.dailies.Achievements import Achievements
 from hsr_automaton.dailies.Assignments import Assignments
@@ -161,7 +162,10 @@ class MacroSuites:
         def Combat():
             StatusOverlay.Step(Locale.Get("step.combat"))
             BuildingTarget.Deselect()
-            fight()
+            try:
+                fight()
+            except TeamIncomplete as incomplete:
+                GlobalReport.SkipCombat(str(incomplete))
 
         with Uninterruptible("Farming and dailies"):
             _RunPart(Combat)

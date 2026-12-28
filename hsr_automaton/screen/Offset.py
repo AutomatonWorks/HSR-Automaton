@@ -81,6 +81,29 @@ class Offset:
         Resolution.FHD: 120,
         Resolution.QHD: 160
     })
+    # From one support character to the next in their list
+    SUPPORT_ROW = OffsetDef({
+        Resolution.FHD: 138,
+        Resolution.QHD: 184
+    })
+    # The height of a row's "..." button. The next three are measured from its middle.
+    SUPPORT_MENU = OffsetDef({
+        Resolution.FHD: 28,
+        Resolution.QHD: 37
+    })
+    SUPPORT_CLICK = OffsetDef({
+        Resolution.FHD: 38,
+        Resolution.QHD: 50
+    })
+    # Up to the swap icon in the corner of the portrait
+    SUPPORT_SWAP_TOP = OffsetDef({
+        Resolution.FHD: 96,
+        Resolution.QHD: 128
+    })
+    SUPPORT_SWAP_SIZE = OffsetDef({
+        Resolution.FHD: 23,
+        Resolution.QHD: 31
+    })
     # The space between two digits of the cost line
     DIGIT_GAP = OffsetDef({
         Resolution.FHD: 4,
@@ -118,6 +141,11 @@ class Offset:
     GUIDE_STAGE_BTN_Y_ECHO = OffsetDef({
         Resolution.FHD: 198,
         Resolution.QHD: 264
+    })
+    # From the middle of an empty slot's plus to the middle of its arms
+    TEAM_PLUS_ARM = OffsetDef({
+        Resolution.FHD: 19,
+        Resolution.QHD: 25
     })
     # The strip around the middle of the "Enter" button that is searched for its label
     GUIDE_ENTER_W = OffsetDef({

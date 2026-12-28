@@ -31,6 +31,7 @@ class Report(ReportCore):
     REWARDS_NOT_SHOWN = "its rewards did not show up"
     NO_COUPONS_USED = "no coupons used"
     NO_RUNS_DONE = "no runs done"
+    WITHOUT_SUPPORT = "without a support character"
 
     DAILIES_ENERGY = "Do dailies and Trailblaze Power"
     DAILIES_ENERGY_PRESET = "Do dailies and Trailblaze Power (saved stage)"
@@ -47,6 +48,12 @@ class Report(ReportCore):
     @staticmethod
     def Coupons(amount) -> str:
         return f"{amount} " + ("coupon" if (amount == 1) else "coupons")
+
+    # team is None when its number could not be read
+    @staticmethod
+    def TeamLacks(team, count) -> str:
+        name = "the team" if (team is None) else f"team {team}"
+        return f"no fight started, {name} lacks {count} " + ("character" if (count == 1) else "characters")
 
     # Report about what type of Combat will be done
     @staticmethod
@@ -160,14 +167,27 @@ class Report(ReportCore):
             parts.append(f"{self.refilledPower} Reserved Trailblaze Power")
         if self.refilledFuel > 0:
             parts.append(f"{self.refilledFuel} Fuel")
+        if self.isSupportMissing:
+            parts.append(Report.WITHOUT_SUPPORT)
         self.combatEntry["detail"] = ", ".join(parts)
+
+    # After the runs that were won before it, if there are any
+    def SkipCombat(self, problem) -> None:
+        self.StartCombat()
+        self.combatEntry["status"] = "failed"
+        self.combatEntry["detail"] = f"{self.combatEntry['detail']}, {problem}" if (self.combatRuns > 0) else problem
 
     # Shown with the run it was for, once that is won
     def AddRefill(self, reserved, fuel) -> None:
         self.refilledPower += reserved
         self.refilledFuel += fuel
 
+    # Shown with the runs once one is won
+    def MissSupport(self) -> None:
+        self.isSupportMissing = True
+
     def _ResetCombat(self) -> None:
+        self.isSupportMissing = False
         self.combatEntry = None
         self.combatRuns = 0
         self.combatAttempts = 0

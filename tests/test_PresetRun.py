@@ -3,6 +3,7 @@
 import pytest
 
 from automaton_commons.remote import Uninterruptible
+from hsr_automaton.battle.TeamSlots import TeamIncomplete
 from hsr_automaton.suites import LauncherSuites as LauncherSuitesModule
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.LauncherSuites import LauncherSuites
@@ -98,6 +99,18 @@ def test_AFightThatStopsIsReportedAndTheTargetComesBack(steps, monkeypatch):
     assert MacroSuites.DoDailiesEnergyPreset()
     assert steps[-9:] == [*BACK, *CLAIMS, "end screen: error", "report"]
     assert [item["name"] for item in Items("error")] == ["unknown screen"]
+
+
+def test_AnIncompleteTeamSkipsTheFightsAndClaimsTheRest(steps, monkeypatch):
+    def Fail(cls, *args):
+        raise TeamIncomplete("no fight started, team 8 lacks 4 characters")
+
+    monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights", classmethod(Fail))
+    assert MacroSuites.DoDailiesEnergyPreset()
+    assert steps[-9:] == [*BACK, *CLAIMS, "end screen: completed", "report"]
+    assert [(item["name"], item["detail"]) for item in Items("failed")] == [
+        (Report.COMBAT, "no fight started, team 8 lacks 4 characters")]
+    assert Items("error") == []
 
 
 def test_TheManagerCannotCloseTheAppBetweenTheFightsAndTheDailies(steps, monkeypatch):

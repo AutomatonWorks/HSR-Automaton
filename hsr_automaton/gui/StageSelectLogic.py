@@ -1,11 +1,14 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus.StageSelectCore import SaveState, StageSelectHooksCore
+from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import ActivateGame
 from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
+from hsr_automaton.battle.SupportSetup import SupportSetup
+from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui.RefillModal import AskRefill
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
@@ -131,6 +134,12 @@ def ShowConfirmMsgBox() -> bool:
     ]
     if gameState.GetQuickFarm():
         rows.append({"label": "Quick Farm", "value": "Enabled"})
+    team = TeamSetup.WantedTeam()
+    if team != 0:
+        rows.append({"label": Locale.Get("battle.team"), "value": str(team)})
+    support = SupportSetup.Describe()
+    if support != "":
+        rows.append({"label": Locale.Get("battle.support"), "value": support})
     details = {
         "image": image,
         "heading": stageDB.GetNameByID(stageTypeID, stageID),
