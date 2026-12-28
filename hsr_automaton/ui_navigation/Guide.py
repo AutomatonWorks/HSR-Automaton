@@ -31,6 +31,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.hotkeys.Key import Key
 from hsr_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep, TickCount
+from yorha.vision.PixelGroup import AllOf
 
 
 class Guide:
@@ -39,6 +40,13 @@ class Guide:
         Resolution.FHD: [1963, 206, Offset.NONE],
         Resolution.QHD: [2631, 275, Offset.NONE],
     })
+    # The page's margin, the same on every tab
+    PAGE = PixelDef("0xE1E1E1", Position.C, AspectRatio.U, "Guide.PAGE", {
+        Resolution.FHD: [2009, 600, Offset.NONE],
+        Resolution.QHD: [2692, 800, Offset.NONE],
+    })
+    # Golden effects in the open world match the icon alone
+    OPENED = AllOf(IPC_ICON, PAGE)
     GUIDE_TAB = PixelDef("0xE1E1E1", Position.C, AspectRatio.U, "Guide.GUIDE_TAB", {
         Resolution.FHD: [727, 214, Offset.NONE],
         Resolution.QHD: [982, 285, Offset.NONE],
@@ -92,11 +100,11 @@ class Guide:
 
     @classmethod
     def Open(cls):
-        OpenByKey(Key.Guide, cls.IPC_ICON, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
+        OpenByKey(Key.Guide, cls.OPENED, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
 
     @classmethod
     def BackToGuide(cls, loops=10, delay=1000):
-        BackToScreen(cls.IPC_ICON, loops, delay, 500, Game.UI.CHARA_ICON, Key.Guide, 10)
+        BackToScreen(cls.OPENED, loops, delay, 500, Game.UI.CHARA_ICON, Key.Guide, 10)
 
     # ======================
     # Tab Navigation
@@ -189,7 +197,7 @@ class Guide:
                         cls.LocateStageButtons(selectedTypeID, selectedStageID)]
 
         Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.VERBOSE)
-        ClickWhile(clickOnStage, cls.IPC_ICON, 300, 10, cls.ENTER_TIMEOUT_MS, retryMs=cls.ENTER_RETRY_MS)
+        ClickWhile(clickOnStage, cls.OPENED, 300, 10, cls.ENTER_TIMEOUT_MS, retryMs=cls.ENTER_RETRY_MS)
 
         Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
 

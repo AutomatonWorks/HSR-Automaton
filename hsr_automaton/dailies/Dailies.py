@@ -148,7 +148,7 @@ class Dailies:
     @classmethod
     def _DoAssignmentsCard(cls, goButton) -> str:
         StatusOverlay.Step(Locale.Get("assignments.step_opening"))
-        ClickWhile(goButton, Guide.IPC_ICON, 300, 10, retryMs=1000)
+        ClickWhile(goButton, Guide.OPENED, 300, 10, retryMs=1000)
         found = Assignments.ClaimOpened()
         if found == Assignments.EMPTY:
             GlobalReport.AddItem("nothing", Report.ASSIGNMENTS, Report.NOTHING_TO_CLAIM)

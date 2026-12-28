@@ -36,7 +36,7 @@ def TestGuideTabs():
 
 def TestGuideStageTypes():
     for index in range(1, 8):
-        OpenByKey(Key.Guide, Guide.IPC_ICON, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
+        OpenByKey(Key.Guide, Guide.OPENED, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
         Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
         Guide.ClickOnStageType(index)
         Sleep(1000)
@@ -60,7 +60,7 @@ def TestGuideScrollAll():
         [StageType.ECHO_OF_WAR,         SurvivalIndexOption.ECHO_OF_WAR]
     ]
 
-    OpenByKey(Key.Guide, Guide.IPC_ICON, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
+    OpenByKey(Key.Guide, Guide.OPENED, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
     Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
 
     for entry in types:

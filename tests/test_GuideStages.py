@@ -74,6 +74,8 @@ def enter(gameScreen, monkeypatch):
     gameScreen(picture)
     x, y = Guide.IPC_ICON.Get().GetCoords()
     picture[y, x, :3] = (0x6E, 0x9F, 0xB3)
+    pageX, pageY = Guide.PAGE.Get().GetCoords()
+    picture[pageY, pageX, :3] = 0xE1
     shown = SimpleNamespace(clicks=[], closesAt=1)
 
     def Click(*target, **_kwargs):
@@ -97,5 +99,5 @@ def test_EnterIsClickedUntilTheGuideIsGone(enter, closesAt):
 
 def test_AnEnterThatNeverWorksSaysThatTheGuideIsStillOpen(enter):
     enter.closesAt = 0
-    with pytest.raises(RuntimeError, match="IPC_ICON still present"):
+    with pytest.raises(RuntimeError, match="Guide.PAGE.* still present"):
         Guide.ClickOnStage(StageType.STAGNANT_SHADOW, 1)

@@ -19,9 +19,9 @@ class Assignments:
         Resolution.FHD: [1652, 928, Offset.NONE],
         Resolution.QHD: [2216, 1237, Offset.NONE],
     })
-    # The text that stands in the button's place at 0 of 30 hours
+    # What stands in the button's place at 0 of 30 hours: the text, at 1080 the hourglass above it
     NO_REWARDS = PixelDef("0x83796C", Position.C, AspectRatio.U, "Assignment.NO_REWARDS", {
-        Resolution.FHD: [1652, 928, Offset.NONE],
+        Resolution.FHD: [1815, 744, Offset.NONE, "0x999082"],
         Resolution.QHD: [2216, 1237, Offset.NONE],
     })
 

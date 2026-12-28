@@ -21,8 +21,8 @@ from hsr_automaton.utils.reporting.Report import GlobalReport
 class Game(GameCore):
     REPORT = GlobalReport
 
-    REWARDS_SCREEN = PixelDef("0xCBB584", Position.R, AspectRatio.U, "Game.REWARDS_SCREEN", {
-        Resolution.FHD: [1270, 106, Offset.NONE],
+    REWARDS_SCREEN = PixelDef("0xCBB584", Position.C, AspectRatio.U, "Game.REWARDS_SCREEN", {
+        Resolution.FHD: [1280, 106, Offset.NONE],
         Resolution.QHD: [1720, 141, Offset.NONE]
     })
 

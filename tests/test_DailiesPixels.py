@@ -46,10 +46,11 @@ def test_EveryPixelIsOnTheScreen(window, size):
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_TheGuideKeepsItsDistanceToTheCenter(window, size):
-    # its window is centered and grows with the height, 16:10 counting as the 16:9 one of the same width
+def test_CenteredScreensKeepTheirDistanceToTheCenter(window, size):
+    # they are centered and grow with the height, 16:10 counting as the 16:9 one of the same width
     scale = {1200: 1080, 1600: 1440}.get(size[1], size[1]) / 1440
-    for pixel in (Guide.IPC_ICON, Guide.GUIDE_TAB, Guide.SI_OPTION, Dailies.COMPLETED):
+    for pixel in (Guide.IPC_ICON, Guide.PAGE, Guide.GUIDE_TAB, Guide.SI_OPTION, Dailies.COMPLETED,
+                  BattlePass.REWARDS_EX, BattlePass.MISSIONS_EX, Game.REWARDS_SCREEN):
         window((3440, 1440))
         wanted = (_Corners(pixel)[0][0] - 1720) * scale
         window(size)

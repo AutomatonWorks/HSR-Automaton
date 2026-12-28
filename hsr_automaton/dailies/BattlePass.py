@@ -47,12 +47,12 @@ class BattlePass:
     })
 
     # Exclamation Mark
-    REWARDS_EX = PixelDef("", Position.R, AspectRatio.U, "BattlePass.REWARDS_EX", {
-        Resolution.FHD: [1198, 41, Offset.NONE],
+    REWARDS_EX = PixelDef("", Position.C, AspectRatio.U, "BattlePass.REWARDS_EX", {
+        Resolution.FHD: [1208, 41, Offset.NONE],
         Resolution.QHD: [1624, 54, Offset.NONE],
     })
-    MISSIONS_EX = PixelDef("", Position.R, AspectRatio.U, "BattlePass.MISSIONS_EX", {
-        Resolution.FHD: [1294, 41, Offset.NONE],
+    MISSIONS_EX = PixelDef("", Position.C, AspectRatio.U, "BattlePass.MISSIONS_EX", {
+        Resolution.FHD: [1304, 41, Offset.NONE],
         Resolution.QHD: [1752, 54, Offset.NONE],
     })
 

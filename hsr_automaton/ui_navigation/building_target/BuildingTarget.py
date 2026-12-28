@@ -102,7 +102,7 @@ class BuildingTarget:
             raise RuntimeError(f"Building Target: expected {saved.names} but the game asks to set {names}.")
         Click(cls.CANCEL.Require().GetCoords())
 
-        if not IsInScreen(Guide.IPC_ICON, UI_TIMEOUT_MS):
+        if not IsInScreen(Guide.OPENED, UI_TIMEOUT_MS):
             raise RuntimeError("The guide did not come back after setting the Building Target.")
         Sleep(SETTLE_MS)
         if not cls.IsSelected():
