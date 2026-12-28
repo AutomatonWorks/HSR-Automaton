@@ -111,7 +111,7 @@ def play(stageDB, monkeypatch):
         monkeypatch.setattr(Battle, "WaitForResult", classmethod(lambda cls: None))
         monkeypatch.setattr(PostBattle, "Exit", classmethod(Exit))
         monkeypatch.setattr(PostBattle, "OneMoreTime", classmethod(Again))
-        game.Prepare = lambda wanted: StageSelect.PrepareRun(typeID, wanted)
+        game.Prepare = lambda wanted: StageSelect.PrepareRun(typeID, 6, wanted)
         game.Fight = lambda perRun, wanted: StageSelect.RunFights(typeID, perRun, wanted)
         return game
 
@@ -197,6 +197,13 @@ def test_EveryRunTakesItsOwnPartOfTheRefill(play):
     assert (game.budget.reserved, game.budget.fuel) == (0, 0)
     combat = next(entry for entry in GlobalReport.message if entry["name"] == Report.COMBAT)
     assert combat["detail"] == "2 runs, 12 attempts, 19 Reserved Trailblaze Power, 7 Fuel"
+
+
+def test_OnlyTheRunThatNeedsItTakesTheRefill(play):
+    game = play(240, 40, RefillBudget(40, 1))
+    game.Fight(6, 8)
+    assert game.steps == [(4, 240, 0, 0), (4, 80, 40, 1)]
+    assert not game.isOn
 
 
 def test_TheRunsEndWhenTheBudgetDoes(play):

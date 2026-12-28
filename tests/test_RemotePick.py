@@ -153,6 +153,7 @@ def test_ARunByHandFightsItsPickWithoutAnyDialog(dialogs, macroRun, monkeypatch)
     State.GetInstance().SetStageID(3)
     State.GetInstance().SetAttempts(25)
     State.GetInstance().SetRuns([240, 10])
+    State.GetInstance().SetMaxAttempts(24)
     MacroSuites.DoDailiesEnergy()
     assert dialogs == []
     assert ("fights", 24, 25) in macroRun

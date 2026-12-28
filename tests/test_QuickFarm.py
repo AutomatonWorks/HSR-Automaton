@@ -368,6 +368,7 @@ def run(stageDB, monkeypatch):
     gameState.SetStageID(3)
     gameState.SetAttempts(25)
     gameState.SetRuns([240, 10])
+    gameState.SetMaxAttempts(24)
 
     def Coupons(farmed, isDone):
         monkeypatch.setattr(StageSelect, "RunQuickFarm", classmethod(lambda cls, *args: (farmed, isDone)))

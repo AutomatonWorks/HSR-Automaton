@@ -43,7 +43,8 @@ class StageDatabase(StageDatabaseCore):
     # =========================
 
     MaxAttemptsCap = 24
-    RunSplit = "fill"
+    # Equal runs go on with One More Time, a smaller one goes through the stage screen and the team setup
+    RunSplit = "even"
     PreviewRoundsUp = True
     EnergyFacts = ["units", "runs"]
     EnergyStepper = True
@@ -53,6 +54,10 @@ class StageDatabase(StageDatabaseCore):
         cap = IniValidator.ValidateNumberOption(AccountSettings.Read("max_attempts_per_run", self.MaxAttemptsCap),
                                                 self.MaxAttemptsCap, 1)
         return min(self.GetMaxAttemptsByType(typeID), cap) if cap else self.GetMaxAttemptsByType(typeID)
+
+    # The size of the first run, split like SplitEnergy
+    def FirstRunAttempts(self, attempts, attemptsPerRun) -> int:
+        return self._EvenSplit(attempts, list(range(attemptsPerRun, 0, -1)))[0]
 
     # Echo of War tops out at the attempts left this week.
     def GetEnergyRange(self, typeID) -> list[int]:

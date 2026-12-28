@@ -59,9 +59,7 @@ class StageSelect(StageRefill):
 
         if not cls.SelectStage(selectedTypeID, selectedStageID):
             return
-        # the first run is a full one unless it is the only one
-        attemptsPerRun = firstRunPower // StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
-        cls.RunFights(selectedTypeID, attemptsPerRun, selectedAttempts - farmed)
+        cls.RunFights(selectedTypeID, gameState.GetMaxAttempts(), selectedAttempts - farmed)
 
     # The saved stage: as many attempts as the power covers
     @classmethod
@@ -83,12 +81,13 @@ class StageSelect(StageRefill):
             return
         cls.RunFights(selectedTypeID, stageDB.UnitsPerRun(selectedTypeID, selectedStageID))
 
-    # Fights from the stage screen until the wanted attempts are done, None means all the power covers
+    # Fights from the stage screen until the wanted attempts are done, None means all the power covers.
+    # attemptsPerRun is the most one run may take.
     @classmethod
     def RunFights(cls, selectedTypeID, attemptsPerRun, wantedAttempts=None) -> None:
         attemptsDone = 0
         isRefillPlanned = not State.GetInstance().GetRefillBudget().IsEmpty()
-        attempts = cls.PrepareRun(selectedTypeID, cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone))
+        attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, wantedAttempts)
         if attempts == 0:
             return
         GlobalReport.StartCombat()
@@ -101,15 +100,15 @@ class StageSelect(StageRefill):
                 GlobalReport.AddCombatRun(attempts)
                 if selectedTypeID == StageType.ECHO_OF_WAR:
                     EchoAttempts.AddUsed(attempts)
-                nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, wantedAttempts,
-                                                                       attemptsDone)
+                attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
+                nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, attemptsLeft, attempts)
                 # only the stage screen shows what a refill takes and what is left of the week
                 isStageScreenNeeded = isRefillNeeded or (selectedTypeID == StageType.ECHO_OF_WAR)
                 if (nextAttempts > 0) and (nextAttempts == attempts) and (not isStageScreenNeeded):
                     PostBattle.OneMoreTime()
                     continue
                 PostBattle.Exit()
-                attempts = cls.PrepareRun(selectedTypeID, nextAttempts) if (nextAttempts > 0) else 0
+                attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, nextAttempts) if (nextAttempts > 0) else 0
                 if attempts == 0:
                     if isRefillPlanned:
                         cls._LeaveQuickRefillOff(selectedTypeID)
@@ -132,30 +131,32 @@ class StageSelect(StageRefill):
             cls.RequireStageScreen(selectedTypeID)
         cls.DisableQuickRefill(hasSlider)
 
-    @staticmethod
-    def _NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone) -> int:
-        return attemptsPerRun if (wantedAttempts is None) else min(attemptsPerRun, wantedAttempts - attemptsDone)
-
-    # On the result screen, which shows the power that is left. 0 ends the farming. Also whether that needs a refill.
+    # On the result screen, which shows the power that is left: the size of the next run, 0 ends the farming, and
+    # whether it needs a refill. attemptsLeft None means all the power covers.
     @classmethod
-    def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attemptsDone) -> tuple[int, bool]:
-        nextAttempts = cls._NextAttempts(attemptsPerRun, wantedAttempts, attemptsDone)
+    def _AttemptsAfterFight(cls, selectedTypeID, attemptsPerRun, attemptsLeft, lastAttempts) -> tuple[int, bool]:
         if selectedTypeID == StageType.ECHO_OF_WAR:
-            nextAttempts = min(nextAttempts, EchoAttempts.Left())
-        if nextAttempts == 0:
+            attemptsLeft = min(attemptsLeft, EchoAttempts.Left())
+        if attemptsLeft == 0:
             return 0, False
         if IsHeld():
-            Logger.Log(f"--- Run time limit reached: stopping after {attemptsDone} attempts", LogLevel.WARN)
+            Logger.Log(f"--- Run time limit reached: stopping after a run of {lastAttempts} attempts", LogLevel.WARN)
             return 0, False
-        affordable = cls.AffordableAttempts(selectedTypeID)
+        affordable = covered = cls.AffordableAttempts(selectedTypeID)
         budget = State.GetInstance().GetRefillBudget()
-        if (affordable < nextAttempts) and (not budget.IsEmpty()):
-            refilled = min(nextAttempts, cls.AffordableAttempts(selectedTypeID, budget.Power()))
-            if refilled > affordable:
-                return refilled, True
-        if (affordable < nextAttempts) and (wantedAttempts is not None):
-            Logger.Log(f"Only {affordable} of {nextAttempts} attempts are covered by the current power.", LogLevel.WARN)
-        return min(nextAttempts, affordable), False
+        if (attemptsLeft is not None) and (covered < attemptsLeft):
+            if not budget.IsEmpty():
+                covered = cls.AffordableAttempts(selectedTypeID, budget.Power())
+            if covered < attemptsLeft:
+                Logger.Log(f"Only {covered} of {attemptsLeft} attempts are covered by the current power.", LogLevel.WARN)
+        attempts = covered if (attemptsLeft is None) else min(attemptsLeft, covered)
+        if attempts == 0:
+            return 0, False
+        # the same size again as long as it fits: that is One More Time
+        nextAttempts = lastAttempts
+        if attempts < lastAttempts:
+            nextAttempts = StageDatabase.GetInstance().FirstRunAttempts(attempts, attemptsPerRun)
+        return nextAttempts, (nextAttempts > affordable)
 
     # Farms the stage with coupons where the game allows it. choice is the picker's toggle, None lets the lock decide.
     # Returns the attempts farmed and whether nothing is left to fight.
@@ -173,10 +174,11 @@ class StageSelect(StageRefill):
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
         return farmed, isDone
 
-    # Sets the attempts of the opened stage, fewer than wanted when the power does not cover them.
-    # Returns the attempts set, 0 when the stage cannot be run: the reason is in the report then.
+    # Sets the first run of the wanted attempts on the opened stage, of fewer when the power does not cover them.
+    # None means all the power covers. Returns the attempts set, 0 when the stage cannot be run: the reason is in
+    # the report then.
     @classmethod
-    def PrepareRun(cls, selectedTypeID, wantedAttempts) -> int:
+    def PrepareRun(cls, selectedTypeID, attemptsPerRun, wantedAttempts) -> int:
         StatusOverlay.Step(Locale.Get("stage_select.step_attempts"))
         hasSlider = True
         if selectedTypeID == StageType.ECHO_OF_WAR:
@@ -192,24 +194,26 @@ class StageSelect(StageRefill):
             return cls._CannotRun("stage_select.no_save_file")
 
         affordable = cls.AffordableAttempts(selectedTypeID)
-        refilledAttempts = cls.RefillAttempts(selectedTypeID, wantedAttempts, affordable)
-        if refilledAttempts > affordable:
+        if wantedAttempts is None:
+            wantedAttempts = affordable
+        covered = min(wantedAttempts, cls.RefillAttempts(selectedTypeID, wantedAttempts, affordable))
+        attempts = StageDatabase.GetInstance().FirstRunAttempts(covered, attemptsPerRun) if (covered > 0) else 0
+        if attempts > affordable:
             try:
                 cls.EnableQuickRefill(selectedTypeID, hasSlider)
                 if hasSlider:
-                    cls.SelectAttempts(selectedTypeID, refilledAttempts)
-                cls.TakeRefill(selectedTypeID, refilledAttempts, hasSlider)
+                    cls.SelectAttempts(selectedTypeID, attempts)
+                cls.TakeRefill(selectedTypeID, attempts, hasSlider)
             except Exception:
                 cls.DisableQuickRefill(hasSlider)
                 raise
-            return refilledAttempts
+            return attempts
 
         cls.DisableQuickRefill(hasSlider)
-        if affordable == 0:
+        if attempts == 0:
             return cls._CannotRun("stage_select.no_power")
-        if affordable < wantedAttempts:
-            Logger.Log(f"Only {affordable} of {wantedAttempts} attempts are covered by the current power.", LogLevel.WARN)
-        attempts = min(wantedAttempts, affordable)
+        if covered < wantedAttempts:
+            Logger.Log(f"Only {covered} of {wantedAttempts} attempts are covered by the current power.", LogLevel.WARN)
         if hasSlider:
             cls.SelectAttempts(selectedTypeID, attempts)
         return attempts

@@ -50,7 +50,17 @@ def test_PowerBelowOneAttemptRoundsUpAndTheRestDown(stageDB):
     assert stageDB.RoundEnergy(119, StageType.ORNAMENT_EXTRACTION) == 80
 
 
-def test_RunsFillToTheMostAttemptsAndKeepTheRestForTheLast(stageDB):
+@pytest.mark.parametrize(("attempts", "runs"), [
+    (10, [10]), (20, [20]), (24, [24]), (30, [15, 15]), (48, [24, 24]), (60, [20, 20, 20]),
+    # one size would cost another run
+    (25, [24, 1]), (31, [24, 7]), (50, [24, 24, 2]),
+])
+def test_RunsAreOneSizeWhenThatCostsNoExtraRun(stageDB, attempts, runs):
+    assert stageDB.SplitEnergy(attempts * 10, StageType.CALYX_GOLD) == [size * 10 for size in runs]
+    assert stageDB.FirstRunAttempts(attempts, 24) == runs[0]
+
+
+def test_ARestThatDoesNotDivideStaysForTheLastRun(stageDB):
     assert stageDB.SplitEnergy(250, StageType.CALYX_GOLD) == [240, 10]
     # a 7th Ornament attempt needs a second run
     assert stageDB.SplitEnergy(280, StageType.ORNAMENT_EXTRACTION) == [240, 40]
@@ -61,7 +71,7 @@ def test_TheAccountCapLowersEveryTypeButNeverRaisesOne(stageDB):
     _SetAccount(max_attempts_per_run=5)
     assert stageDB.UnitsPerRun(StageType.CALYX_GOLD) == 5
     assert stageDB.UnitsPerRun(StageType.ECHO_OF_WAR) == 3
-    assert stageDB.SplitEnergy(120, StageType.CALYX_GOLD) == [50, 50, 20]
+    assert stageDB.SplitEnergy(120, StageType.CALYX_GOLD) == [40, 40, 40]
 
 
 def test_EchoOfWarTopsOutAtItsWeeklyAttemptsAndClosesWithItsLock(stageDB, monkeypatch):

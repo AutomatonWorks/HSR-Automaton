@@ -18,6 +18,7 @@ from hsr_automaton.battle.TeamSlots import TeamSlots
 from hsr_automaton.stage_select import StageSelect as StageSelectModule
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.State import State
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
 SIZES = [(3440, 1440), (2560, 1440), (2560, 1080), (1920, 1080)]
@@ -327,10 +328,9 @@ class _Stage:
         self.power = power
         self.steps = []
 
-    def Prepare(self, wanted):
-        self.steps.append(("set", wanted))
-        self.count = wanted
-        return wanted
+    def Select(self, count):
+        self.steps.append(("set", count))
+        self.count = count
 
     def Win(self):
         self.power -= self.count * 10
@@ -342,7 +342,10 @@ def farm(stageDB, monkeypatch):
 
     def Run(power, perRun, wanted=None, isHeld=False):
         stage = _Stage(power)
-        monkeypatch.setattr(StageSelect, "PrepareRun", classmethod(lambda cls, typeID, count: stage.Prepare(count)))
+        monkeypatch.setattr(State, "_instance", None)
+        monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(lambda cls, typeID: None))
+        monkeypatch.setattr(StageSelect, "DisableQuickRefill", classmethod(lambda cls, hasSlider: None))
+        monkeypatch.setattr(StageSelect, "SelectAttempts", classmethod(lambda cls, typeID, count: stage.Select(count)))
         monkeypatch.setattr(StageSelect, "AffordableAttempts", classmethod(lambda cls, typeID, refill=0: (stage.power + refill) // 10))
         monkeypatch.setattr(StageSelectModule, "IsHeld", lambda: isHeld)
         monkeypatch.setattr(Battle, "Start", classmethod(lambda cls: stage.steps.append("start")))
@@ -371,23 +374,27 @@ def test_ASmallerLastRunGoesThroughTheStageScreen(farm):
 
 
 def test_AnEqualRunIsStartedFromTheResult(farm):
-    assert farm(250, 10, 25) == [("set", 10), "start", "again", "exit", ("set", 5), "start", "exit"]
+    assert farm(300, 24, 30) == [("set", 15), "start", "again", "exit"]
+    assert _Combat()["detail"] == "2 runs, 30 attempts"
+    assert farm(500, 24, 50) == [("set", 24), "start", "again", "exit", ("set", 2), "start", "exit"]
 
 
 def test_TheSavedStageIsFoughtUntilThePowerIsGone(farm):
-    assert farm(300, 24) == [("set", 24), "start", "exit", ("set", 6), "start", "exit"]
+    assert farm(300, 24) == [("set", 15), "start", "again", "exit"]
+    assert farm(310, 24) == [("set", 24), "start", "exit", ("set", 7), "start", "exit"]
     assert farm(245, 24) == [("set", 24), "start", "exit"]
 
 
 def test_LessPowerThanPlannedEndsTheRuns(farm):
     assert farm(240, 24, 48) == [("set", 24), "start", "exit"]
+    # split by what the power covers, not by what was picked: 15 and 5 would be two runs
+    assert farm(200, 24, 30) == [("set", 20), "start", "exit"]
 
 
 def test_TheManagersTimeLimitStopsAfterTheFight(farm):
-    assert farm(300, 24, isHeld=True) == [("set", 24), "start", "exit"]
+    assert farm(300, 24, isHeld=True) == [("set", 15), "start", "exit"]
 
 
-def test_AStageThatCannotRunStartsNoFight(farm, monkeypatch):
-    monkeypatch.setattr(_Stage, "Prepare", lambda self, wanted: 0)
+def test_AStageThatCannotRunStartsNoFight(farm):
     assert farm(5, 24) == []
-    assert GlobalReport.message == []
+    assert "Not enough Trailblaze Power" in GlobalReport.Dump()

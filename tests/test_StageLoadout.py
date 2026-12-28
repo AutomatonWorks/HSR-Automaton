@@ -103,7 +103,7 @@ def test_OnlyWhatThePowerCoversIsSet(openStage, typeID, power, immersifiers, wan
     stage = openStage(typeID)
     stage.power = power
     stage.immersifiers = immersifiers
-    assert StageSelect.PrepareRun(typeID, wanted)
+    assert StageSelect.PrepareRun(typeID, 24, wanted)
     assert stage.count == expected
     assert not stage.refillOn
 
@@ -111,7 +111,7 @@ def test_OnlyWhatThePowerCoversIsSet(openStage, typeID, power, immersifiers, wan
 def test_WithoutPowerForOneAttemptTheStageCannotRun(openStage):
     stage = openStage(StageType.CAVERN_OF_CORROSION)
     stage.power = 39
-    assert not StageSelect.PrepareRun(StageType.CAVERN_OF_CORROSION, 1)
+    assert not StageSelect.PrepareRun(StageType.CAVERN_OF_CORROSION, 6, 1)
     assert "Not enough Trailblaze Power" in GlobalReport.Dump()
     assert stage.clicks == []
 
@@ -119,12 +119,12 @@ def test_WithoutPowerForOneAttemptTheStageCannotRun(openStage):
 def test_AnUnreadPowerStopsTheRun(openStage):
     openStage(StageType.CALYX_GOLD).power = None
     with pytest.raises(RuntimeError, match="could not be read"):
-        StageSelect.PrepareRun(StageType.CALYX_GOLD, 1)
+        StageSelect.PrepareRun(StageType.CALYX_GOLD, 24, 1)
 
 
 def test_OrnamentExtractionNeedsASaveFile(openStage):
     stage = openStage(StageType.ORNAMENT_EXTRACTION)
     stage.saveFile = False
-    assert not StageSelect.PrepareRun(StageType.ORNAMENT_EXTRACTION, 2)
+    assert not StageSelect.PrepareRun(StageType.ORNAMENT_EXTRACTION, 6, 2)
     assert "needs a save file" in GlobalReport.Dump()
     assert stage.clicks == []

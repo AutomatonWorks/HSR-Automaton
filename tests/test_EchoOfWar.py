@@ -70,6 +70,7 @@ def _Pick(attempts, perRun=3):
     gameState.SetStageID(10)
     gameState.SetAttempts(attempts)
     gameState.SetRuns([30 * min(attempts, perRun)])
+    gameState.SetMaxAttempts(perRun)
     StageSelect.Orchestrator()
 
 
