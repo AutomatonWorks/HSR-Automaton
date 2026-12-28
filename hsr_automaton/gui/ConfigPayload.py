@@ -1,5 +1,6 @@
 from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
+from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui import GameConf
 from hsr_automaton.utils.calendar.Bounty import Bounty
 
@@ -23,6 +24,7 @@ def ConfigBlock() -> dict:
         "badges": Bounty.BadgesJson(activeBounties),
         "preset_badge": Bounty.Badge(Bounty.MaxMultiplier(activeBounties)),
         "placeholder": placeholder,
+        "team_number_key": TeamSetup.KEY,
     }
     return ConfigBlockCore("HSR-Automaton", extras)
 

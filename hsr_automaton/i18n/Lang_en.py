@@ -143,6 +143,10 @@ class Lang_en:
         "gui.launch.preset_not_set": "not set",
         "gui.launch.skip_picker": "Skip picker",
 
+        "gui.default_team.label": "Team",
+        "gui.default_team.from_game": "Selected in the game",
+        "gui.default_team.number": "Team {number}",
+
         "gui.macro.title": "HSR Automaton | Macro menu",
         "gui.macro.heading": "Macro menu",
         "gui.macro.account_switcher": "Account switcher",
