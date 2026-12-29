@@ -17,6 +17,8 @@ def test_AccountFieldsAreLoginServerAndRunOptions(qapp, tmp_path):
         "Account0.DefaultTeam",
         "Account0.SupportCharacter",
         "Account0.SupportNumber",
+        "Account0.NoticesInDailies",
+        "Account0.AchievementsInDailies",
         "Account0.PresetModeSkipSelect",
     ]
     assert editor._controls["Account0.Server"].currentData() == "europe"

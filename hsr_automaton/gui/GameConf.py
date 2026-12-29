@@ -185,6 +185,8 @@ def AccountSchema(
     return [
         _AccountGroup(At),
         _RunGroup(At),
+        _TeamGroup(At),
+        _DailiesGroup(At),
         Group(At("group.auto_farm", "Preset stage"), [BoolSetting(
             PRESET_SKIP_KEY,
             At("preset_skip.label", "Skip stage picker"),
@@ -238,6 +240,20 @@ def _RunGroup(At) -> SettingGroup:
             "Max amount of attempts used per run. Stage types with a lower limit keep theirs.",
         ),
     )
+    endScreen = ChoiceSetting(
+        "end_screen",
+        At("end_screen.label", "End screen"),
+        [
+            [0, At("end_screen.option_bag", "Bag")],
+            [1, At("end_screen.option_events", "Events")],
+        ],
+        default=ACCOUNTS.Default("Account", "end_screen"),
+        help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
+    )
+    return Group(At("group.run", "Run options"), [maxAttempts, endScreen])
+
+
+def _TeamGroup(At) -> SettingGroup:
     defaultTeam = NumberSetting(
         "DefaultTeam",
         At("default_team.label", "Team"),
@@ -269,14 +285,20 @@ def _RunGroup(At) -> SettingGroup:
         help=At("support_number.help", "Place in the game's support list, counted from the top."),
         shownWhen=("SupportCharacter", 2), beside="SupportCharacter",
     )
-    endScreen = ChoiceSetting(
-        "end_screen",
-        At("end_screen.label", "End screen"),
-        [
-            [0, At("end_screen.option_bag", "Bag")],
-            [1, At("end_screen.option_events", "Events")],
-        ],
-        default=ACCOUNTS.Default("Account", "end_screen"),
-        help=At("end_screen.help", "After a big Macro Combination, you will end in the selected screen."),
+    return Group(At("group.team", "Team and support"), [defaultTeam, supportCharacter, supportNumber])
+
+
+def _DailiesGroup(At) -> SettingGroup:
+    notices = BoolSetting(
+        "NoticesInDailies",
+        At("notices_in_dailies.label", "Notices in dailies"),
+        default=ACCOUNTS.Default("Account", "NoticesInDailies"),
+        help=At("notices_in_dailies.help", "Notices as part of the dailies."),
     )
-    return Group(At("group.run", "Run options"), [maxAttempts, endScreen], [defaultTeam, supportCharacter, supportNumber])
+    achievements = BoolSetting(
+        "AchievementsInDailies",
+        At("achievements_in_dailies.label", "Achievements in dailies"),
+        default=ACCOUNTS.Default("Account", "AchievementsInDailies"),
+        help=At("achievements_in_dailies.help", "Achievements as part of the dailies."),
+    )
+    return Group(At("group.dailies", "Dailies"), [notices, achievements])

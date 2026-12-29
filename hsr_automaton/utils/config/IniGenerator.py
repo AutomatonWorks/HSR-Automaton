@@ -95,6 +95,7 @@ CONF = IniFile(
             r"""
                 ### Combo macros ###
                 DoDailies = "Battle Pass + Assignments + Mail + Support rewards + Achievements + Notices + Dailies".
+                Achievements and Notices only run when the account has them switched on.
                 DoDailiesEnergy = "Combat + DoDailies, with the Battle Pass last" via a GUI selection.
                 DoDailiesEnergyPreset = "Combat + DoDailies, with the Battle Pass last" on the saved stage, without the picker.""",
             Key("DoDailiesHK", "F7"),
@@ -202,6 +203,8 @@ ACCOUNTS = IniFile(
             Key("CouponWeekStart", 900),
             Key("CouponReserve", 700),
             Key("end_screen", 0),
+            Key("NoticesInDailies", 0),
+            Key("AchievementsInDailies", 0),
             Key("PresetModeSkipSelect", 0),
             Key("PresetModeStageTypeID", 0),
             Key("PresetModeStageID", 0),

@@ -2,6 +2,7 @@
 
 import pytest
 
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from hsr_automaton.dailies import Achievements as AchievementsModule
 from hsr_automaton.dailies import Assignments as AssignmentsModule
 from hsr_automaton.dailies import Mail as MailModule
@@ -10,6 +11,7 @@ from hsr_automaton.dailies import SupportCharacter as SupportCharacterModule
 from hsr_automaton.dailies.BattlePass import BattlePass
 from hsr_automaton.dailies.Dailies import Dailies
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
+from hsr_automaton.suites.DailiesSteps import DailiesSteps
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.ui_navigation import Game as GameModule
 from hsr_automaton.ui_navigation.Game import Game
@@ -109,6 +111,9 @@ class _Phone:
 def phone(host, monkeypatch):
     fake = _Phone()
     GlobalReport.Clear()
+    # the visit with every part; they are off by default
+    for key in (DailiesSteps.NOTICES_KEY, DailiesSteps.ACHIEVEMENTS_KEY):
+        AccountSettings.Write(1, key)
     monkeypatch.setattr("automaton_commons.types.PixelDef.PixelDef.Wait",
                         lambda pixel, *args, **kwargs: fake.Wait(pixel, *args, **kwargs))
     monkeypatch.setattr("automaton_commons.LibCommon.SendKey", fake.Esc)
