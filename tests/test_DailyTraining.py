@@ -44,6 +44,9 @@ class _Page:
 @pytest.fixture
 def page(gameScreen, monkeypatch):
     fake = _Page(gameScreen)
+    # A painted page never changes between polls.
+    isInScreen = DailiesModule.IsInScreen
+    monkeypatch.setattr(DailiesModule, "IsInScreen", lambda pixels, delay, variation=0: isInScreen(pixels, 1, variation))
     GlobalReport.Clear()
     monkeypatch.setattr(DailiesModule, "Click", fake.Click)
     monkeypatch.setattr(DailiesModule, "MouseMove", lambda *_: None)
@@ -157,8 +160,8 @@ def test_ABuildTargetThatDoesNotOpenEndsInTheGame(page, visit, monkeypatch):
     assert "no option" in [item["name"] for item in GlobalReport.message]
 
 
-@pytest.mark.parametrize("found", [Assignments.CLAIMED, Assignments.EMPTY, Assignments.NOT_SEEN])
-@pytest.mark.parametrize("onPage", [True, False])
+@pytest.mark.parametrize(("onPage", "found"), [
+    (True, Assignments.CLAIMED), (True, Assignments.EMPTY), (True, Assignments.NOT_SEEN), (False, None)])
 def test_AnOpenCardIsAlwaysCheckedAndReportedOnce(page, card, monkeypatch, onPage, found):
     steps = []
     card(0 if onPage else None)
@@ -176,8 +179,8 @@ def test_AnOpenCardIsAlwaysCheckedAndReportedOnce(page, card, monkeypatch, onPag
     assert reported == (["nothing"] if (onPage and (found == Assignments.EMPTY)) else [])
 
 
-@pytest.mark.parametrize("found", [Assignments.EMPTY, Assignments.NOT_SEEN])
-@pytest.mark.parametrize("onPage", [True, False])
+@pytest.mark.parametrize(("onPage", "found"), [
+    (True, Assignments.EMPTY), (True, Assignments.NOT_SEEN), (False, None)])
 @pytest.mark.parametrize("dailies", ["open", "done before", "done by the 500 reward"])
 def test_ACardWithoutRewardsLocksOnceTheDailiesAreDone(page, card, monkeypatch, onPage, dailies, found):
     card(0 if onPage else None)

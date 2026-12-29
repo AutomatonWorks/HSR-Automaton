@@ -36,7 +36,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-addopts = "--import-mode=importlib -n auto"
+addopts = "--import-mode=importlib -n auto --dist=worksteal"
 
 [tool.ruff]
 line-length = 120

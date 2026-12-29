@@ -28,6 +28,8 @@ def stageList(stageDB, gameScreen, monkeypatch):
         shown.nudges += 1
         shown.onNudge()
 
+    # The fake returns the same text at every scale.
+    monkeypatch.setattr(GuideModule, "DEFAULT_SCALES", GuideModule.DEFAULT_SCALES[:1])
     monkeypatch.setattr(GuideModule.OCR, "FromRect", Read)
     monkeypatch.setattr(GuideModule, "Sleep", lambda ms: None)
     monkeypatch.setattr(Guide, "ScrollDown", classmethod(Nudge))

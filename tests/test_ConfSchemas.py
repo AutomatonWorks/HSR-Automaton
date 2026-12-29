@@ -85,14 +85,9 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
 
 
 # ---- keybinds schema structure ----
-def test_KeybindsTabs(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
-    labels = [label for label, _ in editor._pages]
-    assert labels == ["Macros", "Automaton controls", "Game", "QoL buttons"]
-
-
 def test_KeybindsOfferHsrMacrosAndTheAccountSwitcher(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
+    assert [label for label, _ in editor._pages] == ["Macros", "Automaton controls", "Game", "QoL buttons"]
     for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "NoticesHK", "AssignmentHK", "SupportCharacterHK",
                 "AchievementsHK", "DivergentUniverseHK",
                 "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK",
