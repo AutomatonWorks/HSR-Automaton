@@ -20,6 +20,7 @@ from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
 class LauncherSuites(LauncherCore):
     XXMI_COUNTS_AS_RUNNING = True
+    LAUNCH_QUIET_MS = 15000
 
     @classmethod
     def InGameScreen(cls):

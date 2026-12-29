@@ -34,6 +34,8 @@ class LoginManager(LoginCore):
     FOCUS_VARIATION = 40
     LOGOUT_MS = 40000
     LOGOUT_STEP_MS = 10000
+    # the title screen takes at least 12 s to load after leaving the world
+    LEAVE_QUIET_MS = 10000
 
     # Title screens, told apart by the height of the Exit icon: "Start Game" has one icon less than "Click to Start".
     # Two points of it, the stem and the bottom of the ring: other menus have white text there.
@@ -363,6 +365,7 @@ class LoginManager(LoginCore):
         Game.OpenPhone()
         ClickUntil(cls.POWER_BUTTON, cls.RETURN_DIALOG, 1000, 0, UI_TIMEOUT_MS)
         ClickWhile(cls.RETURN_CONFIRM, cls.RETURN_DIALOG, timeout=UI_TIMEOUT_MS, retryMs=1000)
+        Sleep(cls.LEAVE_QUIET_MS)
         cls._LoginScreens().WaitError(LOAD_TIMEOUT_MS)
 
     # Which dialogs come, and in which order, depends on how the account was logged in: answer whichever shows until

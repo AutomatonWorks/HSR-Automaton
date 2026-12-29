@@ -102,8 +102,9 @@ def test_TheDialogThatClosesTheGameIsNeverClicked(gameScreen, monkeypatch):
 def test_LeavingTheWorldGoesThroughThePhone(play, monkeypatch):
     fake = play("phone", "return", "start")
     monkeypatch.setattr(Game, "OpenPhone", classmethod(lambda cls: fake.clicks.append("phone key")))
+    monkeypatch.setattr(login, "Sleep", lambda ms: fake.clicks.append(ms))
     game.LeaveToLoginScreen()
-    assert fake.clicks == ["phone key", _Spot(game.POWER_BUTTON), _Spot(game.RETURN_CONFIRM)]
+    assert fake.clicks == ["phone key", _Spot(game.POWER_BUTTON), _Spot(game.RETURN_CONFIRM), game.LEAVE_QUIET_MS]
 
 
 # The account only becomes the active one once the login form is there.
