@@ -41,9 +41,15 @@ class BattleScreen:
                 return
         cls.StopOnUnknownScreen()
 
-    # A defeat ends here too until it has its own handling
     @classmethod
     def StopOnUnknownScreen(cls) -> None:
+        cls.StopWithPicture("battle.unknown_screen")
+
+    # leave runs once the picture is taken
+    @classmethod
+    def StopWithPicture(cls, messageKey, leave=None) -> None:
         path = KeepPicture(cls.PICTURE)
-        Logger.Log(f"Unknown screen during the combat: {path}", LogLevel.ERROR)
-        raise RuntimeError(Locale.Get("battle.unknown_screen").replace("{path}", path))
+        Logger.Log(f"The combat stopped ({messageKey}): {path}", LogLevel.ERROR)
+        if leave is not None:
+            leave()
+        raise RuntimeError(Locale.Get(messageKey).replace("{path}", path))

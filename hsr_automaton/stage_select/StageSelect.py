@@ -31,6 +31,8 @@ _OPTION_OF_TYPE = {
 
 
 class StageSelect(StageRefill):
+    # of one run, like ZZZ's rewinds
+    MAX_RETRIES = 3
 
     # =======================================
     # StageTypeSelect
@@ -97,6 +99,7 @@ class StageSelect(StageRefill):
     @classmethod
     def RunFights(cls, selectedTypeID, attemptsPerRun, wantedAttempts=None) -> None:
         isRefillPlanned = not State.GetInstance().GetRefillBudget().IsEmpty()
+        cls._fightRefill = None
         attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, wantedAttempts)
         if attempts == 0:
             return
@@ -115,12 +118,22 @@ class StageSelect(StageRefill):
     @classmethod
     def _FightUntilDone(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attempts) -> None:
         attemptsDone = 0
+        defeats = 0
         Battle.Start()
         while True:
             Checkpoint()
-            Battle.WaitForResult()
+            if not Battle.WaitForResult():
+                defeats += 1
+                attempts = cls._PrepareRetry(selectedTypeID, attemptsPerRun, attempts, defeats)
+                if attempts == 0:
+                    GlobalReport.LoseCombat(StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID), defeats)
+                    return
+                Battle.Start()
+                continue
+            defeats = 0
+            cls._fightRefill = None
             attemptsDone += attempts
-            GlobalReport.AddCombatRun(attempts)
+            GlobalReport.AddCombatRun(attempts, cls._PowerSpent(selectedTypeID, attempts))
             if selectedTypeID == StageType.ECHO_OF_WAR:
                 EchoAttempts.AddUsed(attempts)
             attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
@@ -135,6 +148,29 @@ class StageSelect(StageRefill):
             if attempts == 0:
                 return
             Battle.Start()
+
+    # From the defeat screen to the stage screen. A defeat costs nothing, so the same run is set again. Returns its
+    # attempts, 0 gives up.
+    @classmethod
+    def _PrepareRetry(cls, selectedTypeID, attemptsPerRun, lostAttempts, defeats) -> int:
+        PostBattle.LeaveDefeat()
+        if (defeats > cls.MAX_RETRIES) or IsHeld():
+            Logger.Log(f"Defeated {defeats} times: giving up", LogLevel.WARN)
+            return 0
+        Logger.Log(f"Defeated: retry {defeats}/{cls.MAX_RETRIES}", LogLevel.WARN)
+        if selectedTypeID == StageType.ECHO_OF_WAR:
+            EchoAttempts.ReadStage()
+        else:
+            cls.RequireStageScreen(selectedTypeID)
+        cls.ReturnRefill()
+        return cls.PrepareRun(selectedTypeID, attemptsPerRun, lostAttempts)
+
+    # 0 for Ornament Extraction: an Immersifier may have paid
+    @staticmethod
+    def _PowerSpent(selectedTypeID, attempts) -> int:
+        if selectedTypeID == StageType.ORNAMENT_EXTRACTION:
+            return 0
+        return attempts * StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
 
     # After an error: only on the stage screen, or the team setup right in front of it. The error itself is raised on.
     @classmethod

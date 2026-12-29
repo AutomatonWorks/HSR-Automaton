@@ -1,4 +1,5 @@
 from automaton_commons.i18n.Locale import Locale
+from automaton_commons.LibCommon import ClickWhile
 from automaton_commons.screen.capture.LibOCR import LibOCR
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
@@ -7,12 +8,13 @@ from hsr_automaton.screen.Offset import Offset
 from yorha import Sleep
 
 # =======================================
-# "Challenge Completed", the screen after a won fight
+# The screens after a fight: "Challenge Completed" and "DEFEAT"
 # =======================================
 
 
 class PostBattle:
     CHECK_MS = 25
+    DEFEAT_VARIATION = 12
 
     EXIT_BTN = PixelDef("0xE4E4E4", Position.C, AspectRatio.U, "PostBattle.EXIT_BTN", {
         Resolution.FHD: [890, 974, Offset.NONE],
@@ -28,6 +30,44 @@ class PostBattle:
         Resolution.FHD: [928, 105, 1632, 330, Offset.NONE],
         Resolution.QHD: [1250, 140, 2190, 440, Offset.NONE],
     })
+
+    # The same for every stage type. It has no button to try again.
+    class Defeat:
+        # The red moon under the title and the dots beside it
+        DOT_LEFT = PixelDef("0xDA4738", Position.C, AspectRatio.U, "Defeat.DOT_LEFT", {
+            Resolution.FHD: [1244, 378, Offset.NONE],
+            Resolution.QHD: [1672, 504, Offset.NONE],
+        })
+        DOT_RIGHT = PixelDef("0xDA4738", Position.C, AspectRatio.U, "Defeat.DOT_RIGHT", {
+            Resolution.FHD: [1316, 378, Offset.NONE],
+            Resolution.QHD: [1768, 504, Offset.NONE],
+        })
+        MOON = PixelDef("0xDA4738", Position.C, AspectRatio.U, "Defeat.MOON", {
+            Resolution.FHD: [1280, 385, Offset.NONE],
+            Resolution.QHD: [1720, 514, Offset.NONE],
+        })
+        # The dark part of the moon: a red flash fills it too
+        MOON_DARK = PixelDef("0xDA4738", Position.C, AspectRatio.U, "Defeat.MOON_DARK", {
+            Resolution.FHD: [1275, 372, Offset.NONE],
+            Resolution.QHD: [1714, 496, Offset.NONE],
+        })
+        # Between "Go to Character Guide" and "Click anywhere in the blank area to continue"
+        BLANK = PixelDef("", Position.C, AspectRatio.U, "Defeat.BLANK", {
+            Resolution.FHD: [1280, 900, Offset.NONE],
+            Resolution.QHD: [1720, 1200, Offset.NONE],
+        })
+
+    @classmethod
+    def IsDefeatScreen(cls) -> bool:
+        isRed = all(mark.Wait(cls.CHECK_MS, cls.DEFEAT_VARIATION, False)
+                    for mark in (cls.Defeat.DOT_LEFT, cls.Defeat.DOT_RIGHT, cls.Defeat.MOON))
+        return isRed and (not cls.Defeat.MOON_DARK.Wait(cls.CHECK_MS, cls.DEFEAT_VARIATION, False))
+
+    # Leads back to the stage screen. Esc does nothing here.
+    @classmethod
+    def LeaveDefeat(cls) -> None:
+        ClickWhile(cls.Defeat.BLANK, cls.Defeat.DOT_LEFT, 100, cls.DEFEAT_VARIATION, BattleScreen.LEAVE_TIMEOUT_MS,
+                   retryMs=BattleScreen.RETRY_MS)
 
     # One button is enough, the mouse may be on the other. The title is read too: a white flash in a fight matches them.
     @classmethod

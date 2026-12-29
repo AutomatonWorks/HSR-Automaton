@@ -35,7 +35,7 @@ def fights(switchedOn, monkeypatch):
 
     def Fight(cls, typeID, perRun, wanted=None):
         done.append(("fights", typeID, wanted))
-        GlobalReport.AddCombatRun(wanted or 1)
+        GlobalReport.AddCombatRun(wanted or 1, 30)
 
     monkeypatch.setattr(MacroSuitesModule, "PresetStageIDs", lambda: SAVED_STAGE)
     monkeypatch.setattr(MacroSuitesModule.BuildingTarget, "Deselect", classmethod(lambda cls: None))

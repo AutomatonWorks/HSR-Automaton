@@ -159,31 +159,42 @@ class Report(ReportCore):
         if self.combatEntry is None:
             self.combatEntry = self.AddItem("nothing", Report.COMBAT, Report.NO_RUNS_DONE)
 
-    def AddCombatRun(self, attempts) -> None:
-        self.StartCombat()
+    # power is all the run cost, a refill included. 0 leaves it out.
+    def AddCombatRun(self, attempts, power) -> None:
         self.combatRuns += 1
         self.combatAttempts += attempts
-        self.combatEntry["status"] = "done"
-        parts = [Report.Runs(self.combatRuns), Report.Attempts(self.combatAttempts)]
-        if self.refilledPower > 0:
-            parts.append(f"{self.refilledPower} Reserved Trailblaze Power")
-        if self.refilledFuel > 0:
-            parts.append(f"{self.refilledFuel} Fuel")
-        if self.isSupportMissing:
-            parts.append(Report.WITHOUT_SUPPORT)
-        self.combatEntry["detail"] = ", ".join(parts)
+        self.combatPower += power
+        self._RefreshCombat()
+
+    def _RefreshCombat(self) -> None:
+        self.StartCombat()
+        parts = []
+        if self.combatRuns > 0:
+            parts += [Report.Runs(self.combatRuns), Report.Attempts(self.combatAttempts)]
+            if self.combatPower > 0:
+                parts.append(f"{self.combatPower} Trailblaze Power")
+            if self.refilledPower > 0:
+                parts.append(f"{self.refilledPower} of it from the reserve")
+            if self.refilledFuel > 0:
+                parts.append(f"{self.refilledFuel} Fuel")
+            if self.isSupportMissing:
+                parts.append(Report.WITHOUT_SUPPORT)
+        self.combatEntry["status"] = "failed" if self.combatProblems else "done"
+        self.combatEntry["detail"] = ", ".join(parts + self.combatProblems)
 
     # Too little power is no error. Runs that were won before it say enough.
     def LackPower(self) -> None:
         self.StartCombat()
-        if self.combatRuns == 0:
+        if (self.combatRuns == 0) and (not self.combatProblems):
             self.combatEntry["detail"] = Report.NOT_ENOUGH_POWER
 
-    # After the runs that were won before it, if there are any
+    # Stays behind the runs that were won, also behind later ones: the weekly Echo of War comes before the saved stage
     def SkipCombat(self, problem) -> None:
-        self.StartCombat()
-        self.combatEntry["status"] = "failed"
-        self.combatEntry["detail"] = f"{self.combatEntry['detail']}, {problem}" if (self.combatRuns > 0) else problem
+        self.combatProblems.append(problem)
+        self._RefreshCombat()
+
+    def LoseCombat(self, stageTypeName, defeats) -> None:
+        self.SkipCombat(f"gave up on {stageTypeName} after {defeats} " + ("defeat" if (defeats == 1) else "defeats"))
 
     # Shown with the run it was for, once that is won
     def AddRefill(self, reserved, fuel) -> None:
@@ -199,6 +210,8 @@ class Report(ReportCore):
         self.combatEntry = None
         self.combatRuns = 0
         self.combatAttempts = 0
+        self.combatPower = 0
+        self.combatProblems = []
         self.refilledPower = 0
         self.refilledFuel = 0
 

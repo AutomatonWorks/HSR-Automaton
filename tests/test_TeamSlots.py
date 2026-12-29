@@ -131,7 +131,7 @@ def test_AnUnreadTeamIsNamedWithoutItsNumber():
 
 def test_FightsBeforeItStayInTheReport():
     report = Report()
-    report.AddCombatRun(24)
+    report.AddCombatRun(24, 240)
     report.SkipCombat("no fight started, team 8 lacks 1 character")
     assert (report.combatEntry["status"], report.combatEntry["detail"]) == (
-        "failed", "1 run, 24 attempts, no fight started, team 8 lacks 1 character")
+        "failed", "1 run, 24 attempts, 240 Trailblaze Power, no fight started, team 8 lacks 1 character")

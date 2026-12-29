@@ -9,6 +9,7 @@ from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.BattleScreen import BattleScreen
 from hsr_automaton.battle.LibBattle import BattleSettings
+from hsr_automaton.battle.PauseMenu import PauseMenu
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
@@ -26,6 +27,8 @@ class Battle:
     POLL_MS = 200
     # Animations hid the bar for up to 13.5 s
     LOST_MS = 120000
+    # A team that neither wins nor dies would fight forever
+    FIGHT_MAX_MS = 30 * 60000
     # a round that waited for the user counts as this much at most
     ROUND_MAX_MS = 1000
 
@@ -84,24 +87,34 @@ class Battle:
         return False
 
     # Keeps auto and x2 speed on until the result shows. Only the result ends a fight: animations hide everything else.
+    # Returns whether the fight was won.
     @classmethod
-    def WaitForResult(cls) -> None:
+    def WaitForResult(cls) -> bool:
         Logger.Log("--> Battle.WaitForResult", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("battle.step_fighting"))
         settings = BattleSettings()
         lostMs = 0
+        fightMs = 0
         roundAt = TickCount()
         while True:
             # a window over the game would hide it from the checks
             KeepGameInFront()
             now = TickCount()
-            lostMs += min(now - roundAt, cls.ROUND_MAX_MS)
+            roundMs = min(now - roundAt, cls.ROUND_MAX_MS)
+            lostMs += roundMs
+            fightMs += roundMs
             roundAt = now
             if settings.KeepOn():
                 lostMs = 0
+            elif PostBattle.IsDefeatScreen():
+                Logger.Log("<-- Battle.WaitForResult: lost", LogLevel.WARN)
+                return False
             elif PostBattle.IsResultScreen():
                 Logger.Log("<-- Battle.WaitForResult: won", LogLevel.INFO)
-                return
+                return True
             elif lostMs >= cls.LOST_MS:
                 BattleScreen.StopOnUnknownScreen()
+            if fightMs >= cls.FIGHT_MAX_MS:
+                # the steps after the combat cannot start from inside a fight
+                BattleScreen.StopWithPicture("battle.fight_too_long", PauseMenu.Retreat)
             Sleep(cls.POLL_MS)

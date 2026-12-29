@@ -261,8 +261,8 @@ def test_TheConfirmWindowNamesTheSupport(host, mode, number, text):
 def test_TheReportSaysThatNobodyWasPicked():
     report = Report()
     report.MissSupport()
-    report.AddCombatRun(24)
+    report.AddCombatRun(24, 0)
     assert report.combatEntry["detail"] == "1 run, 24 attempts, without a support character"
     report.Clear()
-    report.AddCombatRun(24)
+    report.AddCombatRun(24, 0)
     assert report.combatEntry["detail"] == "1 run, 24 attempts"
