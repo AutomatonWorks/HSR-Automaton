@@ -35,6 +35,7 @@ from automaton_commons.utils.diagnostics.DevMode import DevMode
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch import LauncherCore
 from automaton_commons.utils.launch import LaunchFlow as LaunchFlowModule
+from automaton_commons.utils.launch.AllAccounts import AllAccounts
 from automaton_commons.utils.launch.LaunchFlow import LaunchFlow
 from automaton_commons.utils.lifecycle import AppBootstrap as AppBootstrapModule
 from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
@@ -175,6 +176,11 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
                 LaunchFlow.ShowMenu()
                 return
             StatusOverlay.RunMacro(buttons[LaunchOption.EVERYTHING]["label"], lambda: LauncherSuites.PlayGameEverything())
+        case LaunchOption.EVERYTHING_ALL:
+            Logger.Log("Launch Mode selected: Everything on several accounts", LogLevel.INFO)
+            if not AllAccounts.Start(buttons[LaunchOption.EVERYTHING_ALL]["label"], LaunchOption.EVERYTHING,
+                                     LauncherSuites.PlayGameEverything, LauncherSuites.ShowPresetCard):
+                LaunchFlow.ShowMenu()
         case _:
             Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
             LaunchFlow.ShowMenu()

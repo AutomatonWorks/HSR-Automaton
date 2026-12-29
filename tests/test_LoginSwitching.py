@@ -102,9 +102,11 @@ def test_TheDialogThatClosesTheGameIsNeverClicked(gameScreen, monkeypatch):
 def test_LeavingTheWorldGoesThroughThePhone(play, monkeypatch):
     fake = play("phone", "return", "start")
     monkeypatch.setattr(Game, "OpenPhone", classmethod(lambda cls: fake.clicks.append("phone key")))
+    monkeypatch.setattr(core.LoginCore, "onLeftWorld", lambda: fake.clicks.append("left"))
     monkeypatch.setattr(login, "Sleep", lambda ms: fake.clicks.append(ms))
     game.LeaveToLoginScreen()
-    assert fake.clicks == ["phone key", _Spot(game.POWER_BUTTON), _Spot(game.RETURN_CONFIRM), game.LEAVE_QUIET_MS]
+    assert fake.clicks == ["phone key", _Spot(game.POWER_BUTTON), _Spot(game.RETURN_CONFIRM), "left",
+                           game.LEAVE_QUIET_MS]
 
 
 # The account only becomes the active one once the login form is there.
@@ -121,7 +123,7 @@ def test_AFailedLogoutLeavesTheActiveAccountAlone(play, monkeypatch):
 
 
 def test_AccountLaunchesAreOfferedForEveryModeThatLogsIn():
-    assert set(AccountCheck.Adapter().modes) == set(LaunchOption.BUTTONS) - {LaunchOption.LAUNCH}
+    assert set(AccountCheck.Adapter().modes) == set(LaunchOption.BUTTONS) - {LaunchOption.LAUNCH, LaunchOption.EVERYTHING_ALL}
 
 
 @pytest.mark.parametrize(("text", "uid"), [

@@ -39,7 +39,8 @@ CONF = IniFile(
                       log_in - Log in
                       dailies - Do dailies
                       dailies_energy - Do dailies and Trailblaze Power
-                      everything - Do everything"""),
+                      everything - Do everything
+                      everything_all - Do everything for all"""),
             Key("show_report", 1, "Show a report at the end of a macro to see what it has done"),
             *OverlayKeys(),
             Key("activeAccount", 0, "Which account the automaton runs as. Value: 0-9"),

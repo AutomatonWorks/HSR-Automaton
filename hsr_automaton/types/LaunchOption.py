@@ -16,6 +16,7 @@ class LaunchOption(LaunchOptionCore):
     DAILIES = "dailies"
     DAILIES_ENERGY = "dailies_energy"
     EVERYTHING = "everything"
+    EVERYTHING_ALL = "everything_all"
 
     # key -> {label, tip, ...}, fields described in LaunchOptionCore. Order here is the launch menu order.
     BUTTONS = {
@@ -31,6 +32,8 @@ class LaunchOption(LaunchOptionCore):
         EVERYTHING: {"needsStage": True, "label": "Do everything",
             "tip": lambda *_: ("Starts HSR, logs in, uses all Trailblaze Power, then does your dailies.\n"
                 "Currently configured auto-farm stage: " + LaunchOption.SelectedPresetStage())},
+        EVERYTHING_ALL: {"needsGui": True, "label": "Do everything for all",
+            "tip": "Asks which accounts to play, then does everything on each one with its own settings."},
     }
 
     @staticmethod

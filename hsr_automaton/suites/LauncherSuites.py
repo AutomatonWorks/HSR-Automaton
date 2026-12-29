@@ -86,13 +86,20 @@ class LauncherSuites(LauncherCore):
         gameState.SetStageTypeID(sTypeID)
         gameState.SetStageID(stageID)
 
-        PresetNotice.Show(sTypeID, stageID, withEndScreen)
+        if not LauncherCore.accountVerified:
+            PresetNotice.Show(sTypeID, stageID, withEndScreen)
         if not cls._Enter():
             return False
 
         MacroSuites.DoDailiesEnergyPreset(withEndScreen, Report.DAILIES_ENERGY_PRESET + Report.ENTER_GAME)
         Logger.Log("----------------------Finished PlayGameDailiesEnergyPreset (via EnterGame)------------------", LogLevel.DEBUG)
         return True
+
+    # The card of the active account's preset run, for an all accounts run that shows it before the login.
+    @staticmethod
+    def ShowPresetCard() -> None:
+        sTypeID, stageID = PresetStageIDs()
+        PresetNotice.Show(sTypeID, stageID, withEndScreen=True)
 
     # Chains PlayGameDailiesEnergyPreset for now, the steps that come after it get added here.
     @classmethod

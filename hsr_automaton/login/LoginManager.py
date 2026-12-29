@@ -365,6 +365,7 @@ class LoginManager(LoginCore):
         Game.OpenPhone()
         ClickUntil(cls.POWER_BUTTON, cls.RETURN_DIALOG, 1000, 0, UI_TIMEOUT_MS)
         ClickWhile(cls.RETURN_CONFIRM, cls.RETURN_DIALOG, timeout=UI_TIMEOUT_MS, retryMs=1000)
+        cls.LeftWorld()
         Sleep(cls.LEAVE_QUIET_MS)
         cls._LoginScreens().WaitError(LOAD_TIMEOUT_MS)
 
