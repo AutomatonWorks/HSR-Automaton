@@ -40,6 +40,7 @@ class _Game:
     def Win(self):
         self.left -= self.attempts
         self.power -= 30 * self.attempts
+        return True
 
 
 @pytest.fixture

@@ -94,6 +94,24 @@ class Guide:
         Resolution.QHD: [1499, 720, Offset.NONE],
     })
 
+    # "Unlocking and challenging Echoes of War early may negatively impact your story experience."
+    # Marked by its footer and Cancel: the mouse on Confirm can change that button's colour
+    WARNING_FOOTER = PixelDef("0x262626", Position.C, AspectRatio.U, "Guide.WARNING_FOOTER", {
+        Resolution.FHD: [830, 634, Offset.NONE],
+        Resolution.QHD: [1120, 845, Offset.NONE],
+    })
+    WARNING_CANCEL = PixelDef("0xE2E2E2", Position.C, AspectRatio.U, "Guide.WARNING_CANCEL", {
+        Resolution.FHD: [965, 672, Offset.NONE],
+        Resolution.QHD: [1300, 896, Offset.NONE],
+    })
+    WARNING_CONFIRM = PixelDef("", Position.C, AspectRatio.U, "Guide.WARNING_CONFIRM", {
+        Resolution.FHD: [1488, 672, Offset.NONE],
+        Resolution.QHD: [1997, 896, Offset.NONE],
+    })
+    STORY_WARNING = AllOf(WARNING_FOOTER, WARNING_CANCEL)
+    WARNING_VARIATION = 6
+    WARNING_MS = 2000  # the stage screen loads meanwhile
+
     # ======================
     # Basic Opening/Closing
     # ======================
@@ -198,8 +216,22 @@ class Guide:
 
         Logger.Log(f"Clicking at y={clickOnStage[1]}", LogLevel.VERBOSE)
         ClickWhile(clickOnStage, cls.OPENED, 300, 10, cls.ENTER_TIMEOUT_MS, retryMs=cls.ENTER_RETRY_MS)
+        if selectedTypeID == StageType.ECHO_OF_WAR:
+            cls._AcceptStoryWarning()
 
         Logger.Log("<--- ClickOnStage End", LogLevel.DEBUG)
+
+    # Comes for a boss whose story was not played yet
+    @classmethod
+    def _AcceptStoryWarning(cls):
+        deadline = TickCount() + cls.WARNING_MS
+        while not cls.STORY_WARNING.Wait(25, cls.WARNING_VARIATION, False):
+            if TickCount() >= deadline:
+                return
+            Sleep(25)
+        Logger.Log("Echo of War: confirming the story warning", LogLevel.DEBUG)
+        ClickWhile(cls.WARNING_CONFIRM, cls.STORY_WARNING, 300, cls.WARNING_VARIATION, cls.ENTER_TIMEOUT_MS,
+                   retryMs=cls.ENTER_RETRY_MS)
 
     # Scrolls to the stage and returns the client y of its buttons. Assumes the list is at the top.
     @classmethod

@@ -56,6 +56,7 @@ class Lang_en:
         "battle.team_unread": "The selected team could not be read, see {path}",
         "battle.auto_stays_off": "Auto-battle could not be turned on, check its key in the game keys.",
         "battle.unknown_screen": "The combat stopped on an unknown screen, see {path}",
+        "battle.fight_too_long": "The fight did not end within 30 minutes, see {path}",
         "stage_select.weekly_limit": "Weekly Limit Reached",
         "stage_select.attempts_left": "{left} of {max} attempts left this week",
         "stage_select.no_echo_attempts": "No Echo of War attempts are left this week: the run can't be done.",

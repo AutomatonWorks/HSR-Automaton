@@ -175,6 +175,7 @@ def fight(clock, monkeypatch):
     def Set(isBarAt, resultAt):
         monkeypatch.setattr(BattleSettings, "KeepOn", lambda self: isBarAt(clock.ms))
         monkeypatch.setattr(PostBattle, "IsResultScreen", classmethod(lambda cls: clock.ms >= resultAt))
+        monkeypatch.setattr(PostBattle, "IsDefeatScreen", classmethod(lambda cls: False))
         monkeypatch.setattr(BattleScreenModule, "KeepPicture", lambda name: "picture.png")
 
     return Set
@@ -182,8 +183,26 @@ def fight(clock, monkeypatch):
 
 def test_AHiddenBarDoesNotEndTheFight(fight, clock):
     fight(lambda ms: (ms % 60000) < 1000, 290000)
-    Battle.WaitForResult()
+    assert Battle.WaitForResult()
     assert clock.ms == pytest.approx(290000, abs=500)
+
+
+def test_ADefeatEndsTheFightAsLost(fight, clock, monkeypatch):
+    fight(lambda ms: ms < 20000, 10**9)
+    monkeypatch.setattr(PostBattle, "IsDefeatScreen", classmethod(lambda cls: clock.ms >= 21000))
+    assert not Battle.WaitForResult()
+    assert clock.ms == pytest.approx(21000, abs=500)
+
+
+def test_AFightWithoutAnEndIsLeftAfterHalfAnHour(fight, clock, monkeypatch):
+    steps = []
+    fight(lambda ms: True, 10**9)
+    monkeypatch.setattr(BattleScreenModule, "KeepPicture", lambda name: steps.append("picture") or "picture.png")
+    monkeypatch.setattr(BattleModule.PauseMenu, "Retreat", classmethod(lambda cls: steps.append("retreat")))
+    with pytest.raises(RuntimeError, match="within 30 minutes, see picture.png"):
+        Battle.WaitForResult()
+    assert clock.ms == pytest.approx(30 * 60000, abs=2000)
+    assert steps == ["picture", "retreat"]
 
 
 def test_AnUnknownScreenEndsTheRunWithAPicture(fight, clock):
@@ -334,6 +353,7 @@ class _Stage:
 
     def Win(self):
         self.power -= self.count * 10
+        return True
 
 
 @pytest.fixture
@@ -365,17 +385,17 @@ def _Combat():
 
 def test_ASingleRunLeavesTheResult(farm):
     assert farm(180, 18, 18) == [("set", 18), "start", "exit"]
-    assert (_Combat()["status"], _Combat()["detail"]) == ("done", "1 run, 18 attempts")
+    assert (_Combat()["status"], _Combat()["detail"]) == ("done", "1 run, 18 attempts, 180 Trailblaze Power")
 
 
 def test_ASmallerLastRunGoesThroughTheStageScreen(farm):
     assert farm(250, 24, 25) == [("set", 24), "start", "exit", ("set", 1), "start", "exit"]
-    assert _Combat()["detail"] == "2 runs, 25 attempts"
+    assert _Combat()["detail"] == "2 runs, 25 attempts, 250 Trailblaze Power"
 
 
 def test_AnEqualRunIsStartedFromTheResult(farm):
     assert farm(300, 24, 30) == [("set", 15), "start", "again", "exit"]
-    assert _Combat()["detail"] == "2 runs, 30 attempts"
+    assert _Combat()["detail"] == "2 runs, 30 attempts, 300 Trailblaze Power"
     assert farm(500, 24, 50) == [("set", 24), "start", "again", "exit", ("set", 2), "start", "exit"]
 
 

@@ -76,12 +76,13 @@ def enter(gameScreen, monkeypatch):
     picture[y, x, :3] = (0x6E, 0x9F, 0xB3)
     pageX, pageY = Guide.PAGE.Get().GetCoords()
     picture[pageY, pageX, :3] = 0xE1
-    shown = SimpleNamespace(clicks=[], closesAt=1)
+    shown = SimpleNamespace(clicks=[], closesAt=1, picture=picture, onClick=lambda: None)
 
     def Click(*target, **_kwargs):
         shown.clicks.append(target)
         if len(shown.clicks) == shown.closesAt:
             picture[y, x] = 0
+        shown.onClick()
 
     monkeypatch.setattr("automaton_commons.LibCommon.Click", Click)
     monkeypatch.setattr(Guide, "LocateStageButtons", classmethod(lambda cls, typeID, stageID: 700))
@@ -95,6 +96,21 @@ def test_EnterIsClickedUntilTheGuideIsGone(enter, closesAt):
     enter.closesAt = closesAt
     Guide.ClickOnStage(StageType.STAGNANT_SHADOW, 1)
     assert enter.clicks == [([2509, 700],)] * closesAt
+
+
+@pytest.mark.parametrize("neededClicks", [0, 1, 2])
+def test_TheStoryWarningOfAnEchoIsConfirmed(enter, monkeypatch, neededClicks):
+    def PaintWarning():
+        isShown = len(enter.clicks) <= neededClicks
+        for mark, shade in ((Guide.WARNING_FOOTER, 0x26), (Guide.WARNING_CANCEL, 0xE2)):
+            x, y = mark.Get().GetCoords()
+            enter.picture[y, x, :3] = shade if isShown else 0
+
+    enter.onClick = PaintWarning
+    monkeypatch.setattr(Guide, "WARNING_MS", 100)
+    monkeypatch.setattr(Guide, "ENTER_TIMEOUT_MS", 3000)
+    Guide.ClickOnStage(StageType.ECHO_OF_WAR, 1)
+    assert enter.clicks == [([2509, 700],)] + ([([1997, 896],)] * neededClicks)
 
 
 def test_AnEnterThatNeverWorksSaysThatTheGuideIsStillOpen(enter):

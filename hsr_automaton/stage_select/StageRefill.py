@@ -23,6 +23,9 @@ from yorha import Sleep
 class StageRefill(StageLoadout):
     COST_READS = 4
 
+    # The reserve before the refill of the running fight and what that takes: (reserve, (reserve, Fuel))
+    _fightRefill = None
+
     # Inside the frame above Challenge: "power reserve Fuel", each behind its icon
     COST_LINE = PixelDef("", Position.R, AspectRatio.U, "StageRefill.COST_LINE", {
         Resolution.FHD: [1630, 898, 2485, 936, Offset.NONE],
@@ -66,10 +69,26 @@ class StageRefill(StageLoadout):
                 if cls._IsSameCost(shown, (power, *takes)) and budget.Covers(*takes):
                     budget.Take(*takes)
                     GlobalReport.AddRefill(*takes)
+                    cls._fightRefill = (reserved, takes)
                     Logger.Log(f"Refill: {takes[0]} reserve and {takes[1]} Fuel, left {budget}", LogLevel.WARN)
                     return
             Sleep(250)
         raise RuntimeError(f"The refill would cost {shown} instead of {(power, takes)}, planned was {budget}.")
+
+    # On the stage screen after a defeat. Only a reserve that is all there again proves that the refill was not kept.
+    @classmethod
+    def ReturnRefill(cls) -> None:
+        if cls._fightRefill is None:
+            return
+        reservedBefore, (tookReserved, tookFuel) = cls._fightRefill
+        cls._fightRefill = None
+        reserved = PowerCheck.ReadPowerBar()[1]
+        if (tookReserved == 0) or (reserved is None) or (reserved < reservedBefore):
+            Logger.Log(f"The refill of the lost fight stays used: reserve {reservedBefore}, now {reserved}", LogLevel.WARN)
+            return
+        State.GetInstance().GetRefillBudget().Take(-tookReserved, -tookFuel)
+        GlobalReport.AddRefill(-tookReserved, -tookFuel)
+        Logger.Log(f"The lost fight gave its refill back: {tookReserved} reserve and {tookFuel} Fuel", LogLevel.INFO)
 
     # The control is raised while the line shows, so "Attempts: 5" stands there too, or the switch's label without a slider
     @classmethod

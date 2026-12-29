@@ -109,7 +109,7 @@ def play(stageDB, monkeypatch):
             game.count = 1
 
         monkeypatch.setattr(Battle, "Start", classmethod(lambda cls: game.Challenge()))
-        monkeypatch.setattr(Battle, "WaitForResult", classmethod(lambda cls: None))
+        monkeypatch.setattr(Battle, "WaitForResult", classmethod(lambda cls: True))
         monkeypatch.setattr(PostBattle, "Exit", classmethod(Exit))
         monkeypatch.setattr(PostBattle, "OneMoreTime", classmethod(Again))
         game.Prepare = lambda wanted: StageSelect.PrepareRun(typeID, 6, wanted)
@@ -176,9 +176,9 @@ def test_TooLittlePowerSpendsNothingAndIsNoError(play, power):
 
 def test_PowerThatRunsOutKeepsTheRunsInTheReport(play):
     game = play(39, 19, RefillBudget())
-    GlobalReport.AddCombatRun(6)
+    GlobalReport.AddCombatRun(6, 240)
     assert game.Prepare(6) == 0
-    assert [(item["status"], item["detail"]) for item in GlobalReport.message] == [("done", "1 run, 6 attempts")]
+    assert [(item["status"], item["detail"]) for item in GlobalReport.message] == [("done", "1 run, 6 attempts, 240 Trailblaze Power")]
 
 
 def test_PowerThatIsEnoughNeedsNoRefill(play):
@@ -214,7 +214,7 @@ def test_EveryRunTakesItsOwnPartOfTheRefill(play):
     assert game.steps == [(6, 65, 19, 3), (6, 24, 0, 4)]
     assert (game.budget.reserved, game.budget.fuel) == (0, 0)
     combat = next(entry for entry in GlobalReport.message if entry["name"] == Report.COMBAT)
-    assert combat["detail"] == "2 runs, 12 attempts, 19 Reserved Trailblaze Power, 7 Fuel"
+    assert combat["detail"] == "2 runs, 12 attempts, 480 Trailblaze Power, 19 of it from the reserve, 7 Fuel"
 
 
 def test_OnlyTheRunThatNeedsItTakesTheRefill(play):
