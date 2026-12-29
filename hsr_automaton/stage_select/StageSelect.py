@@ -82,6 +82,16 @@ class StageSelect(StageRefill):
             return
         cls.RunFights(selectedTypeID, stageDB.UnitsPerRun(selectedTypeID, selectedStageID))
 
+    # All attempts left this week on one boss. None left is no error: they can have been played by hand.
+    @classmethod
+    def FarmEchoOfWar(cls, stageID) -> None:
+        cls._OpenStageList(StageType.ECHO_OF_WAR)
+        left = EchoAttempts.CheckList()
+        if left == 0:
+            return
+        Guide.ClickOnStage(StageType.ECHO_OF_WAR, stageID)
+        cls.RunFights(StageType.ECHO_OF_WAR, StageDatabase.GetInstance().UnitsPerRun(StageType.ECHO_OF_WAR, stageID), left)
+
     # Fights from the stage screen until the wanted attempts are done, None means all the power covers.
     # attemptsPerRun is the most one run may take.
     @classmethod
