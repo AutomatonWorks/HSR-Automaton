@@ -59,6 +59,7 @@ def macroRun(dialogs, monkeypatch):
                         (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
+                        (MacroSuitesModule, "LeaveMenus"),
                         (MacroSuitesModule.BuildingTarget, "Deselect"),
                         (MacroSuitesModule.BuildingTarget, "Restore")):
         monkeypatch.setattr(owner, name, lambda *args, step=name: done.append(step))
@@ -130,7 +131,7 @@ def test_InvalidValuesFallBackToTheValidators(dialogs, pick, expected):
 def test_ARemoteRunFightsItsPickAndEndsCompleted(dialogs, macroRun):
     _RunAs(PICK, MacroSuites.DoDailiesEnergy)
     assert macroRun[:-1] == [*POWER_READ, "Deselect", (StageType.CALYX_GOLD, 3), ("fights", 24, 25), "Restore",
-                             "ClaimMarked", "ClaimAllMail", "ClaimRewards", "ClaimAchievements", "ResolveNotices",
+                             "ClaimMarked", "ClaimAllMail", "ClaimRewards", "LeaveMenus",
                              "DoDailies", "ClaimAfterDailies", "Claim", "completed"]
     assert dialogs == []
 

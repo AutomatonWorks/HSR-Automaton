@@ -207,7 +207,7 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
                         (MacroSuitesModule.Assignments, "ClaimAfterDailies"), (MacroSuitesModule.Mail, "ClaimAllMail"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
-                        (MacroSuitesModule.Notice, "ResolveNotices"),
+                        (MacroSuitesModule.Notice, "ResolveNotices"), (MacroSuitesModule, "LeaveMenus"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "OpenOnTab")):
         monkeypatch.setattr(owner, name, lambda *args: None)
