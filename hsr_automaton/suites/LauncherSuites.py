@@ -3,11 +3,10 @@ import traceback
 from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.LauncherCore import LauncherCore
 from automaton_commons.utils.storage.FileHelper import FileHelper
-from hsr_automaton.suites.MacroSuites import MacroSuites
+from hsr_automaton.suites.MacroSuites import BackToGame, MacroSuites
 from hsr_automaton.suites.PresetNotice import PresetNotice
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
@@ -32,13 +31,6 @@ class LauncherSuites(LauncherCore):
         StatusOverlay.Step(Locale.Get("step.entering_game"))
         return cls.EnterGameOrEnd()
 
-    @staticmethod
-    def _BackToGame() -> None:
-        try:
-            BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-        except ScreenNavError as navErr:
-            GlobalReport.AddError(navErr)
-
     # Enters the game, then chains MacroSuites.DoDailies and reports it.
     @classmethod
     def PlayGameDailies(cls) -> None:
@@ -62,7 +54,7 @@ class LauncherSuites(LauncherCore):
                 # the open guide is the end screen
                 FileHelper.WriteEndStatus(GlobalReport.EndStatus("completed"))
             else:
-                cls._BackToGame()
+                BackToGame()
                 Game.EndScreen()
             GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ONLY + Report.ENTER_GAME)
             GlobalReport.EndReport()

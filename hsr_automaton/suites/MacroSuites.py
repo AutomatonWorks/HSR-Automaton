@@ -31,7 +31,7 @@ from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
 
-def _BackToGame() -> None:
+def BackToGame() -> None:
     try:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
     except ScreenNavError as navErr:
@@ -41,7 +41,7 @@ def _BackToGame() -> None:
 # Runs one part of a chain: an error goes into the report and the next part starts from the game.
 def _RunPart(part) -> None:
     _TryPart(part)
-    _BackToGame()
+    BackToGame()
 
 
 # The part's result, or None after an error. Stays on the screen the part ended on, unless an error leads to the game.
@@ -53,7 +53,7 @@ def _TryPart(part, backOnError=False):
         Logger.Log(traceback.format_exc(), LogLevel.ERROR)
         GlobalReport.AddError(e)
         if backOnError:
-            _BackToGame()
+            BackToGame()
         return None
 
 
@@ -144,14 +144,14 @@ class MacroSuites:
     def DoDailies(cls) -> bool:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
         # Handle context starts in any menu
-        _BackToGame()
+        BackToGame()
         StatusOverlay.Step(Locale.Get("step.battle_pass"))
         _RunPart(BattlePass.Claim)
         # the queue's next step starts from the game
         followPower = not RemoteRuns.IsFollowed()
         endsInGuide = bool(_TryPart(lambda: cls._ClaimPhoneAndTraining(followPower)))
         if not endsInGuide:
-            _BackToGame()
+            BackToGame()
         Logger.Log("----------------------------Finished DoDailies!-----------------------------", LogLevel.DEBUG)
         return endsInGuide
 
@@ -265,7 +265,7 @@ class MacroSuites:
             gameState.SetInteractiveAuto(False)
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            _BackToGame()
+            BackToGame()
             _RestoreBuildingTarget()
             Game.EndScreen("error")
             GlobalReport.AddError(e)

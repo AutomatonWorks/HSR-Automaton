@@ -187,7 +187,7 @@ def test_DailiesFinishedInTheGuideOpenTheAssignmentsAfterIt(phone, monkeypatch):
 def test_OnlyAnOpenPowerCardOutsideAFollowedRunEndsInTheGuide(phone, monkeypatch, isFollowed, hasPowerCard):
     backs = []
     monkeypatch.setattr(MacroSuitesModule.RemoteRuns, "IsFollowed", lambda: isFollowed)
-    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(True))
+    monkeypatch.setattr(MacroSuitesModule, "BackToGame", lambda: backs.append(True))
     monkeypatch.setattr(Dailies, "DoDailies", classmethod(
         lambda cls, withAssignments, followPower: (False, followPower and hasPowerCard)))
     endsInGuide = hasPowerCard and (not isFollowed)
@@ -202,7 +202,7 @@ def test_AnErrorInTheClaimsEndsInTheGame(phone, monkeypatch):
 
     backs = []
     monkeypatch.setattr(MacroSuites, "_ClaimPhoneAndTraining", staticmethod(Fail))
-    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(True))
+    monkeypatch.setattr(MacroSuitesModule, "BackToGame", lambda: backs.append(True))
     assert not MacroSuites.DoDailies()
     assert backs == [True] * 3
     assert _Report()[0][:2] == ("no phone", "error")
@@ -240,7 +240,7 @@ def test_OneFailedClaimLeavesTheOthers(phone, monkeypatch, failing):
 
         monkeypatch.setattr(owner, name, Claim)
     monkeypatch.setattr(Assignments, "ClaimAfterDailies", lambda: done.append("after"))
-    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: backs.append(len(done)))
+    monkeypatch.setattr(MacroSuitesModule, "BackToGame", lambda: backs.append(len(done)))
     assert MacroSuites._ClaimPhoneAndTraining(True) is (failing != 5)
     # the assignments are only looked at again when their own claim failed
     assert done == [*range(6), *(["after"] if (failing == 0) else [])]

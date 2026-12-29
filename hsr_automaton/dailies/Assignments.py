@@ -7,7 +7,7 @@ from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
-from hsr_automaton.ui_navigation.Navigation import LeaveMenus
+from hsr_automaton.ui_navigation.Navigation import LeaveClaim
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha.vision.PixelGroup import AnyOf
@@ -133,8 +133,5 @@ class Assignments:
             cls._ReportNothingClaimed(wasLocked)
 
         # Go back to InGame or Phone
-        if leaveMenus:
-            LeaveMenus()
-        else: 
-            Game.BackToPhone()
+        LeaveClaim(leaveMenus)
         Logger.Log(" <--- ClaimAssignments End", LogLevel.DEBUG)

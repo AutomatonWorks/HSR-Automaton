@@ -32,7 +32,7 @@ def steps(stageDB, monkeypatch):
     monkeypatch.setattr(MacroSuitesModule.StageSelect, "RunFights",
                         classmethod(lambda cls, typeID, perRun, wanted=None: done.append(("fights", perRun, wanted))))
     monkeypatch.setattr(MacroSuitesModule.GlobalReport, "AlertOrError", lambda message: done.append("alert"))
-    monkeypatch.setattr(MacroSuitesModule, "_BackToGame", lambda: done.append("back to game"))
+    monkeypatch.setattr(MacroSuitesModule, "BackToGame", lambda: done.append("back to game"))
     monkeypatch.setattr(MacroSuitesModule.Game, "EndScreen", classmethod(
         lambda cls, status="completed": done.append("end screen: " + GlobalReport.EndStatus(status))))
     monkeypatch.setattr(GlobalReport, "EndReport", lambda: done.append("report"))

@@ -110,7 +110,7 @@ class QuickFarm(StageLoadout):
                 break
 
             GlobalReport.SetCouponsLeft(coupons)
-            attempts = min(attemptsLeft, plan.Attempts(coupons, couponStep), stageDB.GetMaxAttemptsByType(typeID))
+            attempts = min(attemptsLeft, plan.Attempts(coupons, couponStep), stageDB.UnitsPerRun(typeID))
             if attempts == 0:
                 break
             if farmed > 0:

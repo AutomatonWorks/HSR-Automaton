@@ -83,7 +83,8 @@ def Shown(monkeypatch, marker, shown: bool) -> None:
 def test_EverySetIsBuiltAgainOnEachCall(qolKeys, setClass):
     first = setClass.All()
     second = setClass.All()
-    assert all(new is not old for new, old in zip(second, first))
+    assert first
+    assert all(new is not old for new, old in zip(second, first, strict=True))
     for keySet in second:
         assert callable(keySet.IsOnScreen)
         assert all(callable(action) for action in keySet.Keys().values())

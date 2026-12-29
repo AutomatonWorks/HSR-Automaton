@@ -1,7 +1,6 @@
 from automaton_commons.LibCommon import Click
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 
@@ -24,12 +23,3 @@ class DU:
     def Contextual(cls):
         Logger.Log("Contextual DU", LogLevel.INFO)
         Click(cls.CONFIRM_1)
-
-    @classmethod
-    def OnEquation(cls):
-        clickThere = cls.EQ.Wait(25, 5, LoggerModule.LOG_WAIT)
-        if clickThere:
-            Click(clickThere)
-            Click(cls.CONFIRM_1)
-            return True
-        return False

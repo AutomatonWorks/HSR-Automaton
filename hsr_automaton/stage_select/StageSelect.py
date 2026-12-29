@@ -1,5 +1,6 @@
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
+from automaton_commons.LibCommon import SendKey
 from automaton_commons.remote.Uninterruptible import IsHeld, Uninterruptible
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -85,35 +86,63 @@ class StageSelect(StageRefill):
     # attemptsPerRun is the most one run may take.
     @classmethod
     def RunFights(cls, selectedTypeID, attemptsPerRun, wantedAttempts=None) -> None:
-        attemptsDone = 0
         isRefillPlanned = not State.GetInstance().GetRefillBudget().IsEmpty()
         attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, wantedAttempts)
         if attempts == 0:
             return
         GlobalReport.StartCombat()
         with Uninterruptible("Farming"):
+            try:
+                cls._FightUntilDone(selectedTypeID, attemptsPerRun, wantedAttempts, attempts)
+            except Exception:
+                if isRefillPlanned:
+                    cls._RecoverQuickRefill(selectedTypeID)
+                raise
+            if isRefillPlanned:
+                cls._LeaveQuickRefillOff(selectedTypeID)
+
+    # Challenge is next, with the attempts of the first run set
+    @classmethod
+    def _FightUntilDone(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attempts) -> None:
+        attemptsDone = 0
+        Battle.Start()
+        while True:
+            Checkpoint()
+            Battle.WaitForResult()
+            attemptsDone += attempts
+            GlobalReport.AddCombatRun(attempts)
+            if selectedTypeID == StageType.ECHO_OF_WAR:
+                EchoAttempts.AddUsed(attempts)
+            attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
+            nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, attemptsLeft, attempts)
+            # only the stage screen shows what a refill takes and what is left of the week
+            isStageScreenNeeded = isRefillNeeded or (selectedTypeID == StageType.ECHO_OF_WAR)
+            if (nextAttempts > 0) and (nextAttempts == attempts) and (not isStageScreenNeeded):
+                PostBattle.OneMoreTime()
+                continue
+            PostBattle.Exit()
+            attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, nextAttempts) if (nextAttempts > 0) else 0
+            if attempts == 0:
+                return
             Battle.Start()
-            while True:
-                Checkpoint()
-                Battle.WaitForResult()
-                attemptsDone += attempts
-                GlobalReport.AddCombatRun(attempts)
-                if selectedTypeID == StageType.ECHO_OF_WAR:
-                    EchoAttempts.AddUsed(attempts)
-                attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
-                nextAttempts, isRefillNeeded = cls._AttemptsAfterFight(selectedTypeID, attemptsPerRun, attemptsLeft, attempts)
-                # only the stage screen shows what a refill takes and what is left of the week
-                isStageScreenNeeded = isRefillNeeded or (selectedTypeID == StageType.ECHO_OF_WAR)
-                if (nextAttempts > 0) and (nextAttempts == attempts) and (not isStageScreenNeeded):
-                    PostBattle.OneMoreTime()
-                    continue
-                PostBattle.Exit()
-                attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, nextAttempts) if (nextAttempts > 0) else 0
-                if attempts == 0:
-                    if isRefillPlanned:
-                        cls._LeaveQuickRefillOff(selectedTypeID)
-                    return
-                Battle.Start()
+
+    # After an error: only on the stage screen, or the team setup right in front of it. The error itself is raised on.
+    @classmethod
+    def _RecoverQuickRefill(cls, selectedTypeID) -> None:
+        try:
+            if Battle.IsTeamSetup():
+                SendKey("Esc")
+            hasSlider = True
+            if selectedTypeID == StageType.ECHO_OF_WAR:
+                left = EchoAttempts.ReadStage()
+                if left is None:
+                    raise RuntimeError("not on the stage screen")
+                hasSlider = (left > 1)
+            if hasSlider:
+                cls.RequireStageScreen(selectedTypeID)
+            cls.DisableQuickRefill(hasSlider)
+        except Exception as error:
+            Logger.Log(f"Quick Trailblaze Power Refill may still be on in the game: {error}", LogLevel.WARN)
 
     # On the stage screen after the last fight: the game remembers the switch for whoever plays next
     @classmethod

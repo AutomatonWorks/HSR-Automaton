@@ -186,7 +186,7 @@ def test_AnUnreadNumberKeepsOurCount(game):
 
 @pytest.mark.parametrize(("text", "left"), [
     ("This week's reward claims: 3/3", 3), ("Remaining Echo of War attempts this week: 1/3", 1), ("0 / 3", 0),
-    ("4/3", None), ("2/30", None), ("Echo of War attempt limit", None),
+    ("4/3", None), ("2/30", None), ("13/3", None), ("Echo of War attempt limit", None),
 ])
 def test_OnlyANumberOfThreeCounts(gameScreen, monkeypatch, text, left):
     gameScreen(np.zeros((1440, 3440, 4), np.uint8))
