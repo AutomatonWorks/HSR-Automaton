@@ -6,7 +6,6 @@ from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui.RefillModal import AskRefill
@@ -14,6 +13,7 @@ from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.power.RefillPlan import RefillBudget
+from hsr_automaton.utils.reporting.Report import Report
 from yorha import TargetError
 
 # highest amount the manager's picker sends
@@ -112,38 +112,12 @@ def RunRemoteStageSelect(pick: dict) -> bool:
 # Build the summary rows and show the OK/Cancel confirmation (GuiBridge.Confirm).
 # Returns true on OK, false on Cancel.
 def ShowConfirmMsgBox() -> bool:
-    gameState = State.GetInstance()
-    stageTypeDB = StageTypeDatabase.GetInstance()
-    stageDB = StageDatabase.GetInstance()
-
-    stageTypeID = gameState.GetStageTypeID()
-    stageID = gameState.GetStageID()
-    runs = gameState.GetRuns()
-    runsList = ", ".join(str(runPower) for runPower in runs)
-
-    image = ""
-    try:
-        image = ImageLoader.Get(stageDB.GetImageByIDs(stageTypeID, stageID) + ".png")
-    except RuntimeError:
-        pass
-
-    rows = [
-        {"label": "Trailblaze Power", "value": str(gameState.GetTrailblazePower())},
-        {"label": "Attempts", "value": str(gameState.GetAttempts())},
-        {"label": "Runs", "value": f"{len(runs)} ({runsList})"},
-    ]
-    if gameState.GetQuickFarm():
-        rows.append({"label": "Quick Farm", "value": "Enabled"})
+    details = Report.CombatHeader()
+    rows = details["rows"]
     team = TeamSetup.WantedTeam()
     if team != 0:
-        rows.append({"label": Locale.Get("battle.team"), "value": str(team)})
+        rows.append(Report.RowJson(Locale.Get("battle.team"), team))
     support = SupportSetup.Describe()
     if support != "":
-        rows.append({"label": Locale.Get("battle.support"), "value": support})
-    details = {
-        "image": image,
-        "heading": stageDB.GetNameByID(stageTypeID, stageID),
-        "subheading": stageTypeDB.GetNameByID(stageTypeID),
-        "rows": rows,
-    }
+        rows.append(Report.RowJson(Locale.Get("battle.support"), support))
     return GuiBridge.Confirm("", "", 0, "", details)

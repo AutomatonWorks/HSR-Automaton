@@ -128,6 +128,13 @@ def test_AWeekStartsAbove900AndEndsAtTheReserve(openGame, typeID, coupons, power
     assert game.power >= 0
 
 
+def test_OneFarmTakesNoMoreThanTheAccountsMaxAttempts(openGame, stageDB, monkeypatch):
+    monkeypatch.setattr(stageDB, "GetMaxUnitsPerRun", lambda typeID, stageID=0: 5)
+    game = openGame(StageType.CALYX_GOLD, 950, 120)
+    assert QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan(True), 12) == (12, True)
+    assert game.farms == [5, 5, 2]
+
+
 def test_ARunThatIgnoresTheLocksStillGoesOnMidWeek(openGame, monkeypatch):
     game = openGame(StageType.CALYX_GOLD, 850, 100)
     Lock.UpdateLock(Lock.COUPONS_IN_USE)
@@ -234,7 +241,7 @@ def test_TheReportHasOneItemThatGrows(host):
 def test_TheConfirmAndTheHeaderNameTheChoice(stageDB, monkeypatch, choice, shown):
     asked = []
     monkeypatch.setattr(State, "_instance", None)
-    monkeypatch.setattr(StageSelectLogic.ImageLoader, "Get", lambda name: "")
+    monkeypatch.setattr("automaton_commons.utils.screen.ImageLoader.ImageLoader.Get", lambda name: "")
     monkeypatch.setattr(StageSelectLogic.GuiBridge, "Confirm", lambda *args: asked.append(args[4]["rows"]) or True)
     gameState = State.GetInstance()
     gameState.SetStageTypeID(StageType.CALYX_GOLD)

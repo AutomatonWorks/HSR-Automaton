@@ -114,11 +114,7 @@ class _Game:
         pixels = np.zeros((self.size[1], self.size[0], 4), np.uint8)
         self.show(pixels)
         if self.screen == TEAM:
-            if self.support is None:
-                self._Paint(pixels, SupportSetup.SUPPORT_BTN, 0x5CAC6D)
             return
-        if self.support is not None:
-            self._Paint(pixels, SupportSetup.DETAILS_BTN, 0xF2F3F4)
         strip = SupportList.MENU_STRIP.Require()
         left, top = strip.GetTopLeftCoords()
         right, bottom = strip.GetBottomRightCoords()
@@ -130,11 +126,6 @@ class _Game:
             if (name in self.team) and (name != self.support):
                 swapTop = middle - Offset.SUPPORT_SWAP_TOP.Get()
                 pixels[max(swapTop, top):max(min(swapTop + swap, bottom), top), swapLeft:swapLeft + swap, :3] = SupportList.SWAP_COLOR
-
-    @staticmethod
-    def _Paint(pixels, pixelDef, color):
-        x, y = pixelDef.Require().GetCoords()
-        pixels[y, x, :3] = [color & 0xFF, (color >> 8) & 0xFF, color >> 16]
 
 
 @pytest.fixture

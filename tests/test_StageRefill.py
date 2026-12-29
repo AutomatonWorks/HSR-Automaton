@@ -8,6 +8,7 @@ from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.stage_select import StageLoadout as StageLoadoutModule
 from hsr_automaton.stage_select import StageRefill as StageRefillModule
+from hsr_automaton.stage_select import StageSelect as StageSelectModule
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
@@ -236,6 +237,44 @@ def test_TheSwitchIsOffAfterTheLastFight(play, wanted):
     game.Fight(6, wanted)
     assert len(game.steps) == (wanted // 6)
     assert not game.isOn
+
+
+@pytest.mark.parametrize(("isTeamSetup", "keys"), [(True, ["Esc"]), (False, [])])
+def test_AFightThatDoesNotStartTurnsTheSwitchOffFromTheStageScreen(play, monkeypatch, isTeamSetup, keys):
+    sent = []
+
+    def Fail(cls):
+        raise RuntimeError("empty slot")
+
+    game = play(65, 19, RefillBudget(19, 7))
+    monkeypatch.setattr(Battle, "Start", classmethod(Fail))
+    monkeypatch.setattr(Battle, "IsTeamSetup", classmethod(lambda cls: isTeamSetup))
+    monkeypatch.setattr(StageSelectModule, "SendKey", sent.append)
+    with pytest.raises(RuntimeError, match="empty slot"):
+        game.Fight(6, 6)
+    assert (sent, game.isOn) == (keys, False)
+
+
+def test_AFightThatFailsAwayFromTheStageScreenKeepsItsErrorAndClicksNothing(play, monkeypatch):
+    def Fail(cls, *_):
+        raise RuntimeError("unknown screen")
+
+    def NotThere(cls, typeID):
+        raise RuntimeError("no stage screen")
+
+    game = play(65, 19, RefillBudget(19, 7))
+    monkeypatch.setattr(Battle, "WaitForResult", classmethod(Fail))
+    monkeypatch.setattr(Battle, "IsTeamSetup", classmethod(lambda cls: False))
+    start = Battle.Start
+
+    def Start(cls):
+        start()
+        monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(NotThere))
+
+    monkeypatch.setattr(Battle, "Start", classmethod(Start))
+    with pytest.raises(RuntimeError, match="unknown screen"):
+        game.Fight(6, 6)
+    assert game.isOn
 
 
 def test_AnEqualRunStartsFromTheResultOnlyWithoutARefill(play):

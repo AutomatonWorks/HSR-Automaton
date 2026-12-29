@@ -1,11 +1,11 @@
 from automaton_commons.LibCommon import SendKey
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.utils.reporting.Report import Report, ScreenNotShown
 
 
 # Quick Esc spam inside the menus: running out of loops here is expected, the call after it is the real back-out
@@ -17,17 +17,33 @@ def LeaveMenus():
     BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
 
 
+# After a claim: back in the game, or in the phone for the next claim
+def LeaveClaim(leaveMenus: bool) -> None:
+    if leaveMenus:
+        LeaveMenus()
+    else:
+        Game.BackToPhone()
+
+
+# True with the phone on screen. From the game world it only opens if its icon has a red dot: without one there is
+# nothing to claim.
+def OpenMarkedPhone() -> bool:
+    if IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
+        return True
+    if not IsInScreen(Game.UI.CHARA_ICON, 500):
+        raise ScreenNotShown(Report.GAME_NOT_SHOWN)
+    if not Game.PhoneEXChecker():
+        return False
+    Game.OpenPhone()
+    return True
+
+
 class Back:
     # Top right X button
     NORMAL = PixelDef("0xECE5D8", Position.R, AspectRatio.U, "Back.NORMAL", {
         Resolution.FHD: [2411, 31, Offset.NONE],
         Resolution.QHD: [3134, 40, Offset.NONE],
     })
-
-    # Specific functions only for the most used BACK's
-    @classmethod
-    def WaitForBackNormalButton(cls, delay=20000):
-        return cls.NORMAL.Wait(delay, 0, LoggerModule.LOG_WAIT)
 
     @staticmethod
     def Once():

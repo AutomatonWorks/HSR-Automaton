@@ -112,9 +112,10 @@ def window(gameScreen, monkeypatch):
     for name, replacement in {
         "IsInScreen": lambda pixel, *_: fake.Wait(pixel), "Click": fake.Click, "ClickUntil": fake.SelectTab,
         "FindExclamation": fake.HasMark, "Sleep": fake.Sleep, "MouseWheel": fake.Wheel,
-        "MouseMove": lambda *_: None, "TickCount": lambda: fake.now, "LeaveMenus": lambda: None,
+        "MouseMove": lambda *_: None, "TickCount": lambda: fake.now,
     }.items():
         monkeypatch.setattr(NoticesModule, name, replacement)
+    monkeypatch.setattr("hsr_automaton.ui_navigation.Navigation.LeaveMenus", lambda: None)
     monkeypatch.setattr(NoticesModule.ScrollShift, "Capture", fake.Capture)
     monkeypatch.setattr(NoticesModule.ScrollShift, "WaitSettled", lambda x, top, bottom, _: fake.Capture(x, top, bottom))
     monkeypatch.setattr(Notice, "_CheckNotices", classmethod(lambda cls: True))

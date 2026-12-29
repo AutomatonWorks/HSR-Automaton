@@ -3,13 +3,13 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickWhile, FindExclamation
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.markers.OcrMarker import OcrMarker
-from automaton_commons.screen.navigation.ScreenNav import IsInScreen, WaitSettled
+from automaton_commons.screen.navigation.ScreenNav import WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.ui_navigation.Game import Game
-from hsr_automaton.ui_navigation.Navigation import LeaveMenus
+from hsr_automaton.ui_navigation.Navigation import LeaveClaim, OpenMarkedPhone
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report, ScreenNotShown
 
 
@@ -58,13 +58,8 @@ class SupportCharacter:
     # True when the profile is opening.
     @classmethod
     def _Check(cls) -> bool:
-        if not IsInScreen(Game.Phone.THREE_POINTS_ICON, 50):
-            # in the game world: only open the phone if its icon has a red dot, otherwise nothing to do
-            if not IsInScreen(Game.UI.CHARA_ICON, 500):
-                raise ScreenNotShown(Report.GAME_NOT_SHOWN)
-            if not Game.PhoneEXChecker():
-                return False
-            Game.OpenPhone()
+        if not OpenMarkedPhone():
+            return False
 
         # in the phone now, either it was open already or it was just opened
         if not Game.ThreePointsEXChecker():
@@ -116,8 +111,5 @@ class SupportCharacter:
             GlobalReport.AddItem("failed", Report.SUPPORT_REWARDS, str(notShown))
 
         # Go back to InGame or Phone
-        if leaveMenus:
-            LeaveMenus()
-        else:
-            Game.BackToPhone()
+        LeaveClaim(leaveMenus)
         Logger.Log(" <--- ClaimRewards SupportCharacter End", LogLevel.DEBUG)

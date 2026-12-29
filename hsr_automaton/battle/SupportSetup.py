@@ -150,10 +150,6 @@ class SupportSetup:
             Click(cls.LAST_SLOT)
             Sleep(cls.SETTLE_MS)
         Click(spot)
-        return cls._IsPicked()
-
-    @classmethod
-    def _IsPicked(cls) -> bool:
         return cls._WaitUntil(cls._IsDetailsShown, cls.PICK_TIMEOUT_MS)
 
     @classmethod

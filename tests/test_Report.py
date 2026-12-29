@@ -15,6 +15,7 @@ from hsr_automaton.suites import LauncherSuites as LauncherSuitesModule
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation import Navigation as NavigationModule
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
@@ -44,7 +45,7 @@ class _Screen:
 def screen(host, monkeypatch):
     fake = _Screen()
     GlobalReport.Clear()
-    for module in (AssignmentsModule, BattlePassModule, DailiesModule, MailModule, NoticesModule):
+    for module in (AssignmentsModule, BattlePassModule, DailiesModule, MailModule, NoticesModule, NavigationModule):
         for name in ("Click", "ClickWhile", "SendKeyUntil", "BackToScreen", "LeaveMenus", "Sleep"):
             monkeypatch.setattr(module, name, lambda *args, **kwargs: None, raising=False)
         monkeypatch.setattr(module, "IsInScreen", fake.Shows)
@@ -206,7 +207,7 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
                         (MacroSuitesModule.Assignments, "ClaimAfterDailies"), (MacroSuitesModule.Mail, "ClaimAllMail"),
                         (MacroSuitesModule.SupportCharacter, "ClaimRewards"),
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
-                        (MacroSuitesModule.Notice, "ResolveNotices"),
+                        (MacroSuitesModule.Notice, "ResolveNotices"), (MacroSuitesModule, "LeaveMenus"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
                         (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "OpenOnTab")):
         monkeypatch.setattr(owner, name, lambda *args: None)
@@ -225,7 +226,7 @@ def test_TheLaunchedDailiesKeepTheGuideTheyEndIn(host, endReports, monkeypatch, 
     done = []
     suites = LauncherSuitesModule.LauncherSuites
     monkeypatch.setattr(suites, "EnterGameOrEnd", lambda: True)
-    monkeypatch.setattr(suites, "_BackToGame", lambda: done.append("back to game"))
+    monkeypatch.setattr(LauncherSuitesModule, "BackToGame", lambda: done.append("back to game"))
     monkeypatch.setattr(Game, "EndScreen", lambda *args: done.append("end screen"))
     monkeypatch.setattr(LauncherSuitesModule.FileHelper, "WriteEndStatus", lambda status: done.append(f"status {status}"))
     monkeypatch.setattr(LauncherSuitesModule.MacroSuites, "DoDailies", lambda: endsInGuide)

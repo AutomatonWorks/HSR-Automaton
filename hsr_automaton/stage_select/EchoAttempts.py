@@ -15,7 +15,7 @@ from yorha import Sleep, TickCount
 
 
 class EchoAttempts:
-    LEFT_PATTERN = rf"([0-{Lock.ECHO_OF_WAR_MAX}])\s*/\s*{Lock.ECHO_OF_WAR_MAX}(?!\d)"
+    LEFT_PATTERN = rf"(?<!\d)([0-{Lock.ECHO_OF_WAR_MAX}])\s*/\s*{Lock.ECHO_OF_WAR_MAX}(?!\d)"
     TRANSFORMS = ({"scale": 1},) + SCAN_TRANSFORMS
     READ_TIMEOUT_MS = 10000
     POLL_MS = 250
@@ -48,9 +48,18 @@ class EchoAttempts:
     # The line stands higher while the cost line of a refill shows, and lower with one attempt or none left
     @classmethod
     def CheckStage(cls) -> int:
+        return cls._Check(cls.STAGE_AREA, cls._StageRaises())
+
+    # The attempts the stage screen shows, None when that screen is not there
+    @classmethod
+    def ReadStage(cls):
+        return cls._WaitForLeft(cls.STAGE_AREA, cls._StageRaises())
+
+    @staticmethod
+    def _StageRaises() -> tuple:
         noSlider = Offset.NO_SLIDER.Get()
         costLine = Offset.COST_LINE.Get()
-        return cls._Check(cls.STAGE_AREA, (0, -noSlider, -Offset.NO_ATTEMPTS.Get(), costLine, costLine - noSlider))
+        return (0, -noSlider, -Offset.NO_ATTEMPTS.Get(), costLine, costLine - noSlider)
 
     @classmethod
     def AddUsed(cls, attempts) -> None:

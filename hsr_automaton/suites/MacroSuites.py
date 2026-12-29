@@ -20,18 +20,19 @@ from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.dailies.SupportCharacter import SupportCharacter
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
+from hsr_automaton.suites.DailiesSteps import DailiesSteps
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
-from hsr_automaton.ui_navigation.Navigation import Back
+from hsr_automaton.ui_navigation.Navigation import Back, LeaveMenus
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
 from hsr_automaton.utils.power.RefillPlan import RefillBudget
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError, TickCount
 
 
-def _BackToGame() -> None:
+def BackToGame() -> None:
     try:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
     except ScreenNavError as navErr:
@@ -41,7 +42,7 @@ def _BackToGame() -> None:
 # Runs one part of a chain: an error goes into the report and the next part starts from the game.
 def _RunPart(part) -> None:
     _TryPart(part)
-    _BackToGame()
+    BackToGame()
 
 
 # The part's result, or None after an error. Stays on the screen the part ended on, unless an error leads to the game.
@@ -53,7 +54,7 @@ def _TryPart(part, backOnError=False):
         Logger.Log(traceback.format_exc(), LogLevel.ERROR)
         GlobalReport.AddError(e)
         if backOnError:
-            _BackToGame()
+            BackToGame()
         return None
 
 
@@ -125,10 +126,15 @@ class MacroSuites:
         _TryPart(lambda: Mail.ClaimAllMail(False), True)
         StatusOverlay.Step(Locale.Get("step.support_rewards"))
         _TryPart(lambda: SupportCharacter.ClaimRewards(False), True)
-        StatusOverlay.Step(Locale.Get("step.achievements"))
-        _TryPart(lambda: Achievements.ClaimAchievements(False), True)
-        StatusOverlay.Step(Locale.Get("step.notices"))
-        _TryPart(Notice.ResolveNotices, True)
+        if DailiesSteps.HasAchievements():
+            StatusOverlay.Step(Locale.Get("step.achievements"))
+            _TryPart(lambda: Achievements.ClaimAchievements(False), True)
+        if DailiesSteps.HasNotices():
+            StatusOverlay.Step(Locale.Get("step.notices"))
+            _TryPart(Notice.ResolveNotices, True)
+        else:
+            # the notices are what closes the phone
+            _TryPart(LeaveMenus, True)
 
         StatusOverlay.Step(Locale.Get("step.dailies"))
         training = _TryPart(lambda: Dailies.DoDailies(True, followPower), True)
@@ -144,14 +150,14 @@ class MacroSuites:
     def DoDailies(cls) -> bool:
         Logger.Log("--------------------------Launching DoDailies-------------------------------", LogLevel.DEBUG)
         # Handle context starts in any menu
-        _BackToGame()
+        BackToGame()
         StatusOverlay.Step(Locale.Get("step.battle_pass"))
         _RunPart(BattlePass.Claim)
         # the queue's next step starts from the game
         followPower = not RemoteRuns.IsFollowed()
         endsInGuide = bool(_TryPart(lambda: cls._ClaimPhoneAndTraining(followPower)))
         if not endsInGuide:
-            _BackToGame()
+            BackToGame()
         Logger.Log("----------------------------Finished DoDailies!-----------------------------", LogLevel.DEBUG)
         return endsInGuide
 
@@ -265,7 +271,7 @@ class MacroSuites:
             gameState.SetInteractiveAuto(False)
             Logger.Log(str(e), LogLevel.ERROR)
             Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            _BackToGame()
+            BackToGame()
             _RestoreBuildingTarget()
             Game.EndScreen("error")
             GlobalReport.AddError(e)
