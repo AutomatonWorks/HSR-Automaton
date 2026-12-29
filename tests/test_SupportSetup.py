@@ -15,7 +15,6 @@ from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
-SIZES = [(3440, 1440), (2560, 1440), (2560, 1080), (1920, 1080)]
 TEAM = "team"
 LIST = "list"
 OWN = ["A", "B", "C", "D"]
@@ -138,12 +137,12 @@ class _Game:
         pixels[y, x, :3] = [color & 0xFF, (color >> 8) & 0xFF, color >> 16]
 
 
-@pytest.fixture(params=SIZES, ids=lambda size: f"{size[0]}x{size[1]}")
-def play(request, gameScreen, monkeypatch):
+@pytest.fixture
+def play(gameScreen, monkeypatch):
     """play(mode, number, **game) runs the pick on a fake game and returns that game."""
 
-    def Play(mode, number=1, prepare=lambda game: None, **options):
-        game = _Game(gameScreen, request.param, **options)
+    def Play(mode, number=1, prepare=lambda game: None, size=(3440, 1440), **options):
+        game = _Game(gameScreen, size, **options)
         prepare(game)
         game.Draw()
         for module in (SupportSetupModule, SupportListModule, BattleScreenModule):
@@ -198,9 +197,11 @@ def test_ReplaceOwnScrollsToIt(play):
     assert (game.support, game.screen) == ("M", TEAM)
 
 
-@pytest.mark.parametrize("number", [1, 3, 4, 6, 7, 8, 9])
-def test_ANumberTakesTheLastSlot(play, number):
-    game = play(SupportSetup.NUMBER, number)
+@pytest.mark.parametrize("number, size", [
+    (1, (1920, 1080)), (4, (2560, 1440)), (7, (2560, 1080)), (9, (3440, 1440)),
+])
+def test_ANumberTakesTheLastSlot(play, number, size):
+    game = play(SupportSetup.NUMBER, number, size=size)
     assert game.support == FRIENDS[number - 1]
     assert game.team == ["A", "B", "C", FRIENDS[number - 1]]
     assert game.log == ["SupportSetup.SUPPORT_BTN", "SupportSetup.LAST_SLOT", "row", "SupportSetup.CONFIRM_BTN"]

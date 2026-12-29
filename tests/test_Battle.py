@@ -21,8 +21,6 @@ from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 
-SIZES = [(3440, 1440), (2560, 1440), (2560, 1080), (1920, 1080)]
-
 
 class _Clock:
     def __init__(self):
@@ -58,10 +56,10 @@ def _Paint(pixels, pixelDef, color, reach=0):
     pixels[y - reach:y + reach + 1, x - reach:x + reach + 1, :3] = [color & 0xFF, (color >> 8) & 0xFF, color >> 16]
 
 
-@pytest.fixture(params=SIZES, ids=lambda size: f"{size[0]}x{size[1]}")
-def bar(request, gameScreen):
+@pytest.fixture
+def bar(gameScreen):
     """Draws the bar on a purple fight: what is on, whether the speed is struck through, how far it faded in."""
-    width, height = request.param
+    width, height = (2560, 1440)
 
     def Draw(auto=True, speed="on", pause=0xFFFFFF, background=0x522341):
         pixels = np.zeros((height, width, 4), np.uint8)

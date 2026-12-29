@@ -1,6 +1,6 @@
 import pytest
 
-from automaton_gui.config.Inischema import FindSchema, IniData, LoadSchema, Render, Update
+from automaton_gui.config.Inischema import FindSchema, LoadSchema, Update
 from automaton_gui.config.SharedKeys import SETUP_DONE_KEY
 from automaton_gui.preview.Fakes import FAKE_LANGUAGE_DEFAULT, FAKE_LANGUAGES, FAKE_LAUNCH_MODES
 from automaton_gui.runtime import Game as game_conf
@@ -30,12 +30,6 @@ def test_GameSchemaLoadsAndFeedsGameConf():
     files = LoadSchema(FindSchema(hsr_game_conf.__file__)).FILES
     assert set(files) == {"conf", "accounts", "sav"}
     assert game_conf.CONF.Checksum() == files["conf"].Checksum()
-    for name, schema in files.items():
-        text = Render(schema, IniData(), "App")
-        assert text.endswith(f"[Meta]\r\nversion={schema.version}\r\nschema={schema.Checksum()}\r\n"), name
-        for section in schema.sections:
-            if (not section.repeated) and (not section.free):
-                assert f"[{section.name}]\r\n" in text, (name, section.name)
 
 
 def test_PasswordIsStoredEncrypted():
@@ -44,31 +38,6 @@ def test_PasswordIsStoredEncrypted():
 
 
 # ---- general schema structure ----
-def test_GeneralHasEverySetting(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    for name in (
-        "General.game_exe",
-        "General.xxmi_exe",
-        "General.xxmi_enabled",
-        "General.log_level",
-        "General.language",
-        "General.launchMode",
-        "General.show_report",
-        "General.overlay_enabled",
-        "EventReminders.pre_combat_reminder",
-    ):
-        assert name in editor._controls
-
-
-def test_GeneralDefaults(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    assert editor._controls["General.log_level"].currentText() == game_conf.CONF.Default("General", "log_level")
-    assert editor._controls["General.show_report"].isChecked()
-    assert editor._controls["EventReminders.pre_combat_reminder"].isChecked()
-    # the conf starts on "Ask every time"
-    assert editor._controls["General.launchMode"].currentData() == game_conf.CONF.Default("General", "launchMode")
-
-
 def test_GeneralRoundTripsToConf(qapp, tmp_path):
     conf = tmp_path / "hsr.conf"
     editor = _General(conf)

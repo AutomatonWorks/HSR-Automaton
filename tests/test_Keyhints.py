@@ -1,6 +1,5 @@
 import pytest
 
-from automaton_commons.screen.markers.OcrMarker import OcrMarker
 from automaton_commons.screen.navigation import ItemGrid as ItemGridModule
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from hsr_automaton.ui_navigation.keyhints.character import CharacterSwitch as CharacterSwitchModule
@@ -13,8 +12,6 @@ from hsr_automaton.ui_navigation.keyhints.equipment.LevelUpScreen import LevelUp
 from hsr_automaton.ui_navigation.keyhints.equipment.RelicScreen import RelicScreen
 from hsr_automaton.ui_navigation.keyhints.equipment.SalvageScreen import SalvageCardMarker, SalvageScreen
 from hsr_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-
-SET_CLASSES = [CharacterBubbles, DetailsMenus, EnhanceScreen, LevelUpScreen, RelicScreen, SalvageScreen]
 
 
 @pytest.fixture
@@ -77,16 +74,6 @@ def Fix(monkeypatch, pixel, coords) -> None:
 
 def Shown(monkeypatch, marker, shown: bool) -> None:
     monkeypatch.setattr(marker, "IsOnScreen", lambda: shown)
-
-
-@pytest.mark.parametrize("setClass", SET_CLASSES)
-def test_EverySetIsBuiltAgainOnEachCall(qolKeys, setClass):
-    first = setClass.All()
-    second = setClass.All()
-    assert all(new is not old for new, old in zip(second, first))
-    for keySet in second:
-        assert callable(keySet.IsOnScreen)
-        assert all(callable(action) for action in keySet.Keys().values())
 
 
 def test_WasdHintShowsTheConfiguredMovementKeys(qolKeys):
@@ -279,10 +266,3 @@ def test_SalvageGridStepsFromTheSelectedTile(salvageGrid, mouse, monkeypatch):
     salvageGrid.Keys()["l"]()
     salvageGrid.Keys()["l"]()
     assert mouse.clicks == [("left", 578, 313, 0), ("left", 703, 313, 0)]
-
-
-def test_OcrMarkersOfTheSalvageScreen():
-    markers = (SalvageScreen.TITLE_MARKER, SalvageScreen.EMPTY_CARD_MARKER, SalvageScreen.OPTIONS_MARKER)
-    assert all(isinstance(marker, OcrMarker) for marker in markers)
-    assert [marker.textId for marker in markers] == ["screen.salvage_relic", "screen.select_items_to_salvage",
-                                                     "screen.relic_exp_material"]

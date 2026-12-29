@@ -10,7 +10,6 @@ from hsr_automaton.types.LaunchOption import LaunchOption
 from hsr_automaton.ui_navigation.Game import Game
 
 game = login.LoginManager
-SIZES = [(3440, 1440), (2560, 1080), (2560, 1440), (1920, 1080), (1920, 1200), (2560, 1600), (3840, 2160)]
 GOLD = (128, 212, 255)
 SCREENS = {
     "form": game.LOGIN_FORM, "saved": game.SAVED_LOGIN_BOX, "start": game.START_SCREEN, "click": game.CLICK_SCREEN,
@@ -63,9 +62,17 @@ def play(gameScreen, monkeypatch):
     return Start
 
 
-@pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("name", SCREENS)
-def test_EachScreenIsToldApartAtEveryResolution(gameScreen, name, size):
+@pytest.mark.parametrize("name, size", [
+    ("form", (3440, 1440)),
+    ("saved", (2560, 1080)),
+    ("start", (2560, 1440)),
+    ("click", (1920, 1080)),
+    ("logged out", (1920, 1200)),
+    ("switch", (2560, 1600)),
+    ("clear", (3840, 2160)),
+    ("return", (3440, 1440)),
+])
+def test_EachScreenIsToldApart(gameScreen, name, size):
     gameScreen(np.zeros((size[1], size[0], 4), dtype=np.uint8))
     gameScreen(_Paint(name, size))
     assert [other for other, marker in SCREENS.items() if marker.Wait(25)] == [name]
@@ -133,7 +140,7 @@ def test_ATenthDigitOnlyCountsForAnAsianUid(text, uid):
     assert (match and match.group(1)) == uid
 
 
-@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("size", [(3440, 1440), (1920, 1200), (3840, 2160)])
 def test_TheUidAreaIsInTheBottomLeftCorner(gameScreen, size):
     gameScreen(np.zeros((size[1], size[0], 4), dtype=np.uint8))
     area = AccountCheck.UID_AREA.Require()

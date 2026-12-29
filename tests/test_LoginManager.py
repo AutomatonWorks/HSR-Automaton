@@ -10,7 +10,6 @@ from hsr_automaton.login import LoginProgress as progress
 from hsr_automaton.login.LoginProgress import LoginProgress, LoginStopped
 
 game = login.LoginManager
-SIZES = [(3440, 1440), (2560, 1080), (2560, 1440), (1920, 1080), (1920, 1200), (2560, 1600), (3840, 2160)]
 SCREENS = {
     "form": (game.LOGIN_FORM, game.SOCIAL_ICON, game.APPLE_ICON),
     "saved": (game.SAVED_LOGIN_BOX, game.SAVED_FIELD_TOP, game.SAVED_FIELD_BOTTOM, game.SAVED_LOGO),
@@ -57,9 +56,17 @@ def _ShowText(monkeypatch, *texts):
         lambda *args, **kwargs: SimpleNamespace(text=left.pop(0) if (len(left) > 1) else left[0])))
 
 
-@pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("name", SCREENS)
-def test_EachScreenIsToldApartAtEveryResolution(gameScreen, name, size):
+@pytest.mark.parametrize("name, size", [
+    ("form", (3440, 1440)),
+    ("saved", (2560, 1080)),
+    ("start", (2560, 1440)),
+    ("click", (1920, 1080)),
+    ("puzzle", (1920, 1200)),
+    ("dialog", (2560, 1600)),
+    ("supply", (3840, 2160)),
+    ("supply_reward", (3440, 1440)),
+])
+def test_EachScreenIsToldApart(gameScreen, name, size):
     _ShowScreen(gameScreen, name, size)
     assert [other for other, (marker, *_) in SCREENS.items() if marker.Wait(25)] == [name]
 

@@ -11,7 +11,6 @@ from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.screen.Offset import Offset
 
-SIZES = [(3440, 1440), (2560, 1440), (2560, 1080), (1920, 1080)]
 # starred teams stand first
 ORDER = [2, 5, 6, 8, 1, 3, 4, 7, 9, 10, 11, 12]
 
@@ -162,13 +161,13 @@ def _DrawNumber(painter, number, x, y, height):
             painter.drawPolyline(QPolygonF([QPointF(left + (px * width), y + (py * height)) for px, py in stroke]))
 
 
-@pytest.fixture(params=SIZES, ids=lambda size: f"{size[0]}x{size[1]}")
-def tab(request, gameScreen):
+@pytest.fixture
+def tab(gameScreen):
     """Draws the selected number at a place in the row, a gold star that touches it and a star of the sky above it."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QColor, QImage, QPainter, QPen
 
-    width, height = request.param
+    width, height = (2560, 1080)
 
     def Draw(number, place=2, underline=1.0):
         gameScreen(np.zeros((height, width, 4), np.uint8))

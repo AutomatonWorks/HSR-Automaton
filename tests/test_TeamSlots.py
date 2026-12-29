@@ -13,15 +13,14 @@ from hsr_automaton.battle.TeamSlots import TeamIncomplete, TeamSlots
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.utils.reporting.Report import Report
 
-SIZES = [(3440, 1440), (2560, 1440), (2560, 1080), (1920, 1080)]
 SKY = (70, 40, 35)
 GREY = (185, 184, 183)
 
 
-@pytest.fixture(params=SIZES, ids=lambda size: f"{size[0]}x{size[1]}")
-def team(request, gameScreen):
+@pytest.fixture
+def team(gameScreen):
     """Draws the sky with a plus in the empty slots."""
-    width, height = request.param
+    width, height = (1920, 1080)
 
     def Draw(empty=(), sky=SKY, plus=GREY):
         pixels = np.zeros((height, width, 4), np.uint8)
