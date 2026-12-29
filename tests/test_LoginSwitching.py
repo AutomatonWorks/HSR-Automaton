@@ -62,16 +62,8 @@ def play(gameScreen, monkeypatch):
     return Start
 
 
-@pytest.mark.parametrize("name, size", [
-    ("form", (3440, 1440)),
-    ("saved", (2560, 1080)),
-    ("start", (2560, 1440)),
-    ("click", (1920, 1080)),
-    ("logged out", (1920, 1200)),
-    ("switch", (2560, 1600)),
-    ("clear", (3840, 2160)),
-    ("return", (3440, 1440)),
-])
+@pytest.mark.parametrize("name", SCREENS)
+@pytest.mark.parametrize("size", [(1920, 1080), (3440, 1440)], ids=["FHD", "QHD"])
 def test_EachScreenIsToldApart(gameScreen, name, size):
     gameScreen(np.zeros((size[1], size[0], 4), dtype=np.uint8))
     gameScreen(_Paint(name, size))

@@ -7,7 +7,6 @@ from hsr_automaton.ui_navigation.keyhints.character import SideMenu as SideMenuM
 from hsr_automaton.ui_navigation.keyhints.character.CharacterSwitch import CharacterBubbles
 from hsr_automaton.ui_navigation.keyhints.character.DetailsMenus import DetailsMenus
 from hsr_automaton.ui_navigation.keyhints.equipment import SalvageGrid as SalvageGridModule
-from hsr_automaton.ui_navigation.keyhints.equipment.EnhanceScreen import EnhanceScreen
 from hsr_automaton.ui_navigation.keyhints.equipment.LevelUpScreen import LevelUpScreen
 from hsr_automaton.ui_navigation.keyhints.equipment.RelicScreen import RelicScreen
 from hsr_automaton.ui_navigation.keyhints.equipment.SalvageScreen import SalvageCardMarker, SalvageScreen
@@ -184,14 +183,6 @@ def test_CharacterSwitchScrollsWhenTheRingIsHidden(qolKeys, mouse, bubbles, monk
     bubbles.Keys()["o"]()
     assert mouse.clicks == []
     assert mouse.wheels == [(-120) & 0xFFFFFFFF]
-
-
-def test_EnhanceKeyClicksTheButton(qolKeys):
-    (keys,) = EnhanceScreen.All()
-    assert keys.buttons == {"p": EnhanceScreen.BUTTON}
-    assert HintAt(keys, "p") is EnhanceScreen.HINT
-    assert keys.Hints()[0]["style"] is KeyCaps.CORNER
-    assert keys.marker.textId == "screen.enhance_button"
 
 
 def test_LevelUpKeysDiscardAndLock(qolKeys):

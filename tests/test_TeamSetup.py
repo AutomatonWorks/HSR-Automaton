@@ -161,13 +161,13 @@ def _DrawNumber(painter, number, x, y, height):
             painter.drawPolyline(QPolygonF([QPointF(left + (px * width), y + (py * height)) for px, py in stroke]))
 
 
-@pytest.fixture
-def tab(gameScreen):
+@pytest.fixture(params=[(1920, 1080), (3440, 1440)], ids=["FHD", "QHD"])
+def tab(request, gameScreen):
     """Draws the selected number at a place in the row, a gold star that touches it and a star of the sky above it."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QColor, QImage, QPainter, QPen
 
-    width, height = (2560, 1080)
+    width, height = request.param
 
     def Draw(number, place=2, underline=1.0):
         gameScreen(np.zeros((height, width, 4), np.uint8))

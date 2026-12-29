@@ -17,10 +17,10 @@ SKY = (70, 40, 35)
 GREY = (185, 184, 183)
 
 
-@pytest.fixture
-def team(gameScreen):
+@pytest.fixture(params=[(1920, 1080), (3440, 1440)], ids=["FHD", "QHD"])
+def team(request, gameScreen):
     """Draws the sky with a plus in the empty slots."""
-    width, height = (1920, 1080)
+    width, height = request.param
 
     def Draw(empty=(), sky=SKY, plus=GREY):
         pixels = np.zeros((height, width, 4), np.uint8)

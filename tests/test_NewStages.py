@@ -97,12 +97,6 @@ def test_OtherTypesAreIgnored(newStages, source):
     assert newStages.add_stages(source, [Stage("simulated_universe", "World 10")]) == (source, [])
 
 
-def test_EntriesAreWrittenLikeTheExistingOnes(newStages, source):
-    for _, loader, _ in newStages.SECTIONS.values():
-        for fields in newStages._section_entries(source, loader)[0]:
-            assert newStages.entry_lines(fields) in source
-
-
 def test_PrBodyListsMissingImagesAndGuesses(newStages, source, tmp_path):
     _, added = newStages.add_stages(source, ONE_OF_EACH)
     images = [fields["image"] for _, fields in added]

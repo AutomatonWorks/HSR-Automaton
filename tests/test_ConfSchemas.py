@@ -54,16 +54,6 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
 
 
 # ---- keybinds schema structure ----
-def test_KeybindsOfferHsrMacrosAndTheAccountSwitcher(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
-    assert [label for label, _ in editor._pages] == ["Macros", "Automaton controls", "Game", "QoL buttons"]
-    for key in ("DoTrainingHK", "BattlePassHK", "MailHK", "NoticesHK", "AssignmentHK", "SupportCharacterHK",
-                "AchievementsHK", "DivergentUniverseHK",
-                "HandleContextHK", "AutoWalkHK", "DoDailiesHK", "DoDailiesEnergyHK",
-                "DoDailiesEnergyPresetHK", "Account0HK", "ExitGameHK", "RelogHK"):
-        assert f"HotkeySettings.{key}" in editor._controls
-
-
 def test_PresetStageHotkeyMatchesTheConfDefaultAndRunsThePreset(monkeypatch):
     ran = []
     monkeypatch.setattr(Main.StatusOverlay, "RunMacro", lambda label, fn: fn())

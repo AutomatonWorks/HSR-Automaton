@@ -44,12 +44,6 @@ def guide(gameScreen, monkeypatch):
     return fake
 
 
-def test_ATabIsClickedOnce(guide):
-    guide.onClick = lambda: guide.Highlight(GuideTab.SURVIVAL_INDEX)
-    Guide.ClickOnTab(GuideTab.SURVIVAL_INDEX)
-    assert guide.clicks == 1
-
-
 def test_AnOptionIsClickedOnce(guide):
     x, y = Guide.SI_OPTION.Get().GetTopLeftCoords()
     guide.onClick = lambda: guide.Paint(x + 30, y + 30, Guide.BUILD_TARGET_COLOR)

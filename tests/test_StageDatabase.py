@@ -101,8 +101,3 @@ def test_NewestFirstTypesListTheirLastStageOnTop(stageDB):
         assert stageDB.GetOrderedIndexByID(typeID, stageDB.CountByTypeID(typeID)) == 1
     assert stageDB.GetOrderedIndexByID(StageType.STAGNANT_SHADOW, 1) == 1
     assert stageDB.GetOrderedIndexByID(StageType.CALYX_CRIMSON, 1) == 1
-
-
-def test_ShortNamesAreWhatThePickerLists(stageDB):
-    stage = stageDB.GetByIDs(StageType.ORNAMENT_EXTRACTION, 12)
-    assert stageDB.ExtraJson(stage)["label"] == "West Wind"

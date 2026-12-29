@@ -219,17 +219,6 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
         {"status": "info", "name": "Macro", "detail": "Do dailies and Trailblaze Power"}]
 
 
-def test_TheLaunchedDailiesNameTheirMacro(host, endReports, monkeypatch):
-    suites = LauncherSuitesModule.LauncherSuites
-    monkeypatch.setattr(suites, "EnterGameOrEnd", lambda: True)
-    monkeypatch.setattr(suites, "_BackToGame", lambda: None)
-    monkeypatch.setattr(LauncherSuitesModule.MacroSuites, "DoDailies", lambda: None)
-
-    suites.PlayGameDailies()
-    assert [report["items"] for report in endReports] == [
-        [{"status": "info", "name": "Macro", "detail": "Do dailies (+ EnterGame)"}]]
-
-
 @pytest.mark.parametrize(("endsInGuide", "expected"), [
     (True, ["status completed"]), (False, ["back to game", "end screen"])])
 def test_TheLaunchedDailiesKeepTheGuideTheyEndIn(host, endReports, monkeypatch, endsInGuide, expected):

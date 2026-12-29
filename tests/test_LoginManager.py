@@ -56,16 +56,8 @@ def _ShowText(monkeypatch, *texts):
         lambda *args, **kwargs: SimpleNamespace(text=left.pop(0) if (len(left) > 1) else left[0])))
 
 
-@pytest.mark.parametrize("name, size", [
-    ("form", (3440, 1440)),
-    ("saved", (2560, 1080)),
-    ("start", (2560, 1440)),
-    ("click", (1920, 1080)),
-    ("puzzle", (1920, 1200)),
-    ("dialog", (2560, 1600)),
-    ("supply", (3840, 2160)),
-    ("supply_reward", (3440, 1440)),
-])
+@pytest.mark.parametrize("name", SCREENS)
+@pytest.mark.parametrize("size", [(1920, 1080), (3440, 1440)], ids=["FHD", "QHD"])
 def test_EachScreenIsToldApart(gameScreen, name, size):
     _ShowScreen(gameScreen, name, size)
     assert [other for other, (marker, *_) in SCREENS.items() if marker.Wait(25)] == [name]

@@ -56,10 +56,10 @@ def _Paint(pixels, pixelDef, color, reach=0):
     pixels[y - reach:y + reach + 1, x - reach:x + reach + 1, :3] = [color & 0xFF, (color >> 8) & 0xFF, color >> 16]
 
 
-@pytest.fixture
-def bar(gameScreen):
+@pytest.fixture(params=[(1920, 1080), (3440, 1440)], ids=["FHD", "QHD"])
+def bar(request, gameScreen):
     """Draws the bar on a purple fight: what is on, whether the speed is struck through, how far it faded in."""
-    width, height = (2560, 1440)
+    width, height = request.param
 
     def Draw(auto=True, speed="on", pause=0xFFFFFF, background=0x522341):
         pixels = np.zeros((height, width, 4), np.uint8)
