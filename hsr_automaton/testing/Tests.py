@@ -6,7 +6,7 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, OpenByKe
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
-from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.hotkeys.Key import Key
@@ -44,10 +44,9 @@ def TestGuideStageTypes():
 
 
 # Scroll test over every stage of every Survival Index stage type, one second after each scroll.
-# Needs the game in the open world. Uncomment the MsgBox below to step through it (No stops the test).
+# Needs the game in the open world.
 def TestGuideScrollAll():
     stageDB = StageDatabase.GetInstance()
-    stageTypeDB = StageTypeDatabase.GetInstance()
     rowPx = Offset.GUIDE_STAGE_BTN_Y.Get()
 
     # stage type -> its option in the Survival Index, in on-screen order
@@ -65,7 +64,6 @@ def TestGuideScrollAll():
 
     for entry in types:
         typeID = entry[0]
-        typeName = stageTypeDB.GetNameByID(typeID)  # noqa: F841 - only read by the commented-out step-through block
         count = stageDB.CountByTypeID(typeID)
 
         Guide.ClickOnStageType(entry[1])
@@ -78,17 +76,8 @@ def TestGuideScrollAll():
             index = Guide.GetButtonIndex(typeID, stageID)
             notches = Guide.ScrollStageList(typeID, index, rowPx)
 
-            # answer := MsgBox(typeName ": looking for id " A_Index "/" count
-            #     " (" stageDB.GetNameByID(typeID, A_Index) ")`n"
-            #     "button index " index ", scrolled " notches " notches`n`n"
-            #     "Continue?", "Guide scroll test", "YesNo")
-
             # back to the top, exactly as far as it went
             if notches > 0:
                 MouseWheel("WheelUp", notches)
             Sleep(1000)
-
-            # if answer = "No" {
-            #     return
-            # }
     GuiBridge.Alert("Every stage tested.")
