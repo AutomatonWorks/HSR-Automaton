@@ -205,6 +205,8 @@ ACCOUNTS = IniFile(
             Key("end_screen", 0),
             Key("NoticesInDailies", 0),
             Key("AchievementsInDailies", 0),
+            Key("WeeklyEcho", 0),
+            Key("WeeklyEchoStageID", 0),
             Key("PresetModeSkipSelect", 0),
             Key("PresetModeStageTypeID", 0),
             Key("PresetModeStageID", 0),

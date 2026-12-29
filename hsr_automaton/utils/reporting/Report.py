@@ -21,6 +21,7 @@ class Report(ReportCore):
     ACHIEVEMENTS = "Achievements"
     QUICK_FARM = "Quick Farm"
     COMBAT = "Combat"
+    ECHO_OF_WAR = "Echo of War"
     MACRO = "Macro"
 
     ALREADY_CLAIMED = "already claimed"

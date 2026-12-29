@@ -108,6 +108,7 @@ class Lang_en:
         "dailies.step_claiming": "Claiming Daily Training",
         "basicauto.step_walking": "Walking forward, press Move forward or the hotkey to stop",
 
+        "stage_select.weekly_echo_not_set": "No stage is chosen for the weekly Echo of War: its attempts were not used.",
         "stage_select.step_selecting": "Selecting the stage",
         "stage_select.step_attempts": "Setting the attempts",
         "stage_select.step_quick_farm": "Quick Farm with coupons",
@@ -289,6 +290,8 @@ class Lang_en:
         "gui.account_settings.group.dailies": "Dailies",
         "gui.account_settings.preset_skip.label": "Skip stage picker",
         "gui.account_settings.preset_skip.help": "Run the configured stage straight away instead of opening the picker when this launch mode starts.",
+        "gui.account_settings.weekly_echo.label": "Weekly Echo of War",
+        "gui.account_settings.weekly_echo.help": "The preset run first uses this week's Echo of War attempts on the chosen stage.",
         "gui.account_settings.group.auto_farm": "Preset stage",
         "gui.account_settings.server.label": "Server",
         "gui.account_settings.server.help": "Server this account plays on. Daily and weekly resets follow its time zone.",

@@ -49,6 +49,8 @@ PRESET_TYPE_KEY = "PresetModeStageTypeID"
 PRESET_STAGE_KEY = "PresetModeStageID"
 PRESET_SKIP_KEY = "PresetModeSkipSelect"
 OPTIMIZE_RUNS = False
+# StageType.ECHO_OF_WAR, which cannot be imported here: it needs the registered game
+ECHO_OF_WAR_TYPE = 6
 
 MAIL_FIELD_WIDTH = 210
 
@@ -196,6 +198,12 @@ def AccountSchema(
                 "Run the configured stage straight away instead of opening the "
                 "picker when this launch mode starts.",
             ),
+        )], [BoolSetting(
+            "WeeklyEcho",
+            At("weekly_echo.label", "Weekly Echo of War"),
+            default=ACCOUNTS.Default("Account", "WeeklyEcho"),
+            help=At("weekly_echo.help", "The preset run first uses this week's Echo of War attempts on the chosen stage."),
+            stageKey="WeeklyEchoStageID", stageType=ECHO_OF_WAR_TYPE,
         )]),
     ]
 

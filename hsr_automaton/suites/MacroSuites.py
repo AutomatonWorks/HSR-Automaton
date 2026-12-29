@@ -20,7 +20,10 @@ from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.dailies.SupportCharacter import SupportCharacter
 from hsr_automaton.lazy_macros.BasicAuto import BasicAuto
 from hsr_automaton.stage_select.StageSelect import StageSelect
+from hsr_automaton.stage_select.WeeklyEcho import WeeklyEcho
 from hsr_automaton.suites.DailiesSteps import DailiesSteps
+from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Game import Game
@@ -180,6 +183,29 @@ class MacroSuites:
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             _RunPart(BattlePass.Claim)
 
+    @classmethod
+    def _FightPreset(cls) -> None:
+        if WeeklyEcho.IsDue():
+            _RunPart(cls._FightWeeklyEcho)
+        StageSelect.OrchestratorUntilExhausted()
+
+    @staticmethod
+    def _FightWeeklyEcho() -> None:
+        stageID = WeeklyEcho.StageID()
+        if stageID == 0:
+            GlobalReport.AddItem("error", Locale.Get("stage_select.weekly_echo_not_set"))
+            return
+        attemptsBefore = GlobalReport.combatAttempts
+        try:
+            StageSelect.FarmEchoOfWar(stageID)
+        except TeamIncomplete as incomplete:
+            GlobalReport.SkipCombat(str(incomplete))
+        finally:
+            attempts = GlobalReport.combatAttempts - attemptsBefore
+            if attempts > 0:
+                stageName = StageDatabase.GetInstance().GetNameByID(StageType.ECHO_OF_WAR, stageID)
+                GlobalReport.AddItem("done", Report.ECHO_OF_WAR, f"{stageName}, {Report.Attempts(attempts)}")
+
     # The saved stage, then the claims.
     # Runs all Trailblaze Power on the account's preset stage (set by the
     # stage picker the preset launch modes open, read via PresetStageIDs).
@@ -203,7 +229,7 @@ class MacroSuites:
         GlobalReport.ChangeStart(Report.SelectedCombat(1))
         GlobalReport.SetHeader(Report.CombatHeader(1))
 
-        cls._FightThenClaim(StageSelect.OrchestratorUntilExhausted)
+        cls._FightThenClaim(cls._FightPreset)
         GlobalReport.AddItem("info", Report.MACRO, macroDetail)
         if withEndScreen:
             Game.EndScreen()
