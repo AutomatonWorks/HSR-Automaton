@@ -10,8 +10,8 @@ class DailiesSteps:
 
     @classmethod
     def HasAchievements(cls) -> bool:
-        return bool(IniValidator.ValidateBool(AccountSettings.Read(cls.ACHIEVEMENTS_KEY, 1)))
+        return bool(IniValidator.ValidateBool(AccountSettings.Read(cls.ACHIEVEMENTS_KEY, 0)))
 
     @classmethod
     def HasNotices(cls) -> bool:
-        return bool(IniValidator.ValidateBool(AccountSettings.Read(cls.NOTICES_KEY, 1)))
+        return bool(IniValidator.ValidateBool(AccountSettings.Read(cls.NOTICES_KEY, 0)))

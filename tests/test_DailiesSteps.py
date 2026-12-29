@@ -33,6 +33,13 @@ def test_OnlyTheEnabledPartsRunAndThePhoneIsClosed(phone, notices, achievements)
     assert phone.screen is Game.UI.CHARA_ICON
 
 
+def test_AnAccountThatNeverChoseRunsNeither(phone):  # noqa: F811
+    _SaveAccount()
+    phone.marks = set(WINDOWS) | set(SUPPORT_MARKS)
+    MacroSuites._ClaimPhoneAndTraining()
+    assert not {"Notices", "Achievements"} & {name for name, _status, _detail in _Report()}
+
+
 def test_TheSingleMacrosRunAnyway(phone):  # noqa: F811
     _SaveAccount(NoticesInDailies=0, AchievementsInDailies=0)
     phone.marks = {Game.Phone.NOTICE_EX, Game.Phone.ACHIEVEMENTS_EX}
@@ -41,8 +48,8 @@ def test_TheSingleMacrosRunAnyway(phone):  # noqa: F811
     assert phone.claimed == [Achievements.CLAIM_ALL, Notice.NOTICES_TAB, Notice.NEWS_TAB]
 
 
-def test_TheMacroMenuGetsBothPartsSwitchedOn(host):
+def test_TheMacroMenuGetsBothPartsSwitchedOff(host):
     assert ConfigPayload._DailiesParts() == [
-        {"key": "NoticesInDailies", "label": "Notices", "default": 1},
-        {"key": "AchievementsInDailies", "label": "Achievements", "default": 1},
+        {"key": "NoticesInDailies", "label": "Notices", "default": 0},
+        {"key": "AchievementsInDailies", "label": "Achievements", "default": 0},
     ]
