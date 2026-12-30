@@ -24,14 +24,6 @@ class Lang_en:
         "dailies.weekly": "Complete",
 
         # screens recognised by OCR
-        "screen.relic_switch": "Relic Switch",
-        "screen.salvage_relic": "Salvage Relic",
-        "screen.select_items_to_salvage": "Select the items to salvage",
-        "screen.relic_exp_material": "Relic EXP Material",
-        "screen.reroll": "Reroll",
-        "screen.information": "Information",
-        "screen.level_up": "Level Up",
-        "screen.enhance_button": "Enhance",
         "screen.support_reward": "Support Reward",
         "screen.achievement_rewards": "Achievement Rewards",
         "screen.wrong_password": "Account or password error",

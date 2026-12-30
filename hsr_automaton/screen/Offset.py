@@ -198,3 +198,13 @@ class Offset:
         Resolution.FHD: 45,
         Resolution.QHD: 60
     })
+    # The salvage list keeps its left edge and drops 5 columns at 1080, 6 at 1440
+    SALVAGE_GRID_COLUMNS = OffsetDef({
+        Resolution.FHD: 624,
+        Resolution.QHD: 998
+    })
+    # The icons left of a leveled relic move by half of what the middle of the screen moves
+    LEVEL_UP_ICONS = OffsetDef({
+        Resolution.FHD: 160,
+        Resolution.QHD: 220
+    })
