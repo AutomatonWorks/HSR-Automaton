@@ -148,9 +148,10 @@ def test_CharacterSwitchUsesPreviousAndNextOnTheCharacterMenu(qolKeys):
 GOLD_RING, PURPLE_RING = (0x62, 0xA5, 0xDE), (0xB3, 0x42, 0x72)
 
 
-# The bar at 16:9: from 420 to 1474, bubbles 108 px apart, the ring's top 29 px wide.
+# The bar at 16:9: from 420 to 1474, bubbles 108 px apart, the ring's top 29 px wide, 9 px faded at either end.
 class FakeBar:
     LEFT, RIGHT = 420, 1474
+    FADE = 9
 
     def __init__(self, mouse) -> None:
         self.mouse = mouse
@@ -167,6 +168,8 @@ class FakeBar:
         middles = [(middle, 2) for middle in self.others] + ([] if (self.ring is None) else [(self.ring, 14)])
         for middle, half in middles:
             pixels[:, max(0, (middle - half) - x):max(0, (middle + half + 1) - x), :3] = self.color
+        pixels[:, :self.FADE] = 0
+        pixels[:, width - self.FADE:] = 0
         return pixels
 
 
@@ -194,6 +197,9 @@ def test_CharacterSwitchClicksTheBubbleNextToTheRing(qolKeys, mouse, bubbles, co
 @pytest.mark.parametrize(("ring", "key", "draggedBy", "expected"), [
     (1370, "o", -432, 1370 - 432 + 108),
     (1466, "o", -432, 1466 - 432 + 108),
+    # 12 px of the ring show at either end
+    (1468, "o", -432, 1468 - 432 + 108),
+    (426, "u", 432, 426 + 432 - 108),
     (505, "u", 432, 505 + 432 - 108),
 ])
 def test_CharacterSwitchDragsTheBarAtItsEnds(qolKeys, mouse, bubbles, ring, key, draggedBy, expected):
@@ -222,9 +228,23 @@ def test_CharacterScreenAt16To10(monkeypatch):
     assert CharacterBubbles.E_HINT.GetCoords() == pytest.approx([1505, 79], abs=2)
 
 
-def test_CharacterSwitchDoesNothingWhenTheRingIsHidden(qolKeys, mouse, bubbles):
+# The neighbour of a ring cut off at one end is inside the bar on the other side.
+@pytest.mark.parametrize(("ring", "key", "expected"), [(1468, "u", 1360), (426, "o", 534)])
+def test_CharacterSwitchClicksNextToACutOffRing(qolKeys, mouse, bubbles, ring, key, expected):
+    bubbles.fakeBar.ring = ring
+    bubbles.Keys()[key]()
+    ((_, x, y, _),) = mouse.clicks
+    assert (x, y) == (pytest.approx(expected, abs=2), 67)
+    assert mouse.downs == []
+
+
+# Pixels of the ring's color near an end, too few for a ring: 5 px or less each.
+@pytest.mark.parametrize("others", [[], [1454], [1463], [1467], [427], [431], [440, 1440, 1450, 1460]])
+@pytest.mark.parametrize("key", ["o", "u"])
+def test_CharacterSwitchDoesNothingWhenTheRingIsHidden(qolKeys, mouse, bubbles, others, key):
     bubbles.fakeBar.ring = None
-    bubbles.Keys()["o"]()
+    bubbles.fakeBar.others = others
+    bubbles.Keys()[key]()
     assert (mouse.clicks, mouse.moves) == ([], [])
 
 

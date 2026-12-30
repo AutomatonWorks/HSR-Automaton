@@ -21,6 +21,10 @@ class CharacterSwitch:
     # other bubbles only give short ones.
     RING_WIDTH = 0.27
     MIN_RING_WIDTH = 0.15
+    # Cut off by an end of the bar, less of the ring is enough.
+    MIN_CUT_RING_WIDTH = 0.06
+    # The bar fades out at its ends, the ring's color stops matching this close to them.
+    FADE = 0.1
     # Closer to an end of the bar than this, a bubble is cut off.
     EDGE = 0.35
     DRAG_PITCHES = 4
@@ -94,28 +98,34 @@ class CharacterSwitch:
         for color, variation in CharacterSwitch.RINGS:
             distance = abs(pixels - color).max(axis=2)
             rings.append((distance <= variation).any(axis=0).nonzero()[0].tolist())
-        for columns in rings:
-            start, length = CharacterSwitch._LongestRun(columns)
+        runs = [CharacterSwitch._Runs(columns) for columns in rings]
+        for colorRuns in runs:
+            start, length = max(colorRuns, key=lambda run: run[1], default=(0, 0))
             if length >= (CharacterSwitch.MIN_RING_WIDTH * pitch):
                 return left + start + ((length - 1) / 2)
-        # Cut off by the end of the bar, only the beginning of the ring shows.
+        # Cut off by an end of the bar, only the other side of the ring shows.
         halfRing = (CharacterSwitch.RING_WIDTH * pitch) / 2
-        for columns in rings:
-            cutOff = [column for column in columns if column >= ((right - left) - (2 * halfRing))]
-            if cutOff:
-                return left + cutOff[0] + halfRing
+        fade = CharacterSwitch.FADE * pitch
+        for start, length in [run for colorRuns in runs for run in colorRuns]:
+            if length < (CharacterSwitch.MIN_CUT_RING_WIDTH * pitch):
+                continue
+            end = start + length - 1
+            if start <= fade:
+                return left + end - halfRing
+            if end >= ((right - left) - fade):
+                return left + start + halfRing
         return None
 
     @staticmethod
-    def _LongestRun(columns: list[int]) -> tuple[int, int]:
-        best = (0, 0)
-        start = 0
-        for index, column in enumerate(columns):
-            if (index > 0) and (column != (columns[index - 1] + 1)):
-                start = index
-            if ((index - start) + 1) > best[1]:
-                best = (columns[start], (index - start) + 1)
-        return best
+    def _Runs(columns: list[int]) -> list[tuple[int, int]]:
+        """The start and length of each run of neighbouring columns."""
+        runs = []
+        for column in columns:
+            if runs and (column == sum(runs[-1])):
+                runs[-1] = (runs[-1][0], runs[-1][1] + 1)
+            else:
+                runs.append((column, 1))
+        return runs
 
     def _SettledRingX(self, pitch: float) -> float | None:
         ring = self._RingX(pitch)
