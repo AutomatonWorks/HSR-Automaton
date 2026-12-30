@@ -188,7 +188,10 @@ def test_AHiddenBarDoesNotEndTheFight(fight, clock):
 def test_ADefeatEndsTheFightAsLost(fight, clock, monkeypatch):
     fight(lambda ms: ms < 20000, 10**9)
     monkeypatch.setattr(PostBattle, "IsDefeatScreen", classmethod(lambda cls: clock.ms >= 21000))
+    pictures = []
+    monkeypatch.setattr(BattleModule, "KeepPicture", lambda name: pictures.append(name) or name)
     assert not Battle.WaitForResult()
+    assert pictures == ["combat_lost.png"]
     assert clock.ms == pytest.approx(21000, abs=500)
 
 

@@ -1,5 +1,7 @@
 """A lost fight: told by the red moon, clicked away, fought again up to three times, then given up without an error."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -58,6 +60,22 @@ def test_ARedFlashOrAMissingMarkIsNoDefeat(paint):
     assert not PostBattle.IsDefeatScreen()
     paint(marks.DOT_LEFT, marks.MOON)
     assert not PostBattle.IsDefeatScreen()
+
+
+def test_MarksThatShowForAMomentAreNoDefeat(paint, monkeypatch):
+    marks = PostBattle.Defeat
+    clock = SimpleNamespace(ms=0)
+
+    def Pass(ms):
+        clock.ms += ms
+        if clock.ms >= 500:
+            paint()
+
+    monkeypatch.setattr(PostBattleModule, "TickCount", lambda: clock.ms)
+    monkeypatch.setattr(PostBattleModule, "Sleep", Pass)
+    paint(marks.DOT_LEFT, marks.DOT_RIGHT, marks.MOON)
+    assert not PostBattle.IsDefeatScreen()
+    assert clock.ms == 500
 
 
 def test_TheScreenIsLeftWithAClickOnItsBlankArea(monkeypatch):

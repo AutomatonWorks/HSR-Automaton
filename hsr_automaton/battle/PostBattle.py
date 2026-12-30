@@ -5,7 +5,7 @@ from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Re
 from automaton_commons.types.PixelDef import PixelDef
 from hsr_automaton.battle.BattleScreen import BattleScreen
 from hsr_automaton.screen.Offset import Offset
-from yorha import Sleep
+from yorha import Sleep, TickCount
 
 # =======================================
 # The screens after a fight: "Challenge Completed" and "DEFEAT"
@@ -15,6 +15,9 @@ from yorha import Sleep
 class PostBattle:
     CHECK_MS = 25
     DEFEAT_VARIATION = 12
+    # An attack in a fight can match the marks for a moment
+    DEFEAT_HOLD_MS = 1000
+    DEFEAT_POLL_MS = 50
 
     EXIT_BTN = PixelDef("0xE4E4E4", Position.C, AspectRatio.U, "PostBattle.EXIT_BTN", {
         Resolution.FHD: [890, 974, Offset.NONE],
@@ -57,8 +60,18 @@ class PostBattle:
             Resolution.QHD: [1720, 1200, Offset.NONE],
         })
 
+    # The screen stays until it is clicked
     @classmethod
     def IsDefeatScreen(cls) -> bool:
+        start = TickCount()
+        while cls._IsDefeatShown():
+            if (TickCount() - start) >= cls.DEFEAT_HOLD_MS:
+                return True
+            Sleep(cls.DEFEAT_POLL_MS)
+        return False
+
+    @classmethod
+    def _IsDefeatShown(cls) -> bool:
         isRed = all(mark.Wait(cls.CHECK_MS, cls.DEFEAT_VARIATION, False)
                     for mark in (cls.Defeat.DOT_LEFT, cls.Defeat.DOT_RIGHT, cls.Defeat.MOON))
         return isRed and (not cls.Defeat.MOON_DARK.Wait(cls.CHECK_MS, cls.DEFEAT_VARIATION, False))

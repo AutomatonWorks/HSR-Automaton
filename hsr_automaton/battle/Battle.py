@@ -15,6 +15,7 @@ from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.battle.TeamSlots import TeamSlots
 from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.utils.reporting.ScreenPicture import KeepPicture
 from yorha import Sleep, TickCount
 
 # =======================================
@@ -23,6 +24,7 @@ from yorha import Sleep, TickCount
 
 
 class Battle:
+    DEFEAT_PICTURE = "combat_lost.png"
     TEAM_TIMEOUT_MS = 15000
     POLL_MS = 200
     # Animations hid the bar for up to 13.5 s
@@ -107,7 +109,8 @@ class Battle:
             if settings.KeepOn():
                 lostMs = 0
             elif PostBattle.IsDefeatScreen():
-                Logger.Log("<-- Battle.WaitForResult: lost", LogLevel.WARN)
+                path = KeepPicture(cls.DEFEAT_PICTURE)
+                Logger.Log(f"<-- Battle.WaitForResult: lost, see {path}", LogLevel.WARN)
                 return False
             elif PostBattle.IsResultScreen():
                 Logger.Log("<-- Battle.WaitForResult: won", LogLevel.INFO)
