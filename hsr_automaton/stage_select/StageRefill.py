@@ -32,6 +32,12 @@ class StageRefill(StageLoadout):
         Resolution.QHD: [2200, 1197, 3340, 1248, Offset.NONE],
     })
 
+    # Ornament Extraction: "Immersifiers power reserve Fuel" in a narrower frame, whose edges must stay out
+    COST_LINE_ORNAMENT = PixelDef("", Position.R, AspectRatio.U, "StageRefill.COST_LINE_ORNAMENT", {
+        Resolution.FHD: [2080, 903, 2508, 937, Offset.NONE],
+        Resolution.QHD: [2800, 1204, 3370, 1250, Offset.NONE],
+    })
+
     # The end of "Quick Trailblaze Power Refill", where it stands without a slider
     REFILL_LABEL = PixelDef("", Position.R, AspectRatio.U, "StageRefill.REFILL_LABEL", {
         Resolution.FHD: [2301, 903, 2446, 933, Offset.NONE],
@@ -66,7 +72,8 @@ class StageRefill(StageLoadout):
             shown = cls.ReadCostLine(typeID, attempts, hasSlider)
             if (power is not None) and (reserved is not None):
                 takes = RefillBudget.GameTakes(cls._MissingPower(typeID, attempts, power), reserved)
-                if cls._IsSameCost(shown, (power, *takes)) and budget.Covers(*takes):
+                expected = (cls._PaidByImmersifiers(typeID, attempts), power, *takes)
+                if cls._IsSameCost(shown, expected) and budget.Covers(*takes):
                     budget.Take(*takes)
                     GlobalReport.AddRefill(*takes)
                     cls._fightRefill = (reserved, takes)
@@ -96,7 +103,8 @@ class StageRefill(StageLoadout):
         wordArea = cls._Layout(typeID).COUNT_AREA if hasSlider else cls.REFILL_LABEL
         wordPattern = (re.escape(Locale.Get("ocr.attempts")) + rf"\W*{attempts}") if hasSlider \
             else (re.escape(Locale.Get("ocr.power_refill")) + r"\W*")
-        return PowerCheck.ReadIconLine(cls._AreaPixels(cls.COST_LINE), cls._AreaPixels(wordArea, Offset.COST_LINE.Get()),
+        costArea = cls.COST_LINE_ORNAMENT if (typeID == StageType.ORNAMENT_EXTRACTION) else cls.COST_LINE
+        return PowerCheck.ReadIconLine(cls._AreaPixels(costArea), cls._AreaPixels(wordArea, Offset.COST_LINE.Get()),
                                        wordPattern)
 
     @staticmethod
@@ -112,8 +120,11 @@ class StageRefill(StageLoadout):
         line = [count for count in expected if (count > 0)]
         return shown == (len(line), "".join(map(str, line)))
 
-    @staticmethod
-    def _MissingPower(typeID, attempts, power) -> int:
-        immersifiers = PowerCheck.ReadImmersifiers() if (typeID == StageType.ORNAMENT_EXTRACTION) else 0
-        paidAttempts = max(0, attempts - immersifiers)
+    @classmethod
+    def _PaidByImmersifiers(cls, typeID, attempts) -> int:
+        return min(attempts, cls._immersifiers) if (typeID == StageType.ORNAMENT_EXTRACTION) else 0
+
+    @classmethod
+    def _MissingPower(cls, typeID, attempts, power) -> int:
+        paidAttempts = attempts - cls._PaidByImmersifiers(typeID, attempts)
         return max(0, (paidAttempts * StageDatabase.GetInstance().GetEnergyStepByType(typeID)) - power)

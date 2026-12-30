@@ -2,10 +2,12 @@ from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey
 from automaton_commons.remote.Uninterruptible import IsHeld, Uninterruptible
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
+from hsr_automaton.battle.OrnamentArena import OrnamentArena
+from hsr_automaton.battle.OrnamentSetup import OrnamentPanel, OrnamentSetup
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
 from hsr_automaton.stage_select.EchoAttempts import EchoAttempts
@@ -17,7 +19,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 from hsr_automaton.utils.reporting.Report import GlobalReport
-from yorha import Checkpoint
+from yorha import Checkpoint, TickCount
 
 # Survival Index option of each stage type, as the guide lists them
 _OPTION_OF_TYPE = {
@@ -33,6 +35,7 @@ _OPTION_OF_TYPE = {
 class StageSelect(StageRefill):
     # of one run, like ZZZ's rewinds
     MAX_RETRIES = 3
+    WORLD_TIMEOUT_MS = 60000
 
     # =======================================
     # StageTypeSelect
@@ -114,26 +117,35 @@ class StageSelect(StageRefill):
             if isRefillPlanned:
                 cls._LeaveQuickRefillOff(selectedTypeID)
 
+    @staticmethod
+    def _StartFight(selectedTypeID) -> None:
+        if selectedTypeID == StageType.ORNAMENT_EXTRACTION:
+            OrnamentSetup.Start()
+        else:
+            Battle.Start()
+
     # Challenge is next, with the attempts of the first run set
     @classmethod
     def _FightUntilDone(cls, selectedTypeID, attemptsPerRun, wantedAttempts, attempts) -> None:
         attemptsDone = 0
         defeats = 0
-        Battle.Start()
+        cls._StartFight(selectedTypeID)
         while True:
             Checkpoint()
-            if not Battle.WaitForResult():
+            if not cls._WaitForResult(selectedTypeID):
                 defeats += 1
                 attempts = cls._PrepareRetry(selectedTypeID, attemptsPerRun, attempts, defeats)
                 if attempts == 0:
                     GlobalReport.LoseCombat(StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID), defeats)
                     return
-                Battle.Start()
+                cls._StartFight(selectedTypeID)
                 continue
             defeats = 0
             cls._fightRefill = None
             attemptsDone += attempts
-            GlobalReport.AddCombatRun(attempts, cls._PowerSpent(selectedTypeID, attempts))
+            immersifiers = cls._PaidByImmersifiers(selectedTypeID, attempts)
+            power = (attempts - immersifiers) * StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
+            GlobalReport.AddCombatRun(attempts, power, immersifiers)
             if selectedTypeID == StageType.ECHO_OF_WAR:
                 EchoAttempts.AddUsed(attempts)
             attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
@@ -144,10 +156,35 @@ class StageSelect(StageRefill):
                 PostBattle.OneMoreTime()
                 continue
             PostBattle.Exit()
-            attempts = cls.PrepareRun(selectedTypeID, attemptsPerRun, nextAttempts) if (nextAttempts > 0) else 0
+            attempts = cls._PrepareNext(selectedTypeID, attemptsPerRun, nextAttempts) if (nextAttempts > 0) else 0
             if attempts == 0:
                 return
-            Battle.Start()
+            cls._StartFight(selectedTypeID)
+
+    @staticmethod
+    def _WaitForResult(selectedTypeID) -> bool:
+        if selectedTypeID == StageType.ORNAMENT_EXTRACTION:
+            OrnamentArena.StartFight()
+        return Battle.WaitForResult()
+
+    @classmethod
+    def _PrepareNext(cls, selectedTypeID, attemptsPerRun, nextAttempts) -> int:
+        cls._ReturnToStage(selectedTypeID)
+        return cls.PrepareRun(selectedTypeID, attemptsPerRun, nextAttempts)
+
+    # A fight of Ornament Extraction ends in the open world, the others lead back to their stage screen
+    @classmethod
+    def _ReturnToStage(cls, selectedTypeID) -> None:
+        if selectedTypeID != StageType.ORNAMENT_EXTRACTION:
+            return
+        start = TickCount()
+        while (TickCount() - start) < cls.WORLD_TIMEOUT_MS:
+            if OrnamentPanel.IsStageShown():
+                return
+            if IsInScreen(Game.UI.CHARA_ICON, 200):
+                cls.SelectStage(selectedTypeID, int(State.GetInstance().GetStageID()))
+                return
+        raise RuntimeError("Neither the open world nor the stage screen came after the fight.")
 
     # From the defeat screen to the stage screen. A defeat costs nothing, so the same run is set again. Returns its
     # attempts, 0 gives up.
@@ -158,6 +195,7 @@ class StageSelect(StageRefill):
             Logger.Log(f"Defeated {defeats} times: giving up", LogLevel.WARN)
             return 0
         Logger.Log(f"Defeated: retry {defeats}/{cls.MAX_RETRIES}", LogLevel.WARN)
+        cls._ReturnToStage(selectedTypeID)
         if selectedTypeID == StageType.ECHO_OF_WAR:
             EchoAttempts.ReadStage()
         else:
@@ -165,18 +203,15 @@ class StageSelect(StageRefill):
         cls.ReturnRefill()
         return cls.PrepareRun(selectedTypeID, attemptsPerRun, lostAttempts)
 
-    # 0 for Ornament Extraction: an Immersifier may have paid
-    @staticmethod
-    def _PowerSpent(selectedTypeID, attempts) -> int:
-        if selectedTypeID == StageType.ORNAMENT_EXTRACTION:
-            return 0
-        return attempts * StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
-
     # After an error: only on the stage screen, or the team setup right in front of it. The error itself is raised on.
     @classmethod
     def _RecoverQuickRefill(cls, selectedTypeID) -> None:
         try:
-            if Battle.IsTeamSetup():
+            if selectedTypeID == StageType.ORNAMENT_EXTRACTION:
+                # its stage screen has a Start Challenge too, so it would pass for the team setup
+                if OrnamentPanel.IsTeamShown() or OrnamentPanel.IsSupportShown():
+                    OrnamentPanel.Close()
+            elif Battle.IsTeamSetup():
                 SendKey("Esc")
             hasSlider = True
             if selectedTypeID == StageType.ECHO_OF_WAR:
@@ -202,6 +237,7 @@ class StageSelect(StageRefill):
                 BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
                 selectedTypeID = StageType.CALYX_GOLD
                 cls.SelectStage(selectedTypeID, 1)
+        cls._ReturnToStage(selectedTypeID)
         if hasSlider:
             cls.RequireStageScreen(selectedTypeID)
         cls.DisableQuickRefill(hasSlider)
@@ -265,8 +301,6 @@ class StageSelect(StageRefill):
             hasSlider = (left > 1)
         if hasSlider:
             cls.RequireStageScreen(selectedTypeID)
-        if (selectedTypeID == StageType.ORNAMENT_EXTRACTION) and (not cls.HasSaveFile()):
-            return cls._CannotRun("stage_select.no_save_file")
 
         affordable = cls.AffordableAttempts(selectedTypeID)
         if wantedAttempts is None:

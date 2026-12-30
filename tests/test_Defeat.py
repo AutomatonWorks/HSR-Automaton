@@ -5,6 +5,8 @@ import pytest
 
 from hsr_automaton.battle import PostBattle as PostBattleModule
 from hsr_automaton.battle.Battle import Battle
+from hsr_automaton.battle.OrnamentArena import OrnamentArena
+from hsr_automaton.battle.OrnamentSetup import OrnamentPanel, OrnamentSetup
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.stage_select import StageSelect as StageSelectModule
 from hsr_automaton.stage_select.EchoAttempts import EchoAttempts
@@ -125,6 +127,58 @@ def farm(stageDB, monkeypatch):
 def _Combat():
     entry = next(entry for entry in GlobalReport.message if entry["name"] == Report.COMBAT)
     return entry["status"], entry["detail"]
+
+
+# Its fights end in the open world, so the stage is opened again. Every fight starts with the walk to the boss.
+def test_OrnamentExtractionOpensItsStageAgain(farm, monkeypatch):
+    game = farm.Setup([True, False, True], 480, StageType.ORNAMENT_EXTRACTION)
+    monkeypatch.setattr(OrnamentSetup, "Start", classmethod(lambda cls: game.steps.append("start")))
+    monkeypatch.setattr(OrnamentArena, "StartFight", classmethod(lambda cls: game.steps.append("walk")))
+    monkeypatch.setattr(OrnamentPanel, "IsStageShown", classmethod(lambda cls: False))
+    monkeypatch.setattr(StageSelectModule, "IsInScreen", lambda *args: True)
+    monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, typeID, stageID: game.steps.append(("open", stageID))))
+    State.GetInstance().SetStageID(15)
+    StageSelect.RunFights(StageType.ORNAMENT_EXTRACTION, 6, 7)
+    assert game.steps == [6, "start", "walk", "exit", ("open", 15), 1, "start", "walk", "leave", ("open", 15), 1, "start", "walk",
+                          "exit"]
+
+
+def test_OrnamentExtractionWalksToTheBossAfterOneMoreTime(farm, monkeypatch):
+    game = farm.Setup([True, True], 480, StageType.ORNAMENT_EXTRACTION)
+    monkeypatch.setattr(OrnamentSetup, "Start", classmethod(lambda cls: game.steps.append("start")))
+    monkeypatch.setattr(OrnamentArena, "StartFight", classmethod(lambda cls: game.steps.append("walk")))
+    StageSelect.RunFights(StageType.ORNAMENT_EXTRACTION, 6, 12)
+    assert game.steps == [6, "start", "walk", "again", "walk", "exit"]
+
+
+# 3 Immersifiers and 100 power: they pay first, and a lost fight spends none
+@pytest.mark.parametrize(("results", "perRun", "wanted", "detail"), [
+    ([True, True], 2, 4, "2 runs, 4 attempts, 3 Immersifiers, 40 Trailblaze Power"),
+    ([False, True], 1, 1, "1 run, 1 attempt, 1 Immersifier"),
+])
+def test_TheReportTellsImmersifiersFromPower(farm, monkeypatch, results, perRun, wanted, detail):
+    affordable = StageSelect.AffordableAttempts
+    game = farm.Setup(results, 100, StageType.ORNAMENT_EXTRACTION)
+    left = [3]
+
+    def Fight(cls):
+        isWon = next(game.results)
+        if isWon:
+            used = min(left[0], game.count)
+            left[0] -= used
+            game.power -= (game.count - used) * game.step
+        return isWon
+
+    monkeypatch.setattr(Battle, "WaitForResult", classmethod(Fight))
+    monkeypatch.setattr(StageSelect, "AffordableAttempts", affordable)
+    monkeypatch.setattr(StageSelect, "_immersifiers", 0)
+    monkeypatch.setattr(PowerCheck, "ReadPower", lambda: game.power)
+    monkeypatch.setattr(PowerCheck, "ReadImmersifiers", lambda: left[0])
+    monkeypatch.setattr(OrnamentSetup, "Start", classmethod(lambda cls: None))
+    monkeypatch.setattr(OrnamentArena, "StartFight", classmethod(lambda cls: None))
+    monkeypatch.setattr(StageSelect, "_ReturnToStage", classmethod(lambda cls, typeID: None))
+    StageSelect.RunFights(StageType.ORNAMENT_EXTRACTION, perRun, wanted)
+    assert _Combat() == ("done", detail)
 
 
 def test_ALostRunIsFoughtAgainWithItsAttempts(farm):

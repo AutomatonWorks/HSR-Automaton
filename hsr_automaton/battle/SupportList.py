@@ -20,6 +20,10 @@ class SupportList:
     NOTCH_DELAY_MS = 20
     # less than one row, so the rows tell how far the list really moved
     STEP_NOTCHES = 4
+    # one row less than the places where a swap icon is found, so no row is skipped
+    SEARCH_NOTCHES = 14
+    # brightness: the list after a scroll that did not move it, measured 0 on lists like this one
+    SAME_PICTURE = 10
     TOLERANCE = 6
 
     MENU_MIN = 235
@@ -86,7 +90,10 @@ class SupportList:
             for row in self._Rows():
                 if self.IsSwap(row):
                     return row
-            if not self._ScrollStep():
+            before = self._Picture()
+            self._Scroll(self.SEARCH_NOTCHES)
+            if (not self._SettledRows()) or (np.abs(self._Picture() - before).mean() < self.SAME_PICTURE):
+                Logger.Log("The end of the support list is reached", LogLevel.DEBUG)
                 return None
 
     def IsSwap(self, row: int) -> bool:
@@ -107,11 +114,7 @@ class SupportList:
         before = self._Rows()
         if not before:
             return False
-        spot = self.LAST_ROW.Require().GetCoords()
-        MouseMove(int(spot[0]), int(spot[1]), 0)
-        for _ in range(self.STEP_NOTCHES):
-            MouseWheel("WheelDown", 1)
-            Sleep(self.NOTCH_DELAY_MS)
+        self._Scroll(self.STEP_NOTCHES)
         after = self._SettledRows()
         if not after:
             return False
@@ -123,6 +126,20 @@ class SupportList:
         self._scrolled += moved
         Logger.Log(f"Support list scrolled by {moved}, {self._scrolled} in all", LogLevel.VERBOSE)
         return True
+
+    def _Scroll(self, notches: int) -> None:
+        spot = self.LAST_ROW.Require().GetCoords()
+        MouseMove(int(spot[0]), int(spot[1]), 0)
+        for _ in range(notches):
+            MouseWheel("WheelDown", 1)
+            Sleep(self.NOTCH_DELAY_MS)
+
+    def _Picture(self) -> np.ndarray:
+        left = self.SWAP_LEFT.Require().GetCoords()[0]
+        strip = self.MENU_STRIP.Require()
+        top = strip.GetTopLeftCoords()[1]
+        right, bottom = strip.GetBottomRightCoords()
+        return ScreenSnapshot.AreaPixels(left, top, right - left, bottom - top)[:, :, :3].astype(int)
 
     # Once two reads in a row agree
     def _SettledRows(self) -> list[int]:

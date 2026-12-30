@@ -209,10 +209,11 @@ class PowerCheck:
         return [span[1] + Offset.POWER_REFILL.Get(), (top + area.GetBottomRightCoords()[1]) // 2]
 
     @classmethod
-    def ReadImmersifiers(cls) -> int:
-        """The current Immersifiers, 0 when unread. Only Build Target and Ornament Extraction show them."""
+    def ReadImmersifiers(cls, mustShow=True):
+        """The current Immersifiers as an int, None when unread. Only Build Target and Ornament Extraction show them:
+        mustShow False is a single quick look."""
         Logger.Log("+=+=+ ReadImmersifiers +=+=+", LogLevel.VERBOSE)
-        return cls._ReadCurrent(cls.IMMERSIFIER_PATTERN, "Immersifiers")[0] or 0
+        return cls._ReadCurrent(cls.IMMERSIFIER_PATTERN, "Immersifiers", mustShow)[0]
 
     @classmethod
     def ReadCoupons(cls, power=None):
@@ -260,7 +261,7 @@ class PowerCheck:
 
     # The current amount and where its fraction starts and ends (client x), None for what is unread
     @classmethod
-    def _ReadCurrent(cls, pattern: str, name: str) -> tuple:
+    def _ReadCurrent(cls, pattern: str, name: str, mustShow: bool = True) -> tuple:
         area = cls.POWER_AREA.Get()
         if not area:
             Logger.Log(f">>> {name}: game window unavailable.", LogLevel.ERROR)
@@ -275,7 +276,8 @@ class PowerCheck:
         Logger.Log(f">>> {name} OCR band: [{x},{y}] {w}x{h}", LogLevel.VERBOSE)
         # LibOCR.Highlight(x, y, w, h, 250, "Red", 1)
 
-        result = LibOCR.Scan(x, y, w, h, pattern, cls.POWER_TRANSFORMS)
+        transforms = cls.POWER_TRANSFORMS if mustShow else cls.POWER_TRANSFORMS[:1]
+        result = LibOCR.Scan(x, y, w, h, pattern, transforms)
         if result:
             Logger.Log(f">>> {name} OCR raw: '{result.text}'", LogLevel.VERBOSE)
             m = re.search(pattern, result.text)
@@ -283,7 +285,10 @@ class PowerCheck:
                 current = int(m.group(1))
                 Logger.Log(f">>> {name} parsed: {current}", LogLevel.DEBUG)
                 return current, cls._Span(result, m)
-        Logger.Log(f">>> OCR Read {name} error!!!", LogLevel.ERROR)
+        if mustShow:
+            Logger.Log(f">>> OCR Read {name} error!!!", LogLevel.ERROR)
+        else:
+            Logger.Log(f">>> No {name} on this screen", LogLevel.DEBUG)
         return None, None
 
     # None when the match starts inside a word

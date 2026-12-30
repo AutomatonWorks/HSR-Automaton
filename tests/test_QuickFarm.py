@@ -7,6 +7,7 @@ import pytest
 
 from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.screen.capture import LibScreen
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.modes import QuickFarm as QuickFarmModule
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
@@ -253,6 +254,22 @@ def test_TheConfirmAndTheHeaderNameTheChoice(stageDB, monkeypatch, choice, shown
     assert (row in asked[0]) == shown
     assert (row in Report.CombatHeader()["rows"]) == shown
     assert ("Quick Farm: Enabled" in Report.SelectedCombat()) == shown
+
+
+@pytest.mark.parametrize(("typeID", "team"), [(StageType.CALYX_GOLD, 3), (StageType.ORNAMENT_EXTRACTION, 5)])
+def test_TheConfirmNamesTheTeamOfTheStageType(stageDB, monkeypatch, typeID, team):
+    asked = []
+    monkeypatch.setattr(State, "_instance", None)
+    monkeypatch.setattr("automaton_commons.utils.screen.ImageLoader.ImageLoader.Get", lambda name: "")
+    monkeypatch.setattr(StageSelectLogic.GuiBridge, "Confirm", lambda *args: asked.append(args[4]["rows"]) or True)
+    AccountSettings.Write(3, "DefaultTeam")
+    AccountSettings.Write(5, "OrnamentTeam")
+    gameState = State.GetInstance()
+    gameState.SetStageTypeID(typeID)
+    gameState.SetStageID(1)
+    gameState.SetRuns([40])
+    StageSelectLogic.ShowConfirmMsgBox()
+    assert [row["value"] for row in asked[0] if row["label"] == "Team"] == [str(team)]
 
 
 def test_AResultThatStillShowsTheOldCountIsReadAgain(openGame, monkeypatch):

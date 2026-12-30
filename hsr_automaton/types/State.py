@@ -33,6 +33,7 @@ class State(StateCore):
         self.ocrEnergy = None
         self.reservedPower = None
         self.ownedFuel = None
+        self.immersifiers = None
         self.refillBudget = RefillBudget()
 
     # =========
@@ -72,6 +73,11 @@ class State(StateCore):
         self.ownedFuel = count
         Logger.Log(f">> STATE - Fuel set to: {self.ownedFuel}", LogLevel.DEBUG)
 
+    def SetImmersifiers(self, count) -> None:
+        """count: Immersifiers read from the Guide, or None when unread"""
+        self.immersifiers = count
+        Logger.Log(f">> STATE - Immersifiers set to: {self.immersifiers}", LogLevel.DEBUG)
+
     def SetRefillBudget(self, budget: RefillBudget) -> None:
         self.refillBudget = budget
         Logger.Log(f">> STATE - Refill budget set to: {self.refillBudget}", LogLevel.DEBUG)
@@ -100,6 +106,9 @@ class State(StateCore):
 
     def GetOwnedFuel(self):
         return self.ownedFuel
+
+    def GetImmersifiers(self):
+        return self.immersifiers
 
     def GetRefillBudget(self) -> RefillBudget:
         return self.refillBudget

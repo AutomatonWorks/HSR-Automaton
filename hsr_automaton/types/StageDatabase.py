@@ -4,6 +4,7 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.types.StageDatabaseCore import StageDatabaseCore
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.login.AccountSettings import AccountSettings
+from automaton_commons.utils.screen.ImageLoader import ImageLoader
 from hsr_automaton.types.StageTypeDatabase import StageEntry, StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.locks.Lock import Lock
@@ -69,7 +70,26 @@ class StageDatabase(StageDatabaseCore):
     def GetDefaultEnergy(self, typeID) -> int:
         if typeID == StageType.ECHO_OF_WAR:
             return self.GetEnergyRange(typeID)[1]
-        return State.GetInstance().GetTrailblazePower()
+        gameState = State.GetInstance()
+        power = gameState.GetTrailblazePower()
+        # after a cancelled pick it is the amount of that pick, which has them in it already
+        if power != gameState.GetOcrTrailblazePower():
+            return power
+        return power + (self.ImmersifiersFor(typeID) * self.GetEnergyStepByType(typeID))
+
+    @staticmethod
+    def ImmersifiersFor(typeID) -> int:
+        """The Immersifiers this type can spend, each for a whole attempt. Unread ones count as none."""
+        return (State.GetInstance().GetImmersifiers() or 0) if (typeID == StageType.ORNAMENT_EXTRACTION) else 0
+
+    # The picker shows them above the attempts and in the runs they pay for
+    def EnergyTypeJson(self, typeID) -> dict:
+        energy = super().EnergyTypeJson(typeID)
+        immersifiers = self.ImmersifiersFor(typeID)
+        if immersifiers > 0:
+            energy["unitItem"] = {"label": Locale.Get("gui.refill.immersifiers"), "count": immersifiers,
+                                  "icon": ImageLoader.Get("refill/Immersifier.png")}
+        return energy
 
     def EnergyUnavailableReason(self, typeID) -> str:
         if (typeID == StageType.ECHO_OF_WAR) and Lock.IsLocked(Lock.ECHO_OF_WAR):

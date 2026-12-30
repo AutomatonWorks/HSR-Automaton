@@ -1,11 +1,16 @@
 """The guide's tabs and options are clicked once, also when their highlight takes a while to change."""
 
 from threading import Timer
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from hsr_automaton.Constants import GuideTab, SurvivalIndexOption
+from hsr_automaton.screen.Offset import Offset
+from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.ui_navigation import Guide as GuideModule
+from hsr_automaton.ui_navigation import ListScroll as ListScrollModule
 from hsr_automaton.ui_navigation.building_target.BuildingTarget import BuildingTarget
 from hsr_automaton.ui_navigation.Guide import Guide
 
@@ -49,6 +54,88 @@ def test_AnOptionIsClickedOnce(guide):
     guide.onClick = lambda: guide.Paint(x + 30, y + 30, Guide.BUILD_TARGET_COLOR)
     Guide.ClickOnStageType(SurvivalIndexOption.BUILD_TARGET)
     assert guide.clicks == 1
+
+
+def _PaintOption(guide, place):
+    x, y = Guide.SI_OPTION.Get().GetTopLeftCoords()
+    guide.Paint(x + 30, y + 30 + ((place - 1) * Offset.GUIDE_OPTION.Get()), "0xC1AD7D")
+
+
+@pytest.mark.parametrize("option", [
+    SurvivalIndexOption.ORNAMENT_EXTRACTION, SurvivalIndexOption.CALYX_GOLD, SurvivalIndexOption.STAGNANT_SHADOW])
+def test_ASelectedOptionIsNotClicked(guide, option):
+    _PaintOption(guide, option)
+    Guide.ClickOnStageType(option)
+    assert guide.clicks == 0
+
+
+def test_AnotherSelectedOptionIsLeft(guide):
+    _PaintOption(guide, SurvivalIndexOption.CALYX_GOLD)
+    guide.onClick = lambda: _PaintOption(guide, SurvivalIndexOption.ORNAMENT_EXTRACTION)
+    Guide.ClickOnStageType(SurvivalIndexOption.ORNAMENT_EXTRACTION)
+    assert guide.clicks == 1
+
+
+def test_AHighlightOnTwoOptionsIsNotBelieved(guide):
+    _PaintOption(guide, SurvivalIndexOption.ORNAMENT_EXTRACTION)
+    _PaintOption(guide, SurvivalIndexOption.CALYX_GOLD)
+    Guide.ClickOnStageType(SurvivalIndexOption.ORNAMENT_EXTRACTION)
+    assert guide.clicks == 1
+
+
+# The player's own guide: Echo of War selected, its options scrolled
+@pytest.mark.parametrize("optionNotches", [0, 8])
+@pytest.mark.parametrize("option", [SurvivalIndexOption.CALYX_GOLD, SurvivalIndexOption.CAVERN_OF_CORROSION])
+def test_ScrolledOptionsAreCountedFromTheirTop(guide, monkeypatch, option, optionNotches):
+    left = [optionNotches]
+
+    def Wheel(direction, notches):
+        left[0] = max(left[0] + (notches if (direction == "WheelDown") else -notches), 0)
+
+    def Click(*_args, **_kwargs):
+        guide.clicks += 1
+        assert left[0] == (4 if (option == SurvivalIndexOption.CAVERN_OF_CORROSION) else 0)
+        _PaintOption(guide, min(option, SurvivalIndexOption.STAGNANT_SHADOW))
+
+    monkeypatch.setattr(GuideModule, "MouseMove", lambda *args: None)
+    monkeypatch.setattr(GuideModule, "MouseWheel", Wheel)
+    monkeypatch.setattr(GuideModule, "Sleep", lambda ms: None)
+    monkeypatch.setattr("automaton_commons.LibCommon.Click", Click)
+    monkeypatch.setattr(Guide, "isScrolled", True)
+    Guide.ClickOnStageType(option)
+    assert guide.clicks == 1
+
+
+# The first look costs nothing extra when the stages are at their top, which they mostly are
+@pytest.mark.parametrize(("isScrolled", "startNotches", "scrollsToTop"), [
+    (True, 0, 0), (True, 44, 1), (False, 0, 0)])
+def test_TheStagesAreOnlyScrolledToTheTopWhenTheWantedOneIsMissing(stageDB, guide, monkeypatch, isScrolled, startNotches,
+                                                                  scrollsToTop):
+    left = [startNotches]
+    tops = []
+    line = SimpleNamespace(x=0, y=600, w=1, h=1)
+    wantedNotches = 5
+
+    def Wheel(direction, notches):
+        left[0] = max(left[0] + (notches if (direction == "WheelDown") else -notches), 0)
+        guide.picture[400:1100, 1600:2000] = 5 * left[0]
+
+    def ToTop(*args):
+        tops.append(args)
+        ListScrollModule.ScrollToTop(*args)
+
+    for module in (GuideModule, ListScrollModule):
+        monkeypatch.setattr(module, "MouseMove", lambda *args: None)
+        monkeypatch.setattr(module, "MouseWheel", Wheel)
+        monkeypatch.setattr(module, "Sleep", lambda ms: None)
+    monkeypatch.setattr(GuideModule, "ScrollToTop", ToTop)
+    monkeypatch.setattr(Guide, "ScrollStageList", classmethod(lambda cls, *args: Wheel("WheelDown", wantedNotches)))
+    monkeypatch.setattr(Guide, "_RetryLocateRow",
+                        classmethod(lambda cls, *args: line if (left[0] == wantedNotches) else False))
+    monkeypatch.setattr(Guide, "LocateEnterButton", classmethod(lambda cls, y: line))
+    monkeypatch.setattr(Guide, "isScrolled", isScrolled)
+    Guide.LocateStageButtons(StageType.CALYX_GOLD, 1)
+    assert (left[0], len(tops), Guide.isScrolled) == (wantedNotches, scrollsToTop, False)
 
 
 def test_ASelectedTabIsNotClicked(guide):

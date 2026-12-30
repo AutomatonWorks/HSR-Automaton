@@ -26,7 +26,7 @@ def pick(stageDB, monkeypatch):
 
     monkeypatch.setattr(RefillModal, "ActivateGame", lambda: None)
 
-    def Pick(amount, power, reserved, reply="", typeID=StageType.CALYX_GOLD, preview=True):
+    def Pick(amount, power, reserved, reply="", typeID=StageType.CALYX_GOLD, preview=True, immersifiers=0):
         asked = []
         fuelReads = []
 
@@ -39,6 +39,7 @@ def pick(stageDB, monkeypatch):
         State.GetInstance().SetOcrTrailblazePower(power)
         State.GetInstance().SetReservedPower(reserved)
         State.GetInstance().SetOwnedFuel(None)
+        State.GetInstance().SetImmersifiers(immersifiers)
         confirmed = StageSelectHooks.ProcessSelection(typeID, 1, amount, preview)
         # once, before the first window, and never without one
         assert fuelReads == ([0] if asked else [])
@@ -70,6 +71,39 @@ def test_AShortPickAsksWithThePowerAndTheReserve(pick):
     gameState = State.GetInstance()
     assert gameState.GetRefillBudget().reserved == 180
     assert (gameState.GetAttempts(), gameState.GetRuns()) == (48, [240, 240])
+
+
+ORNAMENT = StageType.ORNAMENT_EXTRACTION
+
+
+def test_WhatTheImmersifiersCoverOpensNoWindow(pick):
+    assert pick(160, 59, 2080, typeID=ORNAMENT, immersifiers=3) == (True, [])
+    assert pick(160, 59, 2080, _Answer(101, 160), immersifiers=3)[1] != []
+
+
+def test_TheWindowSpendsTheImmersifiersBeforeTheReserve(qapp, pick):
+    confirmed, asked = pick(240, 59, 2080, {"ok": 1, "onHand": 59, "target": 240,
+                                            "amounts": {"immersifiers": 3, "reserved": 61, "fuel": 0}}, ORNAMENT, immersifiers=3)
+    assert confirmed
+    window = RefillGUI(asked[0][1], lambda result: None)
+    assert [spin.value() for spin in window._spins] == [3, 61, 0]
+    assert window._okButton.isEnabled()
+    assert (State.GetInstance().GetRefillBudget().reserved, State.GetInstance().GetRefillBudget().fuel) == (61, 0)
+
+
+# 59 power, 3 Immersifiers and a reserve of 10: the rest is Fuel, and the reserve is all used
+@pytest.mark.parametrize("immersifiers", [3, None])
+def test_FuelBehindTheImmersifiersIsNoReserveLeftOver(pick, immersifiers):
+    reply = {"ok": 1, "onHand": 59, "target": 240, "amounts": {"immersifiers": 3, "reserved": 10, "fuel": 1}}
+    asked = pick(240, 59, 10, reply, ORNAMENT, immersifiers=immersifiers)[1]
+    assert [kind for kind, _ in asked] == ["show_refill"]
+    assert asked[0][1]["items"][0]["owned"] == immersifiers
+
+
+@pytest.mark.parametrize(("typeID", "immersifiers"), [(ORNAMENT, 0), (StageType.CALYX_GOLD, 3)])
+def test_NoImmersifiersNoCell(pick, typeID, immersifiers):
+    data = pick(480, 300, 2080, _Answer(180, 480), typeID, immersifiers=immersifiers)[1][0][1]
+    assert [item["key"] for item in data["items"]] == ["reserved", "fuel"]
 
 
 def test_AnUnreadPowerOpensTheWindow(pick):

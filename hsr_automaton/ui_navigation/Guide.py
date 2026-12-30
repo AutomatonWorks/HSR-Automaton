@@ -28,7 +28,9 @@ from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.types.StageDatabase import StageDatabase
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.ui_navigation.ListScroll import ScrollToTop
 from hsr_automaton.utils.hotkeys.Key import Key
+from hsr_automaton.utils.power.PowerCheck import PowerCheck
 from hsr_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep, TickCount
 from yorha.vision.PixelGroup import AllOf
@@ -59,6 +61,7 @@ class Guide:
     BUILD_TARGET_COLOR = "0xFFE5A6" 
 
     # Guide Stage Navigation
+    OPTION_NOTCHES = 10  # the whole option list, whose last option takes 8
     NOTCH_DELAY_MS = 20  # all notches in one burst set off a Windows sound
     CLICK_TIMEOUT_MS = 5000  # how long a tab or stage type click may retry
     HIGHLIGHT_MS = 1000  # wait before the next click: the highlight took up to 550 ms to change
@@ -116,8 +119,19 @@ class Guide:
     # Basic Opening/Closing
     # ======================
 
+    # The player's own guide, whose lists can be scrolled. A guide that is opened has them at the top.
+    isScrolled = False
+
+    # Whether the guide is open already, at the start of a macro that works in it
+    @classmethod
+    def KeepOpen(cls) -> bool:
+        cls.isScrolled = bool(IsInScreen(cls.OPENED, 50, 10))
+        return cls.isScrolled
+
     @classmethod
     def Open(cls):
+        if cls.isScrolled:
+            cls.isScrolled = bool(IsInScreen(cls.OPENED, 50, 10))
         OpenByKey(Key.Guide, cls.OPENED, Game.UI.CHARA_ICON, 5000, 50, 20000, 0, 10)
 
     @classmethod
@@ -192,6 +206,11 @@ class Guide:
         if option == SurvivalIndexOption.BUILD_TARGET:
             selectedOption.color = cls.BUILD_TARGET_COLOR
 
+        if cls.isScrolled:
+            topLeft = cls.SI_OPTION.Get().GetTopLeftCoords()
+            MouseMove(topLeft[0], topLeft[1], 0)
+            cls.Scroll("WheelUp", cls.OPTION_NOTCHES)
+            Sleep(300)
         if option > lastVisibleOption:
             topLeft = selectedOption.GetTopLeftCoords()
             MouseMove(topLeft[0], topLeft[1])
@@ -201,8 +220,31 @@ class Guide:
                 cls.ScrollDown(8)
             Sleep(300)
 
+        if cls._IsOptionSelected(selectedOption, min(option, lastVisibleOption)):
+            Logger.Log(f"Option {option} is already selected", LogLevel.DEBUG)
+            return
         ClickUntil(selectedOption.GetTopLeftCoords(), selectedOption, cls.HIGHLIGHT_MS, 0, cls.CLICK_TIMEOUT_MS)
         Sleep(SETTLE_MS)
+
+    # A highlight that another option shows as well is still changing
+    @classmethod
+    def _IsOptionSelected(cls, selectedOption, place) -> bool:
+        otherPlace = (place - 1) if (place > SurvivalIndexOption.ORNAMENT_EXTRACTION) else (place + 1)
+        otherOption = GridCell(cls.SI_OPTION.Get(), 1, otherPlace, 0, Offset.GUIDE_OPTION.Get())
+        return bool(IsInScreen(selectedOption, 25)) and (not IsInScreen(otherOption, 25))
+
+    # On the opened Survival Index, None when unread. Most of its options do not show them, Ornament Extraction does.
+    @classmethod
+    def ReadImmersifiers(cls):
+        immersifiers = PowerCheck.ReadImmersifiers(mustShow=False)
+        if immersifiers is not None:
+            return immersifiers
+        try:
+            cls.ClickOnStageType(SurvivalIndexOption.ORNAMENT_EXTRACTION)
+        except Exception as error:
+            Logger.Log(f"The Immersifiers stay unread: {error}", LogLevel.ERROR)
+            return None
+        return PowerCheck.ReadImmersifiers()
 
     # =======================================
     # Stage Navigation within Survival Index
@@ -253,6 +295,13 @@ class Guide:
         # 3. locate the target row by reading its name.
         expectedName = cls.ExpectedRowName(selectedTypeID, selectedStageID)
         expectedLocation = StageDatabase.GetInstance().GetOcrLocationByID(selectedTypeID, selectedStageID)
+        if cls.isScrolled:
+            cls.isScrolled = False
+            row = cls._LocateRow(selectedTypeID, expectedName, expectedLocation, 1)
+            if (not row) or (not cls.LocateEnterButton(row.y)):
+                area = cls.NeededAreaBox(selectedTypeID)
+                ScrollToTop(area.GetTopLeftCoords(), area.GetBottomRightCoords(), scrollSpot)
+                cls.ScrollStageList(selectedTypeID, index, rowPx)
         line = cls.LocateStageListLine(selectedTypeID, expectedName, expectedLocation)
 
         if not line:
@@ -317,17 +366,8 @@ class Guide:
     # share the name (Calyx), expectedLocation picks the row whose location line matches.
     @classmethod
     def LocateStageListLine(cls, typeID, expectedName, expectedLocation=""):
-        origin = GetGameClientOrigin()
-        box = cls.NeededAreaBox(typeID)
-        topLeft = box.GetTopLeftCoords()
-        bottomRight = box.GetBottomRightCoords()
-        x = origin[0] + topLeft[0]
-        y = origin[1] + topLeft[1]
-        w = bottomRight[0] - topLeft[0]
-        h = bottomRight[1] - topLeft[1]
-
         Logger.Log(f"Locating '{expectedName}' in the stage list", LogLevel.DEBUG)
-        line = cls._RetryLocateRow(typeID, x, y, w, h, expectedName, expectedLocation, 3)
+        line = cls._LocateRow(typeID, expectedName, expectedLocation, 3)
         if line:
             return line
 
@@ -337,10 +377,22 @@ class Guide:
             Logger.Log("Still no match; nudging scroll once more.", LogLevel.DEBUG)
             cls.ScrollDown(1)
             Sleep(300)
-            line = cls._RetryLocateRow(typeID, x, y, w, h, expectedName, expectedLocation, 2)
+            line = cls._LocateRow(typeID, expectedName, expectedLocation, 2)
             if line:
                 return line
         return False
+
+    @classmethod
+    def _LocateRow(cls, typeID, expectedName, expectedLocation, attempts):
+        origin = GetGameClientOrigin()
+        box = cls.NeededAreaBox(typeID)
+        topLeft = box.GetTopLeftCoords()
+        bottomRight = box.GetBottomRightCoords()
+        x = origin[0] + topLeft[0]
+        y = origin[1] + topLeft[1]
+        w = bottomRight[0] - topLeft[0]
+        h = bottomRight[1] - topLeft[1]
+        return cls._RetryLocateRow(typeID, x, y, w, h, expectedName, expectedLocation, attempts)
 
     @classmethod
     def _RetryLocateRow(cls, typeID, x, y, w, h, expectedName, expectedLocation, attempts):
@@ -446,8 +498,12 @@ class Guide:
 
     @classmethod
     def ScrollDown(cls, notches) -> None:
+        cls.Scroll("WheelDown", notches)
+
+    @classmethod
+    def Scroll(cls, direction, notches) -> None:
         for _ in range(notches):
-            MouseWheel("WheelDown", 1)
+            MouseWheel(direction, 1)
             Sleep(cls.NOTCH_DELAY_MS)
 
     @classmethod

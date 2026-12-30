@@ -263,10 +263,13 @@ class MacroSuites:
 
         startTime = TickCount()
         try:
+            if not Guide.KeepOpen():
+                BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
             Guide.OpenOnTab(GuideTab.SURVIVAL_INDEX)
             readPower, reservedPower = PowerCheck.ReadPowerBar()
             gameState.SetOcrTrailblazePower(readPower)
             gameState.SetReservedPower(reservedPower)
+            gameState.SetImmersifiers(Guide.ReadImmersifiers())
             # the refill window reads it when it opens
             gameState.SetOwnedFuel(None)
             # 0 leaves the picker's amount empty
@@ -276,7 +279,7 @@ class MacroSuites:
             StatusOverlay.Step(Locale.Get("step.picking_stage"))
             confirmed = RunStageSelect()
             Logger.Log(f"- Time taken to pick stage: {TickCount() - startTime}ms", LogLevel.VERBOSE)
-            BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+            # the combat starts in the guide, which is still open
             if confirmed:
                 # Always start on an empty Report
                 GlobalReport.Clear()
@@ -291,6 +294,8 @@ class MacroSuites:
                 # Report
                 GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ENERGY)
                 GlobalReport.EndReport()
+            else:
+                BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
             gameState.SetInteractiveAuto(False)
             Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------", LogLevel.DEBUG)
         except Exception as e:

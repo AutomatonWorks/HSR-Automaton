@@ -1,5 +1,6 @@
 """Trailblaze Power is read in the Guide and becomes the amount the stage picker opens with."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,10 +8,13 @@ import pytest
 
 from automaton_commons.libs.Ocr import OCR, Line, Rect, Result, Word
 from automaton_commons.screen.capture import LibOCR, LibScreen
+from automaton_commons.utils.screen import ImageLoader as ImageLoaderModule
+from hsr_automaton.Constants import SurvivalIndexOption
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
+from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.power import PowerCheck as PowerCheckModule
 from hsr_automaton.utils.power.PowerCheck import PowerCheck
 
@@ -56,6 +60,43 @@ def test_APassWithoutTheSlashGivesWayToOneThatHasIt(readout):
 def test_AReadoutWithoutItsFractionIsUnread(readout, text):
     readout(lambda options: text)
     assert PowerCheck.ReadPower() is None
+
+
+@pytest.mark.parametrize(("text", "immersifiers"), [
+    ("86/300 + 4/12", 4), ("26/300 + 0/12", 0), ("300/300 + 12/12", 12), ("208/300", None), ("", None),
+])
+def test_ZeroImmersifiersAreNotUnread(readout, text, immersifiers):
+    readout(lambda options: text)
+    assert PowerCheck.ReadImmersifiers() == immersifiers
+
+
+# The picker's start looks at the option that is open: showing none there is no error
+@pytest.mark.parametrize(("mustShow", "looks", "errors"), [(False, 1, 0), (True, len(PowerCheck.POWER_TRANSFORMS), 1)])
+def test_AQuickLookForImmersifiersIsNoError(readout, monkeypatch, mustShow, looks, errors):
+    logged = []
+    monkeypatch.setattr(PowerCheckModule.Logger, "Log", lambda text, level=None: logged.append(level))
+    optionsSeen = readout(lambda options: "1735 38/300")
+    assert PowerCheck.ReadImmersifiers(mustShow) is None
+    assert len(optionsSeen) == looks
+    assert logged.count(PowerCheckModule.LogLevel.ERROR) == errors
+
+
+# only some options of the Survival Index show them
+@pytest.mark.parametrize(("reads", "isClickLost", "expected", "clicks"), [
+    ([0], False, 0, 0), ([None, 3], False, 3, 1), ([None, None], False, None, 1), ([None], True, None, 1),
+])
+def test_TheGuideOpensOrnamentExtractionForTheImmersifiers(host, monkeypatch, reads, isClickLost, expected, clicks):
+    clicked = []
+
+    def Click(option):
+        clicked.append(option)
+        if isClickLost:
+            raise RuntimeError("no highlight")
+
+    monkeypatch.setattr(PowerCheck, "ReadImmersifiers", lambda mustShow=True: reads.pop(0))
+    monkeypatch.setattr(Guide, "ClickOnStageType", Click)
+    assert Guide.ReadImmersifiers() == expected
+    assert clicked == ([SurvivalIndexOption.ORNAMENT_EXTRACTION] * clicks)
 
 
 @pytest.fixture
@@ -193,18 +234,20 @@ def pickerAmounts(stageDB, monkeypatch):
     """pickerAmounts(power) runs the macro with that reading and closes the picker; returns the amount per stage type."""
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: None)
+    monkeypatch.setattr(ImageLoaderModule, "IMAGE_DIR", str(Path(MacroSuitesModule.__file__).parents[1] / ".img"))
     monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: None)
 
-    def OpenWith(power):
+    def OpenWith(power, immersifiers=0):
         amounts = {}
 
         def Picker():
-            for typeID in (StageType.CALYX_GOLD, StageType.ECHO_OF_WAR):
+            for typeID in (StageType.CALYX_GOLD, StageType.ECHO_OF_WAR, StageType.ORNAMENT_EXTRACTION):
                 amounts[typeID] = (StageSelectHooks.DefaultAmount(typeID),
                                    stageDB.EnergyTypeJson(typeID)["defaultAmount"])
             return False
 
         monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar", lambda: (power, 19))
+        monkeypatch.setattr(MacroSuitesModule.Guide, "ReadImmersifiers", lambda: immersifiers)
         monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", Picker)
         MacroSuitesModule.MacroSuites.DoDailiesEnergy()
         return amounts
@@ -213,12 +256,36 @@ def pickerAmounts(stageDB, monkeypatch):
 
 
 def test_ThePickerOpensWithThePowerAndEchoOfWarKeepsItsWeeklyAttempts(pickerAmounts):
-    assert pickerAmounts(208) == {StageType.CALYX_GOLD: (208, 208), StageType.ECHO_OF_WAR: (90, 90)}
+    assert pickerAmounts(208) == {StageType.CALYX_GOLD: (208, 208), StageType.ECHO_OF_WAR: (90, 90),
+                                  StageType.ORNAMENT_EXTRACTION: (208, 208)}
     assert State.GetInstance().GetOcrTrailblazePower() == 208
     assert State.GetInstance().GetReservedPower() == 19
 
 
+@pytest.mark.parametrize(("power", "immersifiers", "amount"), [(59, 3, 179), (0, 2, 80), (59, None, 59), (None, 3, 0)])
+def test_OnlyOrnamentExtractionIsSuggestedItsImmersifiers(pickerAmounts, power, immersifiers, amount):
+    amounts = pickerAmounts(power, immersifiers)
+    assert amounts[StageType.ORNAMENT_EXTRACTION] == (amount, amount)
+    assert amounts[StageType.CALYX_GOLD] == (power or 0, power or 0)
+
+
+def test_ACancelledPickIsNotRaisedByTheImmersifiersAgain(pickerAmounts):
+    pickerAmounts(59, 3)
+    State.GetInstance().SetTrailblazePower(160)
+    assert StageSelectHooks.DefaultAmount(StageType.ORNAMENT_EXTRACTION) == 160
+
+
+def test_ThePickerNamesTheImmersifiersNextToTheAmount(pickerAmounts, stageDB):
+    pickerAmounts(59, 3)
+    item = stageDB.EnergyTypeJson(StageType.ORNAMENT_EXTRACTION)["unitItem"]
+    assert (item["label"], item["count"]) == ("Immersifiers", 3)
+    assert "unitItem" not in stageDB.EnergyTypeJson(StageType.CALYX_GOLD)
+    State.GetInstance().SetImmersifiers(None)
+    assert "unitItem" not in stageDB.EnergyTypeJson(StageType.ORNAMENT_EXTRACTION)
+
+
 def test_AnUnreadPowerLeavesTheAmountEmptyInsteadOfTheLastOne(pickerAmounts):
     pickerAmounts(208)
-    assert pickerAmounts(None) == {StageType.CALYX_GOLD: (0, 0), StageType.ECHO_OF_WAR: (90, 90)}
+    assert pickerAmounts(None) == {StageType.CALYX_GOLD: (0, 0), StageType.ECHO_OF_WAR: (90, 90),
+                                   StageType.ORNAMENT_EXTRACTION: (0, 0)}
     assert State.GetInstance().GetOcrTrailblazePower() is None

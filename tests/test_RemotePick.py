@@ -4,6 +4,7 @@ import pytest
 
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus import StageSelectCore
+from automaton_commons.i18n.Locale import Locale
 from automaton_commons.remote.RemoteRuns import RemoteRuns, RunStart
 from automaton_commons.utils.config import IniValidator as IniValidatorModule
 from hsr_automaton.Constants import GuideTab
@@ -67,6 +68,7 @@ def macroRun(dialogs, monkeypatch):
                         lambda *args: done.append("DoDailies") or (False, False))
     monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar",
                         lambda: done.append("ReadPowerBar") or (None, None))
+    monkeypatch.setattr(MacroSuitesModule.Guide, "ReadImmersifiers", lambda: None)
     monkeypatch.setattr(Replenish, "ReadFuel", lambda reserved: done.append("ReadFuel"))
     monkeypatch.setattr(MacroSuitesModule.Guide, "OpenOnTab", lambda tab: done.append(("tab", tab)))
     monkeypatch.setattr(StageSelectModule.StageSelect, "SelectStage",
@@ -161,12 +163,34 @@ def test_ARunByHandFightsItsPickWithoutAnyDialog(dialogs, macroRun, monkeypatch)
     assert macroRun[-2] == "completed"
 
 
+# Only a closed picker leads back to the game, a picked stage starts from the guide that is still open
+@pytest.mark.parametrize("isGuideOpen", [True, False])
+@pytest.mark.parametrize(("isPicked", "expected"), [(True, "Deselect"), (False, "back to game")])
+def test_APickedStageStartsInTheGuide(dialogs, macroRun, monkeypatch, isPicked, expected, isGuideOpen):
+    def Pick():
+        macroRun.append("picker")
+        return isPicked
+
+    monkeypatch.setattr(MacroSuitesModule, "RunStageSelect", Pick)
+    monkeypatch.setattr(MacroSuitesModule.Guide, "KeepOpen", lambda: isGuideOpen)
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: macroRun.append("back to game"))
+    State.GetInstance().SetStageTypeID(StageType.CALYX_GOLD)
+    State.GetInstance().SetStageID(3)
+    State.GetInstance().SetRuns([240])
+    MacroSuites.DoDailiesEnergy()
+    # a guide that is open already is not closed first
+    start = [] if isGuideOpen else ["back to game"]
+    assert macroRun[:len(start) + 1] == [*start, ("tab", GuideTab.SURVIVAL_INDEX)]
+    assert macroRun[macroRun.index("picker") + 1] == expected
+    assert ("Deselect" in macroRun) == isPicked
+
+
 def test_AStageThatCannotRunIsReportedAndTheRestStillHappens(dialogs, macroRun, monkeypatch):
     monkeypatch.setattr(StageSelectModule.StageSelect, "RunFights", classmethod(
-        lambda cls, *args: cls._CannotRun("stage_select.no_save_file")))
+        lambda cls, *args: cls._CannotRun("stage_select.no_echo_attempts")))
     _RunAs({"typeId": StageType.ORNAMENT_EXTRACTION, "stageId": 1, "amount": 80}, MacroSuites.DoDailiesEnergy)
     assert macroRun[-3:-1] == ["Claim", "error"]
-    assert "needs a save file" in macroRun[-1]
+    assert Locale.Get("stage_select.no_echo_attempts") in macroRun[-1]
     assert dialogs == []
 
 

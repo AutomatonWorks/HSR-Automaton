@@ -122,6 +122,9 @@ class _Game:
         swapLeft = SupportList.SWAP_LEFT.Require().GetCoords()[0]
         for index, name in enumerate(self.rows):
             middle = self._FirstRow() + (index * Offset.SUPPORT_ROW.Get()) - self.scroll + self._Slide()
+            portraitTop = middle - Offset.SUPPORT_SWAP_TOP.Get()
+            portraitEnd = min(portraitTop + (Offset.SUPPORT_ROW.Get() * 9 // 10), bottom)
+            pixels[max(portraitTop, top):max(portraitEnd, top), swapLeft:left - 9, :3] = (sum(name.encode()) * 97) % 180
             pixels[max(middle - (menu // 2), top):max(min(middle - (menu // 2) + menu, bottom), top), left - 9:right + 9, :3] = 250
             if (name in self.team) and (name != self.support):
                 swapTop = middle - Offset.SUPPORT_SWAP_TOP.Get()
@@ -186,6 +189,16 @@ def test_ReplaceOwnTakesTheFirstCharacterOfTheTeam(play):
 def test_ReplaceOwnScrollsToIt(play):
     game = play(SupportSetup.REPLACE_OWN, team=["A", "W", "X", "M"])
     assert (game.support, game.screen) == ("M", TEAM)
+
+
+# Big steps must not skip a row, wherever it is in the list, nor stop before the last one
+@pytest.mark.parametrize("size", [(3440, 1440), (1920, 1080)])
+@pytest.mark.parametrize("length", [6, 17])
+def test_ReplaceOwnFindsEveryRow(play, length, size):
+    rows = [f"R{number}" for number in range(length)]
+    for name in rows:
+        game = play(SupportSetup.REPLACE_OWN, rows=rows, team=["W", "X", "Y", name], size=size)
+        assert (game.support, game.screen) == (name, TEAM)
 
 
 @pytest.mark.parametrize("number, size", [

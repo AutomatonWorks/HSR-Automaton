@@ -126,7 +126,7 @@ class SupportSetup:
         for _ in range(cls.ATTEMPTS):
             if cls._IsGreen():
                 Click(cls.SUPPORT_BTN)
-            if cls._WaitUntil(cls.TAB_TEXT.IsOnScreen, cls.OPEN_TIMEOUT_MS):
+            if cls._WaitUntil(cls._IsListShown, cls.OPEN_TIMEOUT_MS):
                 return True
         if not isTeamSetup():
             BattleScreen.StopOnUnknownScreen()
@@ -150,17 +150,21 @@ class SupportSetup:
             Click(cls.LAST_SLOT)
             Sleep(cls.SETTLE_MS)
         Click(spot)
-        return cls._WaitUntil(cls._IsDetailsShown, cls.PICK_TIMEOUT_MS)
+        return cls._WaitUntil(cls._IsPicked, cls.PICK_TIMEOUT_MS)
 
     @classmethod
-    def _IsDetailsShown(cls) -> bool:
+    def _IsListShown(cls) -> bool:
+        return cls.TAB_TEXT.IsOnScreen()
+
+    @classmethod
+    def _IsPicked(cls) -> bool:
         return bool(cls.DETAILS_BTN.Wait(25, BattleScreen.BUTTON_VARIATION)) and cls.DETAILS_TEXT.IsOnScreen()
 
     # Never clicks without the support list on screen, else it would press Start Challenge
     @classmethod
     def _Confirm(cls, isTeamSetup) -> None:
         for _ in range(cls.ATTEMPTS):
-            if cls.TAB_TEXT.IsOnScreen():
+            if cls._IsListShown():
                 Click(cls.CONFIRM_BTN)
                 BattleScreen.MouseAway()
             if cls._WaitUntil(isTeamSetup, cls.LEAVE_TIMEOUT_MS):
@@ -172,7 +176,7 @@ class SupportSetup:
     @classmethod
     def _Leave(cls, isTeamSetup) -> None:
         for _ in range(cls.ATTEMPTS):
-            if cls.TAB_TEXT.IsOnScreen():
+            if cls._IsListShown():
                 SendKey("esc")
             if cls._WaitUntil(isTeamSetup, cls.LEAVE_TIMEOUT_MS):
                 Sleep(cls.SETTLE_MS)

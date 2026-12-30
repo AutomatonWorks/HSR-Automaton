@@ -147,6 +147,24 @@ class Offset:
         Resolution.FHD: 19,
         Resolution.QHD: 25
     })
+    # From the middle of an empty Ornament Extraction slot to the plain background beside its icon
+    # In the Preset Lineup list: from card to card, a card's height, and from its top down to the lineup's name
+    LINEUP_PITCH = OffsetDef({
+        Resolution.FHD: 206,
+        Resolution.QHD: 275
+    })
+    LINEUP_CARD = OffsetDef({
+        Resolution.FHD: 192,
+        Resolution.QHD: 256
+    })
+    LINEUP_NAME = OffsetDef({
+        Resolution.FHD: 24,
+        Resolution.QHD: 33
+    })
+    ORNAMENT_SLOT_SIDE = OffsetDef({
+        Resolution.FHD: 16,
+        Resolution.QHD: 22
+    })
     # The strip around the middle of the "Enter" button that is searched for its label
     GUIDE_ENTER_W = OffsetDef({
         Resolution.FHD: 188,

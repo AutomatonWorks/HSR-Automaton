@@ -162,6 +162,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 [Gk("battlepass_key", "battle_pass", "Battle pass"),
                  Gk("interastral_peace_guide_key", "guide", "Interastral Peace Guide")],
                 [Gk("bag_key", "bag", "Bag"), Gk("move_forward_key", "move_forward", "Move forward")],
+                [Gk("technique_key", "technique", "Technique")],
             ),
             GridSection(
                 "GameKeySettings",
@@ -268,7 +269,17 @@ def _TeamGroup(At) -> SettingGroup:
         default=ACCOUNTS.Default("Account", "DefaultTeam"), min=0, max=12,
         help=At(
             "default_team.help",
-            "Number of the team used for fights, as the game shows it. 0 keeps the team selected in the game.",
+            "Number of the team used for fights, as the game shows it. 0 keeps the team selected in the game. "
+            "Ornament Extraction has its own.",
+        ),
+    )
+    ornamentTeam = NumberSetting(
+        "OrnamentTeam",
+        At("ornament_team.label", "Ornament Extraction team"),
+        default=ACCOUNTS.Default("Account", "OrnamentTeam"), min=1, max=12,
+        help=At(
+            "ornament_team.help",
+            "Place in the Preset Lineup list of Ornament Extraction, counted from the top. Only used there.",
         ),
     )
     supportCharacter = ChoiceSetting(
@@ -293,7 +304,7 @@ def _TeamGroup(At) -> SettingGroup:
         help=At("support_number.help", "Place in the game's support list, counted from the top."),
         shownWhen=("SupportCharacter", 2), beside="SupportCharacter",
     )
-    return Group(At("group.team", "Team and support"), [defaultTeam, supportCharacter, supportNumber])
+    return Group(At("group.team", "Team and support"), [defaultTeam, ornamentTeam], [supportCharacter, supportNumber])
 
 
 def _DailiesGroup(At) -> SettingGroup:

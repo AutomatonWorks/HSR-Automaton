@@ -5,6 +5,7 @@ import pytest
 
 from automaton_commons.screen.capture import LibScreen
 from hsr_automaton.battle.Battle import Battle
+from hsr_automaton.battle.OrnamentSetup import OrnamentPanel
 from hsr_automaton.battle.PostBattle import PostBattle
 from hsr_automaton.stage_select import StageLoadout as StageLoadoutModule
 from hsr_automaton.stage_select import StageRefill as StageRefillModule
@@ -100,6 +101,7 @@ def play(stageDB, monkeypatch):
         monkeypatch.setattr(PowerCheck, "ReadPower", lambda: game.power)
         monkeypatch.setattr(PowerCheck, "ReadPowerBar", lambda: (game.power, game.reserved))
         monkeypatch.setattr(PowerCheck, "ReadImmersifiers", lambda: 0)
+        monkeypatch.setattr(StageSelect, "_immersifiers", 0)
 
         def Again(cls):
             game.isOn = False
@@ -275,6 +277,35 @@ def test_AFightThatFailsAwayFromTheStageScreenKeepsItsErrorAndClicksNothing(play
     with pytest.raises(RuntimeError, match="unknown screen"):
         game.Fight(6, 6)
     assert game.isOn
+
+
+# 6 attempts with 3 Immersifiers and 58 power, as the game showed it
+@pytest.mark.parametrize(("shown", "isTaken"), [(_Line(3, 58, 62), True), (_Line(58, 62), False), (_Line(4, 58, 22), False)])
+def test_TheCostLineNamesTheImmersifiersFirst(play, monkeypatch, shown, isTaken):
+    game = play(58, 1735, RefillBudget(62), StageType.ORNAMENT_EXTRACTION)
+    monkeypatch.setattr(StageSelect, "_immersifiers", 3)
+    game.Shown = lambda: shown
+    if isTaken:
+        StageSelect.TakeRefill(StageType.ORNAMENT_EXTRACTION, 6)
+    else:
+        with pytest.raises(RuntimeError, match="refill would cost"):
+            StageSelect.TakeRefill(StageType.ORNAMENT_EXTRACTION, 6)
+    assert game.budget.reserved == (0 if isTaken else 62)
+
+
+# Its stage screen has a Start Challenge, which would pass for the team setup and get an Esc
+@pytest.mark.parametrize("isPanelOpen", [True, False])
+def test_AfterAnErrorOrnamentExtractionStaysOnItsStage(play, monkeypatch, isPanelOpen):
+    keys, closed = [], []
+    game = play(65, 19, RefillBudget(19, 7), StageType.ORNAMENT_EXTRACTION)
+    game.isOn = True
+    monkeypatch.setattr(Battle, "IsTeamSetup", classmethod(lambda cls: True))
+    monkeypatch.setattr(StageSelectModule, "SendKey", keys.append)
+    monkeypatch.setattr(OrnamentPanel, "IsTeamShown", classmethod(lambda cls: isPanelOpen))
+    monkeypatch.setattr(OrnamentPanel, "IsSupportShown", classmethod(lambda cls: False))
+    monkeypatch.setattr(OrnamentPanel, "Close", classmethod(lambda cls: closed.append(True)))
+    StageSelect._RecoverQuickRefill(StageType.ORNAMENT_EXTRACTION)
+    assert (keys, len(closed), game.isOn) == ([], int(isPanelOpen), False)
 
 
 def test_AnEqualRunStartsFromTheResultOnlyWithoutARefill(play):

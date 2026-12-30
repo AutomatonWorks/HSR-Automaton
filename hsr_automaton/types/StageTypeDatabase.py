@@ -19,7 +19,7 @@ class StageType:
 
 
 # Red in the pickers; take a type out once it works.
-NOT_WORKING_TYPES = (StageType.ORNAMENT_EXTRACTION,)
+NOT_WORKING_TYPES = ()
 
 
 class StageTypeDatabase(StageTypeDatabaseCore):

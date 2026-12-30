@@ -3,7 +3,7 @@ import re
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickWhile
 from automaton_commons.screen.capture.LibOCR import SCAN_TRANSFORMS, LibOCR
-from automaton_commons.screen.capture.LibScreen import AspectRatio, GetGameClientOrigin, Position, Resolution
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.screen.Offset import Offset
@@ -41,9 +41,14 @@ class StageLoadout:
 
         # Calyx, Stagnant Shadow, Cavern of Corrosion
         class Wide:
-            MINUS = PixelDef("", Position.R, AspectRatio.U, "Attempts.Wide.MINUS", {
-                Resolution.FHD: [1632, 888, Offset.NONE],
-                Resolution.QHD: [2203, 1184, Offset.NONE],
+            # Lit while the count can still drop, beside the sign itself
+            MINUS = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Wide.MINUS", {
+                Resolution.FHD: [1615, 888, Offset.NONE],
+                Resolution.QHD: [2180, 1184, Offset.NONE],
+            })
+            MINUS_RAISED = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Wide.MINUS_RAISED", {
+                Resolution.FHD: [1615, 844, Offset.NONE],
+                Resolution.QHD: [2180, 1126, Offset.NONE],
             })
             SLIDER_FIRST = PixelDef("", Position.R, AspectRatio.U, "Attempts.Wide.SLIDER_FIRST", {
                 Resolution.FHD: [1727, 888, Offset.NONE],
@@ -59,9 +64,14 @@ class StageLoadout:
             })
 
         class Ornament:
-            MINUS = PixelDef("", Position.R, AspectRatio.U, "Attempts.Ornament.MINUS", {
-                Resolution.FHD: [2110, 895, Offset.NONE],
-                Resolution.QHD: [2840, 1193, Offset.NONE],
+            # Lit while the count can still drop, beside the sign itself
+            MINUS = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Ornament.MINUS", {
+                Resolution.FHD: [2091, 895, Offset.NONE],
+                Resolution.QHD: [2815, 1193, Offset.NONE],
+            })
+            MINUS_RAISED = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Ornament.MINUS_RAISED", {
+                Resolution.FHD: [2091, 851, Offset.NONE],
+                Resolution.QHD: [2815, 1135, Offset.NONE],
             })
             SLIDER_FIRST = PixelDef("", Position.R, AspectRatio.U, "Attempts.Ornament.SLIDER_FIRST", {
                 Resolution.FHD: [2206, 895, Offset.NONE],
@@ -95,34 +105,21 @@ class StageLoadout:
             Resolution.QHD: [3315, 1167, Offset.NONE],
         })
 
-    class SaveFile:
-        MISSING_AREA = PixelDef("", Position.L, AspectRatio.U, "SaveFile.MISSING_AREA", {
-            Resolution.FHD: [120, 555, 502, 592, Offset.NONE],
-            Resolution.QHD: [160, 740, 670, 790, Offset.NONE],
-        })
-
     @classmethod
     def _Layout(cls, typeID):
         return cls.Attempts.Ornament if (typeID == StageType.ORNAMENT_EXTRACTION) else cls.Attempts.Wide
 
-    # + is off when only one attempt is possible, so the count decides
+    # + is off at the most attempts and - at one, both when only one is possible, so the count decides
     @classmethod
     def RequireStageScreen(cls, typeID) -> None:
+        layout = cls._Layout(typeID)
+        buttons = (cls.Attempts.PLUS_RAISED, layout.MINUS, layout.MINUS_RAISED)
         start = TickCount()
         # Echo of War was waited for by its weekly attempts
         while (typeID != StageType.ECHO_OF_WAR) and ((TickCount() - start) < cls.SCREEN_TIMEOUT_MS):
-            if cls.Attempts.PLUS.Wait(200) or cls.Attempts.PLUS_RAISED.Wait(25):
+            if any(button.Wait(25) for button in buttons) or cls.Attempts.PLUS.Wait(200):
                 break
         cls.ReadAttempts(typeID)
-
-    @classmethod
-    def HasSaveFile(cls) -> bool:
-        area = cls.SaveFile.MISSING_AREA.Require()
-        origin = GetGameClientOrigin()
-        topLeft = area.GetTopLeftCoords()
-        bottomRight = area.GetBottomRightCoords()
-        return not LibOCR.RetryLocateLine(origin[0] + topLeft[0], origin[1] + topLeft[1], bottomRight[0] - topLeft[0],
-                                          bottomRight[1] - topLeft[1], Locale.Get("ocr.no_save_file"), 2)
 
     # Off, so a run spends only the power that is there and never a refill.
     @classmethod
@@ -159,6 +156,9 @@ class StageLoadout:
                 return switch
         return None
 
+    # What the next fight of Ornament Extraction finds, from the last look at the stage or result screen
+    _immersifiers = 0
+
     @classmethod
     def AffordableAttempts(cls, typeID, refillPower=0) -> int:
         power = PowerCheck.ReadPower()
@@ -167,7 +167,11 @@ class StageLoadout:
         attempts = (power + refillPower) // StageDatabase.GetInstance().GetEnergyStepByType(typeID)
         # an Immersifier pays for a whole attempt and is spent before any power
         if typeID == StageType.ORNAMENT_EXTRACTION:
-            attempts += PowerCheck.ReadImmersifiers()
+            immersifiers = PowerCheck.ReadImmersifiers()
+            if immersifiers is None:
+                raise RuntimeError("The Immersifiers could not be read on the stage screen.")
+            cls._immersifiers = immersifiers
+            attempts += immersifiers
         return attempts
 
     @classmethod

@@ -6,11 +6,12 @@ from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from hsr_automaton.battle.OrnamentSetup import OrnamentTeam
 from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui.RefillModal import AskRefill
 from hsr_automaton.types.StageDatabase import StageDatabase
-from hsr_automaton.types.StageTypeDatabase import StageTypeDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.power.RefillPlan import RefillBudget
 from hsr_automaton.utils.reporting.Report import Report
@@ -114,7 +115,8 @@ def RunRemoteStageSelect(pick: dict) -> bool:
 def ShowConfirmMsgBox() -> bool:
     details = Report.CombatHeader()
     rows = details["rows"]
-    team = TeamSetup.WantedTeam()
+    isOrnament = State.GetInstance().GetStageTypeID() == StageType.ORNAMENT_EXTRACTION
+    team = OrnamentTeam.WantedTeam() if isOrnament else TeamSetup.WantedTeam()
     if team != 0:
         rows.append(Report.RowJson(Locale.Get("battle.team"), team))
     support = SupportSetup.Describe()

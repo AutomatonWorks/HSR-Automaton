@@ -182,6 +182,38 @@ def test_TheHeaderShowsTheStageAndItsAmounts(pickedStage):
     ]
 
 
+@pytest.mark.parametrize(("owned", "typeID", "rows"), [
+    (3, StageType.ORNAMENT_EXTRACTION, ["3", "200", "8", "2 (3 Immersifiers + 1 x 40, 160)"]),
+    (5, StageType.ORNAMENT_EXTRACTION, ["5", "120", "8", "2 (4 Immersifiers, 1 Immersifier + 3 x 40)"]),
+    (12, StageType.ORNAMENT_EXTRACTION, ["8", "0", "8", "2 (4 Immersifiers, 4 Immersifiers)"]),
+    (0, StageType.ORNAMENT_EXTRACTION, ["320", "8", "2 (160, 160)"]),
+    (None, StageType.ORNAMENT_EXTRACTION, ["320", "8", "2 (160, 160)"]),
+    (3, StageType.CAVERN_OF_CORROSION, ["320", "8", "2 (160, 160)"]),
+])
+def test_TheHeaderTellsWhatTheImmersifiersPay(pickedStage, owned, typeID, rows):
+    gameState = State.GetInstance()
+    gameState.SetStageTypeID(typeID)
+    gameState.SetTrailblazePower(320)
+    gameState.SetAttempts(8)
+    gameState.SetRuns([160, 160])
+    gameState.SetImmersifiers(owned)
+    header = Report.CombatHeader()["rows"]
+    assert [row["value"] for row in header] == rows
+    assert (header[0]["label"] == "Immersifiers") == (len(rows) == 4)
+
+
+def test_TheWindowsShowTheImmersifierAsAPicture(pickedStage):
+    gameState = State.GetInstance()
+    gameState.SetStageTypeID(StageType.ORNAMENT_EXTRACTION)
+    gameState.SetTrailblazePower(320)
+    gameState.SetAttempts(8)
+    gameState.SetRuns([160, 160])
+    gameState.SetImmersifiers(5)
+    immersifiers, _power, _attempts, runs = Report.CombatHeader()["rows"]
+    assert (immersifiers["iconValue"], runs["iconValue"]) == ("5 {icon}", "2 (4 x {icon}, 1 x {icon} + 3 x 40)")
+    assert Path(immersifiers["icon"]) == Path(runs["icon"]) == (IMAGES / "refill" / "Immersifier.png")
+
+
 def test_TheAmountsCanBeLeftOut(pickedStage):
     assert Report.CombatHeader(1)["rows"] == []
     assert "Trailblaze Power" not in Report.SelectedCombat(1)
@@ -209,7 +241,8 @@ def test_TheEnergyMacroReportsItsStageAndItsName(pickedStage, endReports, monkey
                         (MacroSuitesModule.Achievements, "ClaimAchievements"),
                         (MacroSuitesModule.Notice, "ResolveNotices"), (MacroSuitesModule, "LeaveMenus"),
                         (MacroSuitesModule.Dailies, "DoDailies"), (MacroSuitesModule.BattlePass, "Claim"),
-                        (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "OpenOnTab")):
+                        (MacroSuitesModule.StageSelect, "Orchestrator"), (MacroSuitesModule.Guide, "OpenOnTab"),
+                        (MacroSuitesModule.Guide, "ReadImmersifiers")):
         monkeypatch.setattr(owner, name, lambda *args: None)
     monkeypatch.setattr(MacroSuitesModule.PowerCheck, "ReadPowerBar", lambda: (250, 19))
 

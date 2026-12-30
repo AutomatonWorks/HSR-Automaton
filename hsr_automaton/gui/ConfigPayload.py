@@ -1,10 +1,12 @@
 from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.utils.screen.ImageLoader import ImageLoader
+from hsr_automaton.battle.OrnamentSetup import OrnamentTeam
 from hsr_automaton.battle.SupportSetup import SupportSetup
 from hsr_automaton.battle.TeamSetup import TeamSetup
 from hsr_automaton.gui import GameConf
 from hsr_automaton.suites.DailiesSteps import DailiesSteps
+from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.utils.calendar.Bounty import Bounty
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
@@ -16,6 +18,7 @@ FIGHT_OPTIONS = {
     "team_key": TeamSetup.KEY,
     "support_key": SupportSetup.MODE_KEY,
     "number_key": SupportSetup.NUMBER_KEY,
+    "type_team": {"type": StageType.ORNAMENT_EXTRACTION, "key": OrnamentTeam.KEY},
 }
 
 # The numbers of the coupon rule, edited in the lock's menu

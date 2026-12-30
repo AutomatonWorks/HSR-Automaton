@@ -21,7 +21,6 @@ class _Stage:
         self.power = 300
         self.immersifiers = 0
         self.refillOn = True
-        self.saveFile = True
         self.clicks = []
 
     def Click(self, target, delay=0):
@@ -49,9 +48,9 @@ def openStage(stageDB, monkeypatch):
         monkeypatch.setattr(StageLoadoutModule, "Click", stage.Click)
         monkeypatch.setattr(StageSelect, "LocateAttempts", classmethod(lambda cls, typeID: (stage.count, 0)))
         monkeypatch.setattr(StageSelect, "RequireStageScreen", classmethod(lambda cls, typeID: None))
-        monkeypatch.setattr(StageSelect, "HasSaveFile", classmethod(lambda cls: stage.saveFile))
         monkeypatch.setattr(StageSelect, "DisableQuickRefill",
                             classmethod(lambda cls, hasSlider: setattr(stage, "refillOn", False)))
+        monkeypatch.setattr(StageSelect, "_immersifiers", 0)
         monkeypatch.setattr(StageLoadoutModule.PowerCheck, "ReadPower", lambda: stage.power)
         monkeypatch.setattr(StageLoadoutModule.PowerCheck, "ReadImmersifiers", lambda: stage.immersifiers)
         return stage
@@ -68,6 +67,19 @@ def test_EveryCountOfEveryTypeCanBeSet(openStage, typeID):
         StageSelect.SelectAttempts(typeID, needed)
         assert stage.count == needed
         assert len(stage.clicks) <= 2
+
+
+@pytest.mark.parametrize("typeID", [StageType.ORNAMENT_EXTRACTION, StageType.CALYX_GOLD])
+@pytest.mark.parametrize("litButton", ["PLUS", "PLUS_RAISED", "MINUS", "MINUS_RAISED"])
+def test_EitherLitButtonShowsThatTheStageIsOpen(monkeypatch, typeID, litButton):
+    owner = StageSelect.Attempts if litButton.startswith("PLUS") else StageSelect._Layout(typeID)
+    lit = getattr(owner, litButton)
+    clock = []
+    monkeypatch.setattr(StageLoadoutModule.PixelDef, "Wait", lambda self, *args: self is lit)
+    monkeypatch.setattr(StageLoadoutModule, "TickCount", lambda: clock.append(0) or (1000 * len(clock)))
+    monkeypatch.setattr(StageSelect, "ReadAttempts", classmethod(lambda cls, typeID: 6))
+    StageSelect.RequireStageScreen(typeID)
+    assert len(clock) == 2
 
 
 def test_TheKnobPositionsMatchTheCaptures(openStage):
@@ -117,15 +129,13 @@ def test_WithoutPowerForOneAttemptTheStageCannotRun(openStage):
     assert stage.clicks == []
 
 
+def test_UnreadImmersifiersStopTheRunInsteadOfCountingAsNone(openStage):
+    openStage(StageType.ORNAMENT_EXTRACTION).immersifiers = None
+    with pytest.raises(RuntimeError, match="Immersifiers could not be read"):
+        StageSelect.PrepareRun(StageType.ORNAMENT_EXTRACTION, 6, 1)
+
+
 def test_AnUnreadPowerStopsTheRun(openStage):
     openStage(StageType.CALYX_GOLD).power = None
     with pytest.raises(RuntimeError, match="could not be read"):
         StageSelect.PrepareRun(StageType.CALYX_GOLD, 24, 1)
-
-
-def test_OrnamentExtractionNeedsASaveFile(openStage):
-    stage = openStage(StageType.ORNAMENT_EXTRACTION)
-    stage.saveFile = False
-    assert not StageSelect.PrepareRun(StageType.ORNAMENT_EXTRACTION, 6, 2)
-    assert "needs a save file" in GlobalReport.Dump()
-    assert stage.clicks == []
