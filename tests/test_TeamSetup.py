@@ -59,6 +59,12 @@ def test_WithoutATeamTheGamesOwnIsKept(teams):
     assert (teams.selected, teams.clicks) == (1, 0)
 
 
+@pytest.mark.parametrize(("saved", "wanted"), [(12, 12), (13, 0)])
+def test_TheGameHasTwelveTeams(teams, saved, wanted):
+    _Set(saved)
+    assert TeamSetup.WantedTeam() == wanted
+
+
 def test_TheSelectedTeamIsLeftAlone(teams):
     _Set(1)
     TeamSetup.Select()
@@ -88,10 +94,11 @@ def test_AnArrowWithoutEffectStops(teams):
 
 
 def test_AMissingTeamStopsOnTheTeamItStartedWith(teams):
-    _Set(20)
-    with pytest.raises(RuntimeError, match="Team 20 does not exist"):
+    teams.order = [team for team in ORDER if team != 12]
+    _Set(12)
+    with pytest.raises(RuntimeError, match="Team 12 does not exist"):
         TeamSetup.Select()
-    assert (teams.selected, teams.clicks) == (1, len(ORDER))
+    assert (teams.selected, teams.clicks) == (1, len(teams.order))
 
 
 def test_AnUnreadTeamStops(teams):
@@ -128,8 +135,9 @@ def test_AWrongTeamStartsNoFight(teams, monkeypatch):
     monkeypatch.setattr(BattleModule.StatusOverlay, "Step", lambda *args: None)
     monkeypatch.setattr(Battle, "_WaitForTeamSetup", classmethod(lambda cls: True))
     monkeypatch.setattr(DryRun, "active", False)
-    _Set(20)
-    with pytest.raises(RuntimeError, match="Team 20 does not exist"):
+    teams.order = [team for team in ORDER if team != 12]
+    _Set(12)
+    with pytest.raises(RuntimeError, match="Team 12 does not exist"):
         Battle.Start()
     assert clicks == [Battle.CHALLENGE_BTN]
 

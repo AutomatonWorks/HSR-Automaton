@@ -21,7 +21,7 @@ from yorha import Sleep, TickCount
 
 class TeamSetup:
     KEY = "DefaultTeam"
-    MAX_TEAM = 99
+    MAX_TEAM = 12
     PICTURE = "team_unread.png"
     READ_TIMEOUT_MS = 3000
     STEP_CLICKS = 3
