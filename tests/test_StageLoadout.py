@@ -4,6 +4,7 @@ import pytest
 
 from automaton_commons.screen.capture import LibScreen
 from hsr_automaton.stage_select import StageLoadout as StageLoadoutModule
+from hsr_automaton.stage_select.EchoAttempts import EchoAttempts
 from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.types.StageTypeDatabase import StageType
 from hsr_automaton.types.State import State
@@ -139,3 +140,17 @@ def test_AnUnreadPowerStopsTheRun(openStage):
     openStage(StageType.CALYX_GOLD).power = None
     with pytest.raises(RuntimeError, match="could not be read"):
         StageSelect.PrepareRun(StageType.CALYX_GOLD, 24, 1)
+
+
+# The panel is narrower at 16:9. Measured on a 1920x1080 capture: the count's text, the weekly line, the - pill and the knob at 1.
+def test_NarrowPanelAt16To9(monkeypatch):
+    monkeypatch.setattr(LibScreen, "_GameWinTitle", lambda: "ahk_pid 1")
+    monkeypatch.setattr(LibScreen, "WinGetClientPos", lambda title: (0, 0, 1920, 1080))
+    wide = StageSelect.Attempts.Wide
+
+    count = wide.COUNT_AREA.Require()
+    assert (count.GetTopLeftCoords()[0] < 1482) and (count.GetBottomRightCoords()[0] > 1608)
+    weekly = EchoAttempts.STAGE_AREA.Require()
+    assert (weekly.GetTopLeftCoords()[0] < 1287) and (weekly.GetBottomRightCoords()[0] > 1805)
+    assert 1217 < wide.MINUS.Require().GetCoords()[0] < 1240
+    assert abs(StageSelect.SliderPoint(StageType.ECHO_OF_WAR, 1)[0] - 1345) <= 2

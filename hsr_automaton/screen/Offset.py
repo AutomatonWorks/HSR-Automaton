@@ -109,6 +109,15 @@ class Offset:
         Resolution.FHD: 4,
         Resolution.QHD: 5
     })
+    # The stage screen's panel is narrower at 16:9: what its left edge moves on top of the usual shift, and its middle
+    STAGE_PANEL_LEFT = OffsetDef({
+        Resolution.FHD: -257,
+        Resolution.QHD: -343
+    })
+    STAGE_PANEL_MIDDLE = OffsetDef({
+        Resolution.FHD: -128,
+        Resolution.QHD: -171
+    })
     # How far the cost line of a quick refill moves the attempts up
     COST_LINE = OffsetDef({
         Resolution.FHD: 44,

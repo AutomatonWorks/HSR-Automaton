@@ -32,8 +32,8 @@ class EchoAttempts:
     })
     # "Remaining Echo of War attempts this week: 3/3"
     STAGE_AREA = PixelDef("", Position.R, AspectRatio.U, "EchoAttempts.STAGE_AREA", {
-        Resolution.FHD: [1780, 760, 2380, 791, Offset.NONE],
-        Resolution.QHD: [2400, 1014, 3200, 1054, Offset.NONE],
+        Resolution.FHD: [1780, 760, 2380, 791, Offset.STAGE_PANEL_MIDDLE],
+        Resolution.QHD: [2400, 1014, 3200, 1054, Offset.STAGE_PANEL_MIDDLE],
     })
 
     # What is left by our own count

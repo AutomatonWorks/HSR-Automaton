@@ -10,7 +10,9 @@ from hsr_automaton.suites.MacroSuites import BackToGame, MacroSuites
 from hsr_automaton.suites.PresetNotice import PresetNotice
 from hsr_automaton.types.State import State
 from hsr_automaton.ui_navigation.Game import Game
+from hsr_automaton.utils.launch.GameResolution import GameResolution
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
+from yorha import ProcessExist
 
 # =======================================
 # Launcher core functions
@@ -20,6 +22,12 @@ from hsr_automaton.utils.reporting.Report import GlobalReport, Report
 class LauncherSuites(LauncherCore):
     XXMI_COUNTS_AS_RUNNING = True
     LAUNCH_QUIET_MS = 15000
+
+    @classmethod
+    def LaunchGame(cls) -> None:
+        if not ProcessExist(FileHelper.GetGamePID()):
+            GameResolution.Apply(cls.GameExe())
+        super().LaunchGame()
 
     @classmethod
     def InGameScreen(cls):

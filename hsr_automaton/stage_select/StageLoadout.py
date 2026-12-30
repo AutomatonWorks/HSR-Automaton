@@ -43,24 +43,24 @@ class StageLoadout:
         class Wide:
             # Lit while the count can still drop, beside the sign itself
             MINUS = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Wide.MINUS", {
-                Resolution.FHD: [1615, 888, Offset.NONE],
-                Resolution.QHD: [2180, 1184, Offset.NONE],
+                Resolution.FHD: [1615, 888, Offset.STAGE_PANEL_LEFT],
+                Resolution.QHD: [2180, 1184, Offset.STAGE_PANEL_LEFT],
             })
             MINUS_RAISED = PixelDef("0xF6F6F6", Position.R, AspectRatio.U, "Attempts.Wide.MINUS_RAISED", {
-                Resolution.FHD: [1615, 844, Offset.NONE],
-                Resolution.QHD: [2180, 1126, Offset.NONE],
+                Resolution.FHD: [1615, 844, Offset.STAGE_PANEL_LEFT],
+                Resolution.QHD: [2180, 1126, Offset.STAGE_PANEL_LEFT],
             })
             SLIDER_FIRST = PixelDef("", Position.R, AspectRatio.U, "Attempts.Wide.SLIDER_FIRST", {
-                Resolution.FHD: [1727, 888, Offset.NONE],
-                Resolution.QHD: [2330, 1184, Offset.NONE],
+                Resolution.FHD: [1727, 888, Offset.STAGE_PANEL_LEFT],
+                Resolution.QHD: [2330, 1184, Offset.STAGE_PANEL_LEFT],
             })
             SLIDER_LAST = PixelDef("", Position.R, AspectRatio.U, "Attempts.Wide.SLIDER_LAST", {
                 Resolution.FHD: [2384, 888, Offset.NONE],
                 Resolution.QHD: [3206, 1184, Offset.NONE],
             })
             COUNT_AREA = PixelDef("", Position.R, AspectRatio.U, "Attempts.Wide.COUNT_AREA", {
-                Resolution.FHD: [1967, 846, 2162, 878, Offset.NONE],
-                Resolution.QHD: [2650, 1128, 2910, 1170, Offset.NONE],
+                Resolution.FHD: [1967, 846, 2162, 878, Offset.STAGE_PANEL_MIDDLE],
+                Resolution.QHD: [2650, 1128, 2910, 1170, Offset.STAGE_PANEL_MIDDLE],
             })
 
         class Ornament:
