@@ -150,4 +150,5 @@ class BattlePass:
 
     @classmethod
     def WaitForBPScreen(cls, delay=5000):
-        return cls.NAMELESS_HONOR_ICON.Wait(delay, 10)
+        # The icon stays up to 15 shades brighter for seconds after a level-up
+        return cls.NAMELESS_HONOR_ICON.Wait(delay, 20)
