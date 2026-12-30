@@ -5,11 +5,13 @@
 class App:
     name = "HSR-Automaton"
     gameExecutable = "StarRail.exe"
-    minCommons = "2.80.4"
+    minCommons = "2.81.0"
     # GitHub repo whose releases carry the exe (updates.AppUpdater)
     releaseRepo = "AutomatonWorks/HSR-Automaton"
     # the account switcher button, its hotkeys and their settings
     accountSwitching = True
+    # what LastCounts keeps per account for the manager
+    lastCounts = ("immersifiers", "coupons")
     ZOOM_AMOUNT = 50
     exclamationColor = "0xD52C2B"
     calendarUrl = "https://raw.githubusercontent.com/AutomatonWorks/API/main/hsr-calendar.json"

@@ -232,8 +232,15 @@ SAV = IniFile(
             Key("lastUid", ""),
             Key("lastUidAt", ""),
         ]),
-        # when each account was last in game, for the account switcher
-        Section("Account", [Key("lastUsedAt", "")], repeated=True),
+        Section("Account", [
+            # when each account was last in game, for the account switcher
+            Key("lastUsedAt", ""),
+            # what was last read in game, and when, for the manager
+            Key("immersifiersCount", ""),
+            Key("immersifiersAt", ""),
+            Key("couponsCount", ""),
+            Key("couponsAt", ""),
+        ], repeated=True),
     ],
 )
 

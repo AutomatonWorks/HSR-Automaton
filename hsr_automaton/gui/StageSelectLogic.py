@@ -100,7 +100,9 @@ def RunRemoteStageSelect(pick: dict) -> bool:
     if unavailable != "":
         raise RuntimeError(f"{StageTypeDatabase.GetInstance().GetNameByID(typeID)}: {unavailable}")
 
-    State.GetInstance().SetQuickFarm(None)
+    # off leaves it to the coupon lock, like a preset run
+    isQuickFarm = (pick.get("quickFarm", 0) == 1) and StageTypeDatabase.GetInstance().AllowsQuickFarm(typeID)
+    State.GetInstance().SetQuickFarm(True if isQuickFarm else None)
     StageSelectHooks.ProcessSelection(typeID, stageID, amount, preview=False)
     try:
         ActivateGame()

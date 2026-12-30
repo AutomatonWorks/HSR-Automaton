@@ -2,6 +2,8 @@
 
 import pytest
 
+from automaton_commons.gui import ConfigPayloadCore
+from automaton_commons.remote import RemoteSchema
 from automaton_commons.utils.locks import LockCore as LockCoreModule
 from automaton_commons.utils.login.AccountSettings import AccountSettings
 from hsr_automaton.battle.TeamSlots import TeamIncomplete
@@ -12,7 +14,8 @@ from hsr_automaton.stage_select.StageSelect import StageSelect
 from hsr_automaton.stage_select.WeeklyEcho import WeeklyEcho
 from hsr_automaton.suites import MacroSuites as MacroSuitesModule
 from hsr_automaton.suites.MacroSuites import MacroSuites
-from hsr_automaton.types.StageTypeDatabase import StageType
+from hsr_automaton.types.StageDatabase import StageDatabase
+from hsr_automaton.types.StageTypeDatabase import StageType, StageTypeDatabase
 from hsr_automaton.types.State import State
 from hsr_automaton.utils.locks.Lock import Lock
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
@@ -66,6 +69,16 @@ def test_TheAccountFormOffersTheSwitchWithItsStage(host):
     settings = [s for group in GameConf.AccountSchema([], 0) for row in group.rows for s in row]
     switch = next(s for s in settings if (s.key == WeeklyEcho.KEY))
     assert (switch.default, switch.stageKey, switch.stageType) == (0, WeeklyEcho.STAGE_KEY, ECHO)
+
+
+def test_TheManagerCanPickTheBossButNotAsThePresetStage(stageDB, monkeypatch):
+    monkeypatch.setattr(ConfigPayloadCore, "StageTypeDatabase", StageTypeDatabase)
+    monkeypatch.setattr(ConfigPayloadCore, "StageDatabase", StageDatabase)
+    monkeypatch.setattr(RemoteSchema, "AccountGroups", lambda strings: GameConf.AccountSchema([], 0, strings=strings))
+    schema = RemoteSchema.ManifestJson()
+    boss = next(f for group in schema["groups"] for f in group["fields"] if (f["key"] == WeeklyEcho.STAGE_KEY))
+    assert (boss["enabled_by"], len(boss["choices"])) == (WeeklyEcho.KEY, StageDatabase.GetInstance().CountByTypeID(ECHO) + 1)
+    assert [t["id"] for t in schema["stages"]["types"] if (not t.get("preset_allowed", True))] == [ECHO]
 
 
 def test_AllAttemptsGoToTheChosenBossBeforeTheSavedStage(fights):

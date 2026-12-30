@@ -48,7 +48,7 @@ from automaton_commons.utils.storage.FileHelper import FileHelper
 from automaton_commons.utils.updates import AppVersion
 from hsr_automaton import Constants
 from hsr_automaton.gui.AccountDetails import AccountDetails
-from hsr_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
+from hsr_automaton.gui.ConfigPayload import LOCK_LIMITS, AccountForm, ConfigBlock
 from hsr_automaton.gui.MacroMenu import MacroMenu
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
 from hsr_automaton.i18n.Lang_en import Lang_en
@@ -113,6 +113,7 @@ def AssignHosts() -> None:
     StageSelectCore.configBlock = ConfigBlock
     AccountLaunch.adapter = AccountCheck.Adapter()
     RemoteSchema.AccountGroups = AccountForm
+    RemoteSchema.LockLimits = LOCK_LIMITS
 
 
 def RegisterGameTimers() -> None:

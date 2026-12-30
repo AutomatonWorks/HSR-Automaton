@@ -83,14 +83,15 @@ def macroRun(dialogs, monkeypatch):
     return done
 
 
-def _RunAs(pick, fn) -> list:
+def _RunAs(pick, fn, macro=MACRO) -> list:
     results = []
-    RemoteRuns.RunFromCommandLine(RunStart("macro", MACRO, "run-1", pick), lambda: results.append(fn()))
+    RemoteRuns.RunFromCommandLine(RunStart("macro", macro, "run-1", pick), lambda: results.append(fn()))
     return results
 
 
-def test_TheManifestOffersTheMacroWithAStagePicker(host):
-    macro = next(entry for entry in MacroMenu.ManifestJson() if entry["id"] == MACRO)
+@pytest.mark.parametrize("macroId", [MACRO, "do_everything"])
+def test_TheManifestOffersTheMacroWithAStagePicker(host, macroId):
+    macro = next(entry for entry in MacroMenu.ManifestJson() if entry["id"] == macroId)
     assert macro["needs_gui"] is True
     assert macro["stage_picker"] == "interactive"
 
@@ -135,6 +136,12 @@ def test_ARemoteRunFightsItsPickAndEndsCompleted(dialogs, macroRun):
     assert macroRun[:-1] == [*POWER_READ, "Deselect", (StageType.CALYX_GOLD, 3), ("fights", 24, 25), "Restore",
                              "ClaimMarked", "ClaimAllMail", "ClaimRewards", "LeaveMenus",
                              "DoDailies", "ClaimAfterDailies", "Claim", "completed"]
+    assert dialogs == []
+
+
+def test_DoEverythingFightsTheRemotePickToo(dialogs, macroRun):
+    _RunAs(PICK, MacroMenu._Find("do_everything")["run"], "do_everything")
+    assert (("fights", 24, 25) in macroRun) and (macroRun[-2] == "completed")
     assert dialogs == []
 
 
@@ -183,6 +190,17 @@ def test_APickedStageStartsInTheGuide(dialogs, macroRun, monkeypatch, isPicked, 
     assert macroRun[:len(start) + 1] == [*start, ("tab", GuideTab.SURVIVAL_INDEX)]
     assert macroRun[macroRun.index("picker") + 1] == expected
     assert ("Deselect" in macroRun) == isPicked
+
+
+@pytest.mark.parametrize(("typeID", "changes", "expected"), [
+    (StageType.CALYX_GOLD, {"quickFarm": 1}, True),
+    (StageType.CALYX_GOLD, {"quickFarm": 0}, None),
+    (StageType.CALYX_GOLD, {}, None),
+    (StageType.CAVERN_OF_CORROSION, {"quickFarm": 1}, None),
+])
+def test_QuickFarmIsForcedOnlyWhenThePickAsksForIt(dialogs, typeID, changes, expected):
+    StageSelectLogic.RunRemoteStageSelect({"typeId": typeID, "stageId": 1, "amount": 80, **changes})
+    assert State.GetInstance().GetQuickFarm() is expected
 
 
 def test_AStageThatCannotRunIsReportedAndTheRestStillHappens(dialogs, macroRun, monkeypatch):

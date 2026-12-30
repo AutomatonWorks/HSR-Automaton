@@ -73,6 +73,6 @@ class MacroMenu(MacroMenuCore):
                 {"id": "do_everything", "label": Locale.Get("macro.label.do_everything"),
                  "run": lambda: _Suites().DoEverything(),
                  "menuRun": lambda: _Suites().DoEverything(PresetSkipReady()),
-                 "gui": True},
+                 "gui": True, "stagePicker": "interactive"},
             ]},
         ]

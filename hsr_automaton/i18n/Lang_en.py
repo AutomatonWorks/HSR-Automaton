@@ -219,6 +219,10 @@ class Lang_en:
         "gui.config_menu.lock_limit.CouponReserve": "Coupons to keep: {value}...",
         "gui.config_menu.lock_limit_label.CouponWeekStart": "Use coupons in a week that starts above ({min} to {max}):",
         "gui.config_menu.lock_limit_label.CouponReserve": "Coupons to keep ({min} to {max}):",
+        "gui.remote_settings.lock_limit.CouponWeekStart": "Use coupons above",
+        "gui.remote_settings.lock_limit_help.CouponWeekStart": "Coupons are only used in a week that starts above this number.",
+        "gui.remote_settings.lock_limit.CouponReserve": "Coupons to keep",
+        "gui.remote_settings.lock_limit_help.CouponReserve": "Runs stop using coupons here. Quick Farm switched on in the stage picker ignores both.",
 
         "gui.about.window_title": "HSR Automaton | About",
         "gui.about.version": "Version {version}",

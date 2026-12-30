@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from automaton_commons.utils.login.LastCounts import LastCounts
 from hsr_automaton.battle import PostBattle as PostBattleModule
 from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.OrnamentArena import OrnamentArena
@@ -179,6 +180,8 @@ def test_TheReportTellsImmersifiersFromPower(farm, monkeypatch, results, perRun,
     monkeypatch.setattr(StageSelect, "_ReturnToStage", classmethod(lambda cls, typeID: None))
     StageSelect.RunFights(StageType.ORNAMENT_EXTRACTION, perRun, wanted)
     assert _Combat() == ("done", detail)
+    # the manager shows what is left, although nothing reads it after the last fight
+    assert LastCounts.Of(0)["immersifiers"]["count"] == left[0]
 
 
 def test_ALostRunIsFoughtAgainWithItsAttempts(farm):

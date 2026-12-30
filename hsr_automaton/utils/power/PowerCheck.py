@@ -15,6 +15,7 @@ from automaton_commons.screen.capture.LibScreen import (
 from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.LastCounts import LastCounts
 from hsr_automaton.screen.Offset import Offset
 
 
@@ -213,7 +214,10 @@ class PowerCheck:
         """The current Immersifiers as an int, None when unread. Only Build Target and Ornament Extraction show them:
         mustShow False is a single quick look."""
         Logger.Log("+=+=+ ReadImmersifiers +=+=+", LogLevel.VERBOSE)
-        return cls._ReadCurrent(cls.IMMERSIFIER_PATTERN, "Immersifiers", mustShow)[0]
+        immersifiers = cls._ReadCurrent(cls.IMMERSIFIER_PATTERN, "Immersifiers", mustShow)[0]
+        if immersifiers is not None:
+            LastCounts.Record("immersifiers", immersifiers)
+        return immersifiers
 
     @classmethod
     def ReadCoupons(cls, power=None):

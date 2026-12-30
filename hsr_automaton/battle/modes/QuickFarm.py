@@ -8,6 +8,7 @@ from automaton_commons.screen.capture.LibOCR import LibOCR
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.LastCounts import LastCounts
 from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.screen.Offset import Offset
 from hsr_automaton.stage_select.StageLoadout import StageLoadout
@@ -110,6 +111,7 @@ class QuickFarm(StageLoadout):
                 break
 
             GlobalReport.SetCouponsLeft(coupons)
+            LastCounts.Record("coupons", coupons)
             attempts = min(attemptsLeft, plan.Attempts(coupons, couponStep), stageDB.UnitsPerRun(typeID))
             if attempts == 0:
                 break
@@ -128,6 +130,7 @@ class QuickFarm(StageLoadout):
             farmed += attempts
             attemptsLeft -= attempts
             expectedCoupons = coupons - (attempts * couponStep)
+            LastCounts.Record("coupons", expectedCoupons)
             GlobalReport.AddQuickFarm(attempts, attempts * couponStep)
 
         if farmed > 0:

@@ -8,11 +8,13 @@ from automaton_gui.screens.settings.schema.ConfCommon import GeneralEditor, Keyb
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.settings.schema.SharedSettings import LOG_LEVELS
 from hsr_automaton import Main
+from hsr_automaton.Constants import App
 from hsr_automaton.dailies.Notices import Notice
 from hsr_automaton.gui import GameConf as hsr_game_conf
 from hsr_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
 from hsr_automaton.suites.MacroSuites import MacroSuites
 from hsr_automaton.types.LaunchOption import LaunchOption
+from hsr_automaton.utils.config.IniGenerator import SAV
 from hsr_automaton.utils.hotkeys.Key import Key, _KeyProperty
 
 
@@ -30,6 +32,11 @@ def test_GameSchemaLoadsAndFeedsGameConf():
     files = LoadSchema(FindSchema(hsr_game_conf.__file__)).FILES
     assert set(files) == {"conf", "accounts", "sav"}
     assert game_conf.CONF.Checksum() == files["conf"].Checksum()
+
+
+def test_TheSavKeepsEveryCountForTheManager():
+    section = next(section for section in SAV.sections if section.name == "Account")
+    assert {f"{name}{part}" for name in App.lastCounts for part in ("Count", "At")} <= {key.name for key in section.keys}
 
 
 def test_PasswordIsStoredEncrypted():

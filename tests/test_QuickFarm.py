@@ -5,9 +5,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from automaton_commons.remote import RemoteSchema
 from automaton_commons.remote.RemoteRuns import RemoteRuns
 from automaton_commons.screen.capture import LibScreen
 from automaton_commons.utils.login.AccountSettings import AccountSettings
+from automaton_commons.utils.login.LastCounts import LastCounts
 from automaton_commons.utils.macros.DryRun import DryRun
 from hsr_automaton.battle.modes import QuickFarm as QuickFarmModule
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
@@ -134,6 +136,7 @@ def test_OneFarmTakesNoMoreThanTheAccountsMaxAttempts(openGame, stageDB, monkeyp
     game = openGame(StageType.CALYX_GOLD, 950, 120)
     assert QuickFarm.DoQuickFarm(StageType.CALYX_GOLD, BUTTON, CouponPlan(True), 12) == (12, True)
     assert game.farms == [5, 5, 2]
+    assert LastCounts.Of(0)["coupons"]["count"] == game.coupons == 938
 
 
 def test_ARunThatIgnoresTheLocksStillGoesOnMidWeek(openGame, monkeypatch):
@@ -322,6 +325,16 @@ def test_TheMenuEditsTheNumbersTheRunReads():
     schema = {key.name: key.default for section in ACCOUNTS.sections for key in section.keys}
     for limit in LOCK_LIMITS[Lock.COUPONS]:
         assert int(schema[limit["key"]]) == limit["default"]
+
+
+def test_TheManagerNamesTheNumbersAndTheirLock(stageDB, monkeypatch):
+    monkeypatch.setattr(RemoteSchema, "AccountGroups", lambda strings: [])
+    monkeypatch.setattr(RemoteSchema, "StageCatalog", lambda: None)
+    monkeypatch.setattr(RemoteSchema, "LockLimits", LOCK_LIMITS)
+    group = RemoteSchema.ManifestJson()["groups"][0]
+    assert group["title"] == "Quick Farm coupons"
+    assert [(f["label"], f["default"]) for f in group["fields"]] == [("Use coupons above", 900), ("Coupons to keep", 700)]
+    assert all(f["help"] for f in group["fields"])
 
 
 def test_TheLockDecidesUnlessThePickerWasAsked(stageDB):

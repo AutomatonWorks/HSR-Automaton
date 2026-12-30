@@ -21,7 +21,7 @@ FIGHT_OPTIONS = {
     "type_team": {"type": StageType.ORNAMENT_EXTRACTION, "key": OrnamentTeam.KEY},
 }
 
-# The numbers of the coupon rule, edited in the lock's menu
+# The numbers of the coupon rule, edited in the lock's menu and in the manager
 LOCK_LIMITS = {
     Lock.COUPONS: [
         {"key": CouponPlan.WEEK_START_KEY, "default": CouponPlan.WEEK_START, "max": CouponPlan.CAP,

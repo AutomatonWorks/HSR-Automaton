@@ -8,6 +8,7 @@ import pytest
 
 from automaton_commons.libs.Ocr import OCR, Line, Rect, Result, Word
 from automaton_commons.screen.capture import LibOCR, LibScreen
+from automaton_commons.utils.login.LastCounts import LastCounts
 from automaton_commons.utils.screen import ImageLoader as ImageLoaderModule
 from hsr_automaton.Constants import SurvivalIndexOption
 from hsr_automaton.gui.StageSelectLogic import StageSelectHooks
@@ -68,6 +69,8 @@ def test_AReadoutWithoutItsFractionIsUnread(readout, text):
 def test_ZeroImmersifiersAreNotUnread(readout, text, immersifiers):
     readout(lambda options: text)
     assert PowerCheck.ReadImmersifiers() == immersifiers
+    counts = LastCounts.Of(0)
+    assert (counts["immersifiers"]["count"] if counts else None) == immersifiers
 
 
 # The picker's start looks at the option that is open: showing none there is no error
@@ -77,6 +80,7 @@ def test_AQuickLookForImmersifiersIsNoError(readout, monkeypatch, mustShow, look
     monkeypatch.setattr(PowerCheckModule.Logger, "Log", lambda text, level=None: logged.append(level))
     optionsSeen = readout(lambda options: "1735 38/300")
     assert PowerCheck.ReadImmersifiers(mustShow) is None
+    assert LastCounts.Of(0) == {}
     assert len(optionsSeen) == looks
     assert logged.count(PowerCheckModule.LogLevel.ERROR) == errors
 

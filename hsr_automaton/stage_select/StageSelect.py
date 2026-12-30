@@ -4,6 +4,7 @@ from automaton_commons.LibCommon import SendKey
 from automaton_commons.remote.Uninterruptible import IsHeld, Uninterruptible
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.LastCounts import LastCounts
 from hsr_automaton.battle.Battle import Battle
 from hsr_automaton.battle.modes.QuickFarm import QuickFarm
 from hsr_automaton.battle.OrnamentArena import OrnamentArena
@@ -146,6 +147,9 @@ class StageSelect(StageRefill):
             immersifiers = cls._PaidByImmersifiers(selectedTypeID, attempts)
             power = (attempts - immersifiers) * StageDatabase.GetInstance().GetEnergyStepByType(selectedTypeID)
             GlobalReport.AddCombatRun(attempts, power, immersifiers)
+            # the last fight of a run reads no more
+            if immersifiers > 0:
+                LastCounts.Record("immersifiers", cls._immersifiers - immersifiers)
             if selectedTypeID == StageType.ECHO_OF_WAR:
                 EchoAttempts.AddUsed(attempts)
             attemptsLeft = None if (wantedAttempts is None) else (wantedAttempts - attemptsDone)
