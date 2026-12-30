@@ -341,8 +341,8 @@ class Guide:
             BackToScreen(Game.UI.CHARA_ICON, 10, 500, 400)
         except ScreenNavError as navErr:
             GlobalReport.AddError(navErr)
-        # nobody is there to close it on a remote run; the exception reaches its report
-        if not RemoteRuns.IsRemoteRun():
+        # nobody is there to close it; the exception reaches the report
+        if not RemoteRuns.IsUnattended():
             alertText = Locale.Get(messageKey).replace("{name}", name)
             GuiBridge.Alert(alertText + "\n" + Locale.Get("stage_select.abort_blind"),
                             Locale.Get("stage_select.abort_title"))

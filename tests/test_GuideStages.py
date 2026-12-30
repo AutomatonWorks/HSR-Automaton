@@ -119,3 +119,15 @@ def test_AnEnterThatNeverWorksSaysThatTheGuideIsStillOpen(enter):
     enter.closesAt = 0
     with pytest.raises(RuntimeError, match="Guide.PAGE.* still present"):
         Guide.ClickOnStage(StageType.STAGNANT_SHADOW, 1)
+
+
+@pytest.mark.parametrize(("isUnattended", "alerts"), [(True, 0), (False, 1)])
+def test_AStageThatIsNotFoundOnlyAlertsWhenSomeoneIsThere(host, monkeypatch, isUnattended, alerts):
+    module = GuideModule
+    shown = []
+    monkeypatch.setattr(module, "BackToScreen", lambda *args: None)
+    monkeypatch.setattr(module.GuiBridge, "Alert", lambda *args: shown.append(args))
+    monkeypatch.setattr(module.RemoteRuns, "IsUnattended", lambda: isUnattended)
+    with pytest.raises(RuntimeError, match="Some stage"):
+        module.Guide.AbortStageSelect("ClickOnStage", "stage_select.abort_row", "Some stage")
+    assert len(shown) == alerts
