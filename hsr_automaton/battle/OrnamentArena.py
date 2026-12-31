@@ -89,7 +89,8 @@ class OrnamentArena:
     # Back to the open world, whose character icon the arena has too. Does nothing outside the arena.
     @classmethod
     def Leave(cls) -> None:
-        if not cls.IsShown():
+        # the exit door may show a moment after the character icon
+        if not cls._WaitUntil(cls.IsShown, cls.SETTLE_MS):
             return
         Logger.Log("--> OrnamentArena.Leave", LogLevel.DEBUG)
         start = TickCount()

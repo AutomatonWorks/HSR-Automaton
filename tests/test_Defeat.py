@@ -155,7 +155,6 @@ def test_OrnamentExtractionOpensItsStageAgain(farm, monkeypatch):
     monkeypatch.setattr(OrnamentArena, "StartFight", classmethod(lambda cls: game.steps.append("walk")))
     monkeypatch.setattr(OrnamentPanel, "IsStageShown", classmethod(lambda cls: False))
     monkeypatch.setattr(StageSelectModule, "IsInScreen", lambda *args: True)
-    monkeypatch.setattr(StageSelectModule, "Sleep", lambda ms: None)
     monkeypatch.setattr(OrnamentArena, "Leave", classmethod(lambda cls: game.steps.append("out")))
     monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, typeID, stageID: game.steps.append(("open", stageID))))
     State.GetInstance().SetStageID(15)

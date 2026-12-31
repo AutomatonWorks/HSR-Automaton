@@ -20,7 +20,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 from hsr_automaton.utils.reporting.Report import GlobalReport
-from yorha import Checkpoint, Sleep, TickCount
+from yorha import Checkpoint, TickCount
 
 # Survival Index option of each stage type, as the guide lists them
 _OPTION_OF_TYPE = {
@@ -185,8 +185,7 @@ class StageSelect(StageRefill):
             if OrnamentPanel.IsStageShown():
                 return
             if IsInScreen(Game.UI.CHARA_ICON, 200):
-                # a defeat may lead to the arena, whose exit door may show a moment after this icon
-                Sleep(OrnamentArena.SETTLE_MS)
+                # a defeat may lead to the arena
                 OrnamentArena.Leave()
                 cls.SelectStage(selectedTypeID, int(State.GetInstance().GetStageID()))
                 return

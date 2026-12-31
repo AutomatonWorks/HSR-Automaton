@@ -201,6 +201,18 @@ def test_TheArenaIsLeftForTheWorld(leave, screen, drops, log):
     assert (game.log, game.screen) == (log, "world")
 
 
+def test_AnArenaWhoseExitDoorShowsLateIsLeftToo(leave, monkeypatch):
+    game = leave(ARENA)
+
+    def IsLit(pixelDef):
+        isDoor = pixelDef in (OrnamentArena.EXIT_DOOR, OrnamentArena.EXIT_ARROW)
+        return game.IsLit(pixelDef) and ((not isDoor) or (game.ms >= 500))
+
+    monkeypatch.setattr(OrnamentArena, "_IsLit", staticmethod(IsLit))
+    OrnamentArena.Leave()
+    assert (game.log, game.screen) == (["esc", "confirm"], "world")
+
+
 def test_AnErrorInTheArenaLeadsBackToTheWorldBeforeTheClaims(leave, monkeypatch):
     game = leave(ARENA)
     # the arena has the icon of the open world
