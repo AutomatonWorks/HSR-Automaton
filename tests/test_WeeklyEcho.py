@@ -131,3 +131,11 @@ def test_AFailedBossDoesNotStopTheSavedStage(fights, monkeypatch, problem):
     _RunPreset()
     assert fights[-1] == "saved stage"
     assert str(problem) in GlobalReport.Dump()
+
+
+@pytest.mark.parametrize("isHeld", [False, True])
+def test_TheManagersTimeLimitDuringItStartsNoSavedStage(fights, monkeypatch, isHeld):
+    monkeypatch.setattr(MacroSuitesModule, "IsHeld", lambda: isHeld)
+    _RunPreset()
+    assert ("saved stage" in fights) != isHeld
+    assert any(step[0] == "fights" for step in fights)

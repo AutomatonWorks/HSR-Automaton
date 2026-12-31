@@ -6,6 +6,7 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.LauncherCore import LauncherCore
 from automaton_commons.utils.storage.FileHelper import FileHelper
+from hsr_automaton.battle.OrnamentArena import OrnamentArena
 from hsr_automaton.suites.MacroSuites import BackToGame, MacroSuites
 from hsr_automaton.suites.PresetNotice import PresetNotice
 from hsr_automaton.types.State import State
@@ -32,6 +33,12 @@ class LauncherSuites(LauncherCore):
     @classmethod
     def InGameScreen(cls):
         return Game.UI.CHARA_ICON
+
+    # The arena of Ornament Extraction passes for the open world.
+    @classmethod
+    def ReturnToWorld(cls) -> None:
+        super().ReturnToWorld()
+        OrnamentArena.Leave()
 
     # False when the game could not be entered; the error is already reported then.
     @classmethod

@@ -2,10 +2,14 @@
 
 import pytest
 
+from automaton_commons.utils.launch import LauncherCore as LauncherCoreModule
 from hsr_automaton.battle import BattleScreen as BattleScreenModule
 from hsr_automaton.battle import OrnamentArena as OrnamentArenaModule
 from hsr_automaton.battle.LibBattle import LibBattle
 from hsr_automaton.battle.OrnamentArena import OrnamentArena
+from hsr_automaton.login import LoginManager as LoginManagerModule
+from hsr_automaton.suites import MacroSuites as MacroSuitesModule
+from hsr_automaton.suites.LauncherSuites import LauncherSuites
 from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.utils.hotkeys.Key import Key
 from hsr_automaton.utils.reporting.Report import GlobalReport, Report
@@ -130,3 +134,100 @@ def test_AnotherScreenGetsNoKeys(start):
     with pytest.raises(RuntimeError, match="unknown screen"):
         OrnamentArena.StartFight()
     assert game.log == []
+
+
+class _Exit:
+    """Esc and Confirm switch between the arena, its leave box, the load and the world. `drops`: inputs the game ignores."""
+
+    def __init__(self, screen, drops=0):
+        self.screen = screen
+        self.drops = drops
+        self.log = []
+        self.ms = 0
+        self.worldAt = None
+
+    def _Act(self, action, screen, after):
+        self.log.append(action)
+        assert self.screen == screen
+        if self.drops > 0:
+            self.drops -= 1
+            return
+        self.screen = after
+
+    def SendKey(self, key):
+        self._Act(key, ARENA, DIALOG)
+
+    def Click(self, target):
+        assert target is OrnamentArena.NoSaveFile.CONFIRM
+        self._Act("confirm", DIALOG, ELSEWHERE)
+        if self.screen == ELSEWHERE:
+            self.worldAt = self.ms + 5000
+
+    def Sleep(self, ms):
+        self.ms += ms
+        if (self.worldAt is not None) and (self.ms >= self.worldAt):
+            self.screen = "world"
+
+    def IsLit(self, pixelDef):
+        if pixelDef is Game.UI.CHARA_ICON:
+            return self.screen in (ARENA, "world")
+        isDoor = pixelDef in (OrnamentArena.EXIT_DOOR, OrnamentArena.EXIT_ARROW)
+        return self.screen == (ARENA if isDoor else DIALOG)
+
+
+@pytest.fixture
+def leave(host, monkeypatch):
+    def Setup(screen, drops=0):
+        game = _Exit(screen, drops)
+        for name in ("SendKey", "Click", "Sleep"):
+            monkeypatch.setattr(OrnamentArenaModule, name, getattr(game, name))
+        monkeypatch.setattr(OrnamentArenaModule, "TickCount", lambda: game.ms)
+        monkeypatch.setattr(OrnamentArena, "_IsLit", staticmethod(game.IsLit))
+        return game
+
+    GlobalReport.Clear()
+    yield Setup
+    GlobalReport.Clear()
+
+
+@pytest.mark.parametrize("screen,drops,log", [
+    (ARENA, 0, ["esc", "confirm"]),
+    (ARENA, 1, ["esc", "esc", "confirm"]),
+    ("world", 0, []),
+])
+def test_TheArenaIsLeftForTheWorld(leave, screen, drops, log):
+    game = leave(screen, drops)
+    OrnamentArena.Leave()
+    assert (game.log, game.screen) == (log, "world")
+
+
+def test_AnErrorInTheArenaLeadsBackToTheWorldBeforeTheClaims(leave, monkeypatch):
+    game = leave(ARENA)
+    # the arena has the icon of the open world
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
+    MacroSuitesModule.BackToGame()
+    assert game.screen == "world"
+
+
+def test_AnArenaThatCannotBeLeftIsReported(leave, monkeypatch):
+    leave(ARENA, 1000)
+    errors = []
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
+    monkeypatch.setattr(GlobalReport, "AddError", errors.append)
+    MacroSuitesModule.BackToGame()
+    assert "arena" in str(errors[0])
+
+
+def test_ARunThatStartsInTheArenaLeavesItFirst(leave, monkeypatch):
+    game = leave(ARENA)
+    monkeypatch.setattr(LauncherCoreModule, "BackToScreen", lambda *args: True)
+    LauncherSuites.ReturnToWorld()
+    assert game.screen == "world"
+
+
+@pytest.mark.parametrize("screen,isInGame", [(ARENA, False), ("world", True)])
+def test_TheArenaIsNotTheWorldForTheLogin(leave, monkeypatch, screen, isInGame):
+    leave(screen)
+    monkeypatch.setattr(LoginManagerModule, "IsInScreen", lambda *args: True)
+    monkeypatch.setattr(LoginManagerModule, "Sleep", lambda ms: None)
+    assert LoginManagerModule.LoginManager.IsInGame(500) is isInGame

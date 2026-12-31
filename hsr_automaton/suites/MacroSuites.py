@@ -4,11 +4,12 @@ from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs, RunStage
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.remote.RemoteRuns import RemoteRuns
-from automaton_commons.remote.Uninterruptible import Uninterruptible
+from automaton_commons.remote.Uninterruptible import IsHeld, Uninterruptible
 from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.macros.MacroStack import MacroStack
+from hsr_automaton.battle.OrnamentArena import OrnamentArena
 from hsr_automaton.battle.TeamSlots import TeamIncomplete
 from hsr_automaton.Constants import GuideTab
 from hsr_automaton.dailies.Achievements import Achievements
@@ -38,6 +39,7 @@ from yorha import Hotkey, TargetError, TickCount
 def BackToGame() -> None:
     try:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
+        OrnamentArena.Leave()
     except ScreenNavError as navErr:
         GlobalReport.AddError(navErr)
 
@@ -187,6 +189,9 @@ class MacroSuites:
     def _FightPreset(cls) -> None:
         if WeeklyEcho.IsDue():
             _RunPart(cls._FightWeeklyEcho)
+            if IsHeld():
+                Logger.Log("--- Run time limit reached: the saved stage is not started", LogLevel.WARN)
+                return
         StageSelect.OrchestratorUntilExhausted()
 
     @staticmethod

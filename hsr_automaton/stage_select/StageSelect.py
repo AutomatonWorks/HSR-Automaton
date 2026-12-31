@@ -20,7 +20,7 @@ from hsr_automaton.ui_navigation.Game import Game
 from hsr_automaton.ui_navigation.Guide import Guide
 from hsr_automaton.utils.power.CouponPlan import CouponPlan
 from hsr_automaton.utils.reporting.Report import GlobalReport
-from yorha import Checkpoint, TickCount
+from yorha import Checkpoint, Sleep, TickCount
 
 # Survival Index option of each stage type, as the guide lists them
 _OPTION_OF_TYPE = {
@@ -137,7 +137,6 @@ class StageSelect(StageRefill):
                 defeats += 1
                 attempts = cls._PrepareRetry(selectedTypeID, attemptsPerRun, attempts, defeats)
                 if attempts == 0:
-                    GlobalReport.LoseCombat(StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID), defeats)
                     return
                 cls._StartFight(selectedTypeID)
                 continue
@@ -186,17 +185,21 @@ class StageSelect(StageRefill):
             if OrnamentPanel.IsStageShown():
                 return
             if IsInScreen(Game.UI.CHARA_ICON, 200):
+                # a defeat may lead to the arena, whose exit door may show a moment after this icon
+                Sleep(OrnamentArena.SETTLE_MS)
+                OrnamentArena.Leave()
                 cls.SelectStage(selectedTypeID, int(State.GetInstance().GetStageID()))
                 return
         raise RuntimeError("Neither the open world nor the stage screen came after the fight.")
 
     # From the defeat screen to the stage screen. A defeat costs nothing, so the same run is set again. Returns its
-    # attempts, 0 gives up.
+    # attempts, 0 when there is none: the reason is in the report then.
     @classmethod
     def _PrepareRetry(cls, selectedTypeID, attemptsPerRun, lostAttempts, defeats) -> int:
         PostBattle.LeaveDefeat()
         if (defeats > cls.MAX_RETRIES) or IsHeld():
             Logger.Log(f"Defeated {defeats} times: giving up", LogLevel.WARN)
+            GlobalReport.LoseCombat(StageTypeDatabase.GetInstance().GetNameByID(selectedTypeID), defeats)
             return 0
         Logger.Log(f"Defeated: retry {defeats}/{cls.MAX_RETRIES}", LogLevel.WARN)
         cls._ReturnToStage(selectedTypeID)

@@ -155,11 +155,13 @@ def test_OrnamentExtractionOpensItsStageAgain(farm, monkeypatch):
     monkeypatch.setattr(OrnamentArena, "StartFight", classmethod(lambda cls: game.steps.append("walk")))
     monkeypatch.setattr(OrnamentPanel, "IsStageShown", classmethod(lambda cls: False))
     monkeypatch.setattr(StageSelectModule, "IsInScreen", lambda *args: True)
+    monkeypatch.setattr(StageSelectModule, "Sleep", lambda ms: None)
+    monkeypatch.setattr(OrnamentArena, "Leave", classmethod(lambda cls: game.steps.append("out")))
     monkeypatch.setattr(StageSelect, "SelectStage", classmethod(lambda cls, typeID, stageID: game.steps.append(("open", stageID))))
     State.GetInstance().SetStageID(15)
     StageSelect.RunFights(StageType.ORNAMENT_EXTRACTION, 6, 7)
-    assert game.steps == [6, "start", "walk", "exit", ("open", 15), 1, "start", "walk", "leave", ("open", 15), 1, "start", "walk",
-                          "exit"]
+    assert game.steps == [6, "start", "walk", "exit", "out", ("open", 15), 1, "start", "walk", "leave", "out", ("open", 15), 1,
+                          "start", "walk", "exit"]
 
 
 def test_OrnamentExtractionWalksToTheBossAfterOneMoreTime(farm, monkeypatch):
@@ -230,6 +232,17 @@ def test_TheManagersTimeLimitAllowsNoRetry(farm, monkeypatch):
     game = farm([False], 60, 24, 6)
     assert game.steps == [6, "start", "leave"]
     assert _Combat() == ("failed", "gave up on Calyx (Crimson) after 1 defeat")
+
+
+def test_ARetryWithoutPowerSaysSoAndNotThatItGaveUp(farm, monkeypatch):
+    game = farm.Setup([False], 60)
+
+    def Leave(cls):
+        game.power = 0
+
+    monkeypatch.setattr(PostBattle, "LeaveDefeat", classmethod(Leave))
+    StageSelect.RunFights(CRIMSON, 24, 6)
+    assert _Combat()[1] == Report.NOT_ENOUGH_POWER
 
 
 def test_ALostEchoOfWarUsesNoAttempt(farm, monkeypatch):

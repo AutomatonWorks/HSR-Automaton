@@ -353,10 +353,12 @@ class LoginManager(LoginCore):
     # In game must be detected twice, 1s apart, to count (a loading transition can look like the open world for a moment)
     @classmethod
     def IsInGame(cls, delay: int) -> bool:
+        from hsr_automaton.battle.OrnamentArena import OrnamentArena
         if not IsInScreen(cls.InGameScreen(), delay):
             return False
         Sleep(1000)
-        return IsInScreen(cls.InGameScreen(), 500)
+        # the arena has the same icon, but no way to log out
+        return IsInScreen(cls.InGameScreen(), 500) and (not OrnamentArena.IsShown())
 
     # The menu slides in and drops clicks until it settles: click until the dialog shows.
     @classmethod

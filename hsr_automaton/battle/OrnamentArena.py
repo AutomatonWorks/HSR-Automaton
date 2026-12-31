@@ -3,6 +3,7 @@ from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.input.GameInput import SendInput
+from automaton_commons.screen.navigation.ScreenNav import ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from hsr_automaton.battle.BattleScreen import BattleScreen
@@ -32,8 +33,10 @@ class OrnamentArena:
     MAX_ATTACKS = 10
     # a little closer after each attack that hit nothing
     STEP_MS = 400
+    LEAVE_BOX_MS = 3000
 
-    # "There are no Save Files. Start combat anyway?": the Confirm button and the dark icon in it
+    # "There are no Save Files. Start combat anyway?": the Confirm button and the dark icon in it. "Leave the current
+    # area?" has both in the same place.
     class NoSaveFile:
         CONFIRM = PixelDef("0xE2E2E2", Position.C, AspectRatio.U, "NoSaveFile.CONFIRM", {
             Resolution.FHD: [1640, 671, Offset.NONE],
@@ -73,9 +76,9 @@ class OrnamentArena:
     def _WaitForArena(cls) -> None:
         start = TickCount()
         while (TickCount() - start) < cls.LOAD_TIMEOUT_MS:
-            if cls._IsShown() or LibBattle.IsBarShown():
+            if cls.IsShown() or LibBattle.IsBarShown():
                 return
-            if cls._IsLit(cls.NoSaveFile.CONFIRM) and cls._IsLit(cls.NoSaveFile.ICON):
+            if cls._IsConfirmShown():
                 Logger.Log("There is no save file: fighting without one", LogLevel.WARN)
                 GlobalReport.MissSaveFile()
                 Click(cls.NoSaveFile.CONFIRM)
@@ -83,8 +86,38 @@ class OrnamentArena:
             Sleep(cls.POLL_MS)
         BattleScreen.StopOnUnknownScreen()
 
+    # Back to the open world, whose character icon the arena has too. Does nothing outside the arena.
     @classmethod
-    def _IsShown(cls) -> bool:
+    def Leave(cls) -> None:
+        if not cls.IsShown():
+            return
+        Logger.Log("--> OrnamentArena.Leave", LogLevel.DEBUG)
+        start = TickCount()
+        while (TickCount() - start) < cls.LOAD_TIMEOUT_MS:
+            if cls._IsConfirmShown():
+                Click(cls.NoSaveFile.CONFIRM)
+                Sleep(cls.SETTLE_MS)
+            elif cls.IsShown():
+                SendKey("esc")
+                cls._WaitUntil(cls._IsConfirmShown, cls.LEAVE_BOX_MS)
+            elif cls._IsInWorld():
+                # the arena's exit door may come back a moment after its character icon
+                Sleep(cls.SETTLE_MS)
+                if cls._IsInWorld():
+                    return
+            Sleep(cls.POLL_MS)
+        raise ScreenNavError("Couldn't leave the arena of Ornament Extraction")
+
+    @classmethod
+    def _IsInWorld(cls) -> bool:
+        return cls._IsLit(Game.UI.CHARA_ICON) and (not cls.IsShown())
+
+    @classmethod
+    def _IsConfirmShown(cls) -> bool:
+        return cls._IsLit(cls.NoSaveFile.CONFIRM) and cls._IsLit(cls.NoSaveFile.ICON)
+
+    @classmethod
+    def IsShown(cls) -> bool:
         return cls._IsLit(cls.EXIT_DOOR) and cls._IsLit(cls.EXIT_ARROW) and cls._IsLit(Game.UI.CHARA_ICON)
 
     # Returns whether one of them started the fight already
@@ -112,7 +145,7 @@ class OrnamentArena:
 
     @classmethod
     def _IsFightStarting(cls) -> bool:
-        return LibBattle.IsBarShown() or (not cls._WaitUntil(cls._IsShown, cls.GONE_MS))
+        return LibBattle.IsBarShown() or (not cls._WaitUntil(cls.IsShown, cls.GONE_MS))
 
     @staticmethod
     def _Walk(walkMs) -> None:
