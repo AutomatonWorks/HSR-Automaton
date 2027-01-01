@@ -213,6 +213,33 @@ def test_AnArenaWhoseExitDoorShowsLateIsLeftToo(leave, monkeypatch):
     assert (game.log, game.screen) == (["esc", "confirm"], "world")
 
 
+def test_OnlyTheFirstWayBackAfterAFightWaitsForTheDoor(leave, monkeypatch):
+    game = leave("world")
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
+    monkeypatch.setattr(OrnamentArena, "_mayBeInside", True)
+    MacroSuitesModule.BackToGame()
+    waited = game.ms
+    assert waited >= OrnamentArena.SETTLE_MS
+    MacroSuitesModule.BackToGame()
+    assert game.ms == waited
+
+
+def test_AnErrorWhileTheArenaLoadsStillLeavesIt(start, leave, monkeypatch):
+    start((ELSEWHERE,))
+    with pytest.raises(RuntimeError, match="unknown screen"):
+        OrnamentArena.StartFight()
+    game = leave(ARENA)
+
+    def IsLit(pixelDef):
+        isDoor = pixelDef in (OrnamentArena.EXIT_DOOR, OrnamentArena.EXIT_ARROW)
+        return game.IsLit(pixelDef) and ((not isDoor) or (game.ms >= 500))
+
+    monkeypatch.setattr(OrnamentArena, "_IsLit", staticmethod(IsLit))
+    monkeypatch.setattr(MacroSuitesModule, "BackToScreen", lambda *args: True)
+    MacroSuitesModule.BackToGame()
+    assert game.screen == "world"
+
+
 def test_AnErrorInTheArenaLeadsBackToTheWorldBeforeTheClaims(leave, monkeypatch):
     game = leave(ARENA)
     # the arena has the icon of the open world

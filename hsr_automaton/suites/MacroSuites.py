@@ -39,7 +39,7 @@ from yorha import Hotkey, TargetError, TickCount
 def BackToGame() -> None:
     try:
         BackToScreen(Game.UI.CHARA_ICON, 10, 1000, 400)
-        OrnamentArena.Leave()
+        OrnamentArena.LeaveAfterFight()
     except ScreenNavError as navErr:
         GlobalReport.AddError(navErr)
 

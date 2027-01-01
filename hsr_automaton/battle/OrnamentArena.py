@@ -35,6 +35,9 @@ class OrnamentArena:
     STEP_MS = 400
     LEAVE_BOX_MS = 3000
 
+    # A fight was started here and nothing has left the arena since
+    _mayBeInside = False
+
     # "There are no Save Files. Start combat anyway?": the Confirm button and the dark icon in it. "Leave the current
     # area?" has both in the same place.
     class NoSaveFile:
@@ -61,6 +64,7 @@ class OrnamentArena:
     @classmethod
     def StartFight(cls) -> None:
         Logger.Log("--> OrnamentArena.StartFight", LogLevel.DEBUG)
+        cls._mayBeInside = True
         cls._WaitForArena()
         if LibBattle.IsBarShown():
             return
@@ -86,11 +90,18 @@ class OrnamentArena:
             Sleep(cls.POLL_MS)
         BattleScreen.StopOnUnknownScreen()
 
+    # Leave between the parts of a run, which waits for a late exit door only after a fight in the arena
+    @classmethod
+    def LeaveAfterFight(cls) -> None:
+        if cls._mayBeInside or cls.IsShown():
+            cls.Leave()
+
     # Back to the open world, whose character icon the arena has too. Does nothing outside the arena.
     @classmethod
     def Leave(cls) -> None:
         # the exit door may show a moment after the character icon
         if not cls._WaitUntil(cls.IsShown, cls.SETTLE_MS):
+            cls._mayBeInside = False
             return
         Logger.Log("--> OrnamentArena.Leave", LogLevel.DEBUG)
         start = TickCount()
@@ -105,6 +116,7 @@ class OrnamentArena:
                 # the arena's exit door may come back a moment after its character icon
                 Sleep(cls.SETTLE_MS)
                 if cls._IsInWorld():
+                    cls._mayBeInside = False
                     return
             Sleep(cls.POLL_MS)
         raise ScreenNavError("Couldn't leave the arena of Ornament Extraction")
